@@ -136,6 +136,11 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
 .sk-clash{outline:2px solid #ef4444;background:#dc2626!important;z-index:2}
 
 #jp_kb,#math_kb{position:fixed;bottom:12px;right:12px;z-index:70;width:min(520px,calc(100vw - 24px));background:var(--card);border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.24);padding:10px;display:none}
+.jpk-cv-wrap{position:relative;margin-top:6px;display:flex;justify-content:center}
+#jpkb_cv{border:1px dashed var(--ln);border-radius:10px;background:var(--bg);touch-action:none;cursor:crosshair;display:block;width:100%;max-width:340px;height:185px}
+.jpk-cands{display:flex;gap:6px;flex-wrap:wrap;min-height:36px;align-items:center;margin-top:6px;padding:4px 6px;border:1px solid var(--ln);border-radius:8px;background:var(--bg)}
+.jpk-cand{font-size:20px;font-weight:600;min-width:38px;padding:3px 9px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;line-height:1.2}
+.jpk-cand:hover,.jpk-cand.top{border-color:var(--ac);background:var(--acs)}
 .peos-math{font-family:"Cambria Math","Times New Roman",serif;background:var(--acs);padding:1px 5px;border-radius:4px}
 .peos-math-blk{display:block;text-align:center;margin:8px 0;padding:8px;font-size:1.08em}
 .jpk-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
@@ -5185,6 +5190,136 @@ function jpRomajiToKana(str,kata){
   }
   return kata?toKata(out):out;
 }
+let jpDrawStrokes=[],jpDrawCur=null,jpDrawCands=[],jpDrawScope='all',jpDrawTimer=null,jpDrawSeq=0,jpDrawCache=null;
+function jpDrawInitCache(){
+  if(jpDrawCache)return jpDrawCache;
+  const hira='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゃゅょっ';
+  const kata=toKata(hira);
+  const kanjiBase='一二三四五六七八九十百千万上下左右中大小長高安新古多少白黒赤青男女子供人父母友先生学学校名本語文言話読書見聞行来帰出入立休買売飲食作使思知持待乗降起寝働勉強試験問答題意味漢字音訓時間分年半週月火水木金土日今朝昼晩夜春秋冬夏天気雨雪風山川海空花木林森犬猫鳥魚車電車駅道店家部屋窓机椅子紙筆';
+  const rads=(typeof RAD!=='undefined'?RAD.map(r=>r.c).join(''):'');
+  const chars=[...new Set([...hira,...kata,...kanjiBase,...rads])];
+  const tmp=document.createElement('canvas');tmp.width=32;tmp.height=32;
+  const tctx=tmp.getContext('2d',{willReadFrequently:true});
+  const norm=document.createElement('canvas');norm.width=24;norm.height=24;
+  const nctx=norm.getContext('2d',{willReadFrequently:true});
+  jpDrawCache=chars.map(ch=>{
+    tctx.clearRect(0,0,32,32);tctx.fillStyle='#000';tctx.font='600 24px "Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif';
+    tctx.textAlign='center';tctx.textBaseline='middle';tctx.fillText(ch,16,16);
+    const id=tctx.getImageData(0,0,32,32).data;
+    let x0=32,y0=32,x1=-1,y1=-1;
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(id[(y*32+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    nctx.clearRect(0,0,24,24);
+    if(x1>=x0&&y1>=y0){
+      const bw=Math.max(1,x1-x0+1),bh=Math.max(1,y1-y0+1),sc=20/Math.max(bw,bh);
+      const dw=bw*sc,dh=bh*sc;
+      nctx.drawImage(tmp,x0,y0,bw,bh,(24-dw)/2,(24-dh)/2,dw,dh);
+    }
+    const nd=nctx.getImageData(0,0,24,24).data,mask=new Uint8Array(576);let area=0;
+    for(let i=0;i<576;i++){if(nd[i*4+3]>60){mask[i]=1;area++;}}
+    const tp=ch>='\u3040'&&ch<='\u309f'?'hira':ch>='\u30a0'&&ch<='\u30ff'?'kata':'kanji';
+    return{ch,tp,mask,area};
+  });
+  return jpDrawCache;
+}
+function jpDrawMatchOffline(){
+  if(!jpDrawStrokes.length)return[];
+  const cache=jpDrawInitCache();
+  let minX=9999,minY=9999,maxX=-1,maxY=-1;
+  jpDrawStrokes.forEach(([xs,ys])=>{for(let i=0;i<xs.length;i++){if(xs[i]<minX)minX=xs[i];if(xs[i]>maxX)maxX=xs[i];if(ys[i]<minY)minY=ys[i];if(ys[i]>maxY)maxY=ys[i];}});
+  const bw=Math.max(8,maxX-minX),bh=Math.max(8,maxY-minY),sc=20/Math.max(bw,bh);
+  const ox=(24-bw*sc)/2,oy=(24-bh*sc)/2;
+  const cv=document.createElement('canvas');cv.width=24;cv.height=24;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});
+  ctx.strokeStyle='#000';ctx.lineWidth=2.3;ctx.lineCap='round';ctx.lineJoin='round';
+  jpDrawStrokes.forEach(([xs,ys])=>{
+    ctx.beginPath();
+    for(let i=0;i<xs.length;i++){const x=ox+(xs[i]-minX)*sc,y=oy+(ys[i]-minY)*sc;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    if(xs.length===1)ctx.lineTo(ox+(xs[0]-minX)*sc+0.5,oy+(ys[0]-minY)*sc+0.5);
+    ctx.stroke();
+  });
+  const d=ctx.getImageData(0,0,24,24).data,u=new Uint8Array(576);
+  for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(d[(y*24+x)*4+3]>50){
+    u[y*24+x]=1;
+    if(x>0)u[y*24+x-1]=1;if(x<23)u[y*24+x+1]=1;
+    if(y>0)u[(y-1)*24+x]=1;if(y<23)u[(y+1)*24+x]=1;
+  }
+  let uArea=0;for(let i=0;i<576;i++)if(u[i])uArea++;
+  if(!uArea)return[];
+  const scored=[];
+  cache.forEach(item=>{
+    if(jpDrawScope!=='all'&&item.tp!==jpDrawScope)return;
+    if(!item.area)return;
+    let inter=0;const m=item.mask;
+    for(let i=0;i<576;i++)if(u[i]&m[i])inter++;
+    const dice=(2*inter)/(uArea+item.area);
+    if(dice>0.12)scored.push([dice,item.ch]);
+  });
+  scored.sort((a,b)=>b[0]-a[0]);
+  return scored.slice(0,10).map(x=>x[1]);
+}
+function jpDrawUpdateCands(list){
+  jpDrawCands=list;
+  const el=document.getElementById('jpkb_cands');if(!el)return;
+  if(!jpDrawStrokes.length){el.innerHTML='<span class="mut" style="font-size:12px">Vẽ từng nét vào khung dưới để nhận diện Hiragana, Katakana hoặc Kanji...</span>';return;}
+  if(!list.length){el.innerHTML='<span class="mut" style="font-size:12px">Đang nhận diện...</span>';return;}
+  el.innerHTML=list.map((ch,i)=>`<button class="jpk-cand ${i===0?'top':''}" onmousedown="event.preventDefault()" onclick="jpKbPickDraw('${esc(ch)}')">${esc(ch)}</button>`).join('');
+}
+function jpDrawRecognize(){
+  const off=jpDrawMatchOffline();
+  jpDrawUpdateCands(off);
+  if(jpDrawTimer)clearTimeout(jpDrawTimer);
+  if(!jpDrawStrokes.length)return;
+  const seq=++jpDrawSeq;
+  jpDrawTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch('https://inputtools.google.com/request?itc=ja-t-i0-handwrit&app=demopage',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:320,writing_area_height:185},ink:jpDrawStrokes,language:'ja'}]})
+      });
+      if(!r.ok||seq!==jpDrawSeq)return;
+      const j=await r.json();
+      const online=(j&&j[0]==='SUCCESS'&&j[1]&&j[1][0]&&Array.isArray(j[1][0][1]))?j[1][0][1]:[];
+      const filt=online.filter(ch=>{
+        if(jpDrawScope==='hira')return /^[\u3040-\u309f]+$/.test(ch);
+        if(jpDrawScope==='kata')return /^[\u30a0-\u30ff]+$/.test(ch);
+        if(jpDrawScope==='kanji')return /[\u4e00-\u9fff]/.test(ch);
+        return true;
+      });
+      const merged=[...new Set([...filt,...off])].slice(0,10);
+      if(seq===jpDrawSeq&&merged.length)jpDrawUpdateCands(merged);
+    }catch(e){}
+  },180);
+}
+function jpDrawRedraw(){
+  const cv=document.getElementById('jpkb_cv');if(!cv)return;
+  const ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.save();ctx.strokeStyle='rgba(128,128,128,0.22)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.restore();
+  const inkCol=getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#1e293b';
+  ctx.strokeStyle=inkCol;ctx.lineWidth=4.5;ctx.lineCap='round';ctx.lineJoin='round';
+  const drawOne=([xs,ys])=>{
+    if(!xs.length)return;
+    ctx.beginPath();
+    for(let i=0;i<xs.length;i++){if(i===0)ctx.moveTo(xs[i],ys[i]);else ctx.lineTo(xs[i],ys[i]);}
+    if(xs.length===1)ctx.lineTo(xs[0]+0.5,ys[0]+0.5);
+    ctx.stroke();
+  };
+  jpDrawStrokes.forEach(drawOne);
+  if(jpDrawCur)drawOne(jpDrawCur);
+}
+function jpDrawClear(){jpDrawStrokes=[];jpDrawCur=null;jpDrawSeq++;jpDrawRedraw();jpDrawUpdateCands([]);}
+function jpDrawUndo(){if(jpDrawStrokes.length){jpDrawStrokes.pop();jpDrawRedraw();jpDrawRecognize();}else jpDrawClear();}
+function jpKbPickDraw(ch){jpKbInsert(ch);jpDrawClear();}
+function jpDrawBind(){
+  const cv=document.getElementById('jpkb_cv');if(!cv)return;
+  jpDrawRedraw();
+  const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)*(cv.width/r.width)),Math.round((e.clientY-r.top)*(cv.height/r.height))];};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);jpDrawCur=[[x],[y],[]];jpDrawRedraw();};
+  cv.onpointermove=e=>{if(!jpDrawCur)return;const[x,y]=pos(e),xs=jpDrawCur[0],ys=jpDrawCur[1];if(Math.hypot(x-xs[xs.length-1],y-ys[ys.length-1])<2)return;xs.push(x);ys.push(y);jpDrawRedraw();};
+  const end=()=>{if(!jpDrawCur)return;jpDrawStrokes.push(jpDrawCur);jpDrawCur=null;jpDrawRedraw();jpDrawRecognize();};
+  cv.onpointerup=end;cv.onpointercancel=end;
+}
 function jpKbRender(){
   const box=document.getElementById('jp_kb');if(!box)return;
   if(!jpKbOpen){box.style.display='none';return;}
@@ -5196,21 +5331,20 @@ function jpKbRender(){
   const keysS=['「','」','『','』','、','。','・','〜','々','〇','！','？','（','）','【','】','ー','っ','ゃ','ゅ','ょ','ヶ','ヴ','゛','゜','１','２','３','４','５'];
   const curKeys=jpKbTab==='kata'?keysK:jpKbTab==='daku'?keysD:jpKbTab==='sym'?keysS:keysH;
   const tgt=jpKbGetTarget();
-  const curVal=tgt?tgt.value:jpKbBuf;
   const romaOut=jpRomajiToKana(jpKbBuf,jpKbTab==='kata');
-  box.innerHTML=`
-    <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap">
+  const drawBody=`
+    <div id="jpkb_cands" class="jpk-cands">${jpDrawStrokes.length&&jpDrawCands.length?jpDrawCands.map((ch,i)=>`<button class="jpk-cand ${i===0?'top':''}" onmousedown="event.preventDefault()" onclick="jpKbPickDraw('${esc(ch)}')">${esc(ch)}</button>`).join(''):'<span class="mut" style="font-size:12px">Vẽ từng nét vào khung dưới để nhận diện Hiragana, Katakana hoặc Kanji...</span>'}</div>
+    <div class="row" style="margin-top:6px;gap:4px;justify-content:space-between;flex-wrap:wrap">
       <div class="row" style="margin:0;gap:4px">
-        <button class="chip ${jpKbTab==='hira'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='hira';jpKbRender()">あ Hiragana</button>
-        <button class="chip ${jpKbTab==='kata'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='kata';jpKbRender()">ア Katakana</button>
-        <button class="chip ${jpKbTab==='daku'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='daku';jpKbRender()">が/きゃ Biến âm</button>
-        <button class="chip ${jpKbTab==='sym'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='sym';jpKbRender()">「」Ký hiệu</button>
+        ${[['all','Tất cả'],['hira','あ Hira'],['kata','ア Kata'],['kanji','漢 Kanji']].map(([k,lb])=>`<button class="chip ${jpDrawScope===k?'on':''}" onmousedown="event.preventDefault()" onclick="jpDrawScope='${k}';jpDrawRenderScope()">${lb}</button>`).join('')}
       </div>
       <div class="row" style="margin:0;gap:4px">
-        <button class="chip" onmousedown="event.preventDefault()" onclick="jpSpeak((jpKbGetTarget()?.value)||jpKbBuf,'ja-JP')" title="Nghe nội dung đang gõ">🔊</button>
-        <button class="chip" onclick="jpKbToggle()">✕ Đóng</button>
+        <button class="chip" onmousedown="event.preventDefault()" onclick="jpDrawUndo()">↶ Hoàn tác</button>
+        <button class="chip" onmousedown="event.preventDefault()" onclick="jpDrawClear()">🗑 Xóa bảng</button>
       </div>
     </div>
+    <div class="jpk-cv-wrap"><canvas id="jpkb_cv" width="320" height="185" aria-label="Bảng vẽ chữ tiếng Nhật"></canvas></div>`;
+  const gridBody=`
     <div class="row" style="margin-top:6px;gap:6px">
       <input id="jpkb_scratch" class="f1" style="padding:5px 8px;font-size:13px" placeholder="Gõ Romaji nhanh (vd: konnichiwa → こんにちは)..." value="${esc(jpKbBuf)}" oninput="jpKbBuf=this.value;document.getElementById('jpkb_roma').textContent=jpRomajiToKana(this.value,jpKbTab==='kata')">
       <span id="jpkb_roma" class="tag" style="font-size:14px;min-width:64px;text-align:center">${esc(romaOut||'あ')}</span>
@@ -5218,7 +5352,22 @@ function jpKbRender(){
     </div>
     <div class="jpk-grid">
       ${curKeys.map(k=>`<button class="jpk-btn" onmousedown="event.preventDefault()" onclick="jpKbInsert('${k}')">${k}</button>`).join('')}
+    </div>`;
+  box.innerHTML=`
+    <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap">
+      <div class="row" style="margin:0;gap:4px;flex-wrap:wrap">
+        <button class="chip ${jpKbTab==='hira'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='hira';jpKbRender()">あ Hiragana</button>
+        <button class="chip ${jpKbTab==='kata'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='kata';jpKbRender()">ア Katakana</button>
+        <button class="chip ${jpKbTab==='daku'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='daku';jpKbRender()">が/きゃ Biến âm</button>
+        <button class="chip ${jpKbTab==='sym'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='sym';jpKbRender()">「」Ký hiệu</button>
+        <button class="chip ${jpKbTab==='draw'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='draw';jpKbRender()">✍️ Vẽ nét</button>
+      </div>
+      <div class="row" style="margin:0;gap:4px">
+        <button class="chip" onmousedown="event.preventDefault()" onclick="jpSpeak((jpKbGetTarget()?.value)||jpKbBuf,'ja-JP')" title="Nghe nội dung đang gõ">🔊</button>
+        <button class="chip" onclick="jpKbToggle()">✕ Đóng</button>
+      </div>
     </div>
+    ${jpKbTab==='draw'?drawBody:gridBody}
     <div class="row" style="margin-top:6px;gap:4px;justify-content:space-between;flex-wrap:wrap">
       <div class="row" style="margin:0;gap:4px">
         <button class="jpk-btn fn" style="padding:6px 10px" onmousedown="event.preventDefault()" onclick="jpKbMod('daku')" title="Thêm/bỏ dấu ten-ten (゛)">゛ (がば)</button>
@@ -5230,8 +5379,10 @@ function jpKbRender(){
         <button class="jpk-btn fn" style="padding:6px 12px" onmousedown="event.preventDefault()" onclick="jpKbBack()">⌫ Xóa</button>
       </div>
     </div>
-    <div class="mut" style="font-size:11px;margin-top:4px">${tgt?`Đang gõ vào: ${esc(tgt.placeholder||tgt.getAttribute('aria-label')||'ô nhập liệu')}`:'Bấm vào bất kỳ ô nhập liệu nào rồi gõ trực tiếp trên bàn phím này.'}</div>`;
+    <div class="mut" style="font-size:11px;margin-top:4px">${tgt?`Đang gõ vào: ${esc(tgt.placeholder||tgt.getAttribute('aria-label')||'ô nhập liệu')}`:'Bấm vào bất kỳ ô nhập liệu nào rồi gõ hoặc vẽ trực tiếp trên bàn phím này.'}</div>`;
+  if(jpKbTab==='draw')jpDrawBind();
 }
+function jpDrawRenderScope(){jpKbRender();if(jpDrawStrokes.length)jpDrawRecognize();}
 
 /* ---------- Experience Layer: Phím tắt, Bảng hướng dẫn & Khôi phục nháp ---------- */
 function peosShortcutsOpen(){
