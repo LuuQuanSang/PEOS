@@ -184,6 +184,7 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
     <div class="row"><select id="qk" aria-label="Loại mục lưu"><option value="doc">Tài liệu</option><option value="idea">Ý tưởng</option><option value="like">Muốn hiểu (sở thích)</option><option value="need">Cần học</option></select><textarea id="qc" class="f1" rows="1" aria-label="Lưu nhanh" style="min-height:48px;height:48px;width:auto;font-family:inherit;font-size:inherit" placeholder="Gõ ý tưởng, link, #thẻ… (Enter để lưu)" oninput="try{localStorage.setItem('peos_draft_qc',this.value)}catch(e){}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();cap()}"></textarea><button class="b" onclick="cap()">Lưu</button></div><div id="qm" class="mut" style="min-height:18px;margin-bottom:6px"></div>
     <nav id="nav"></nav>
     <main id="v"></main>
+    <footer id="peos_ft" class="mut" style="margin:18px 0 6px;padding-top:10px;border-top:1px solid var(--ln);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><span>⚖️ Công cụ tham khảo cá nhân do sinh viên phát triển (không đại diện nhà trường) · Dữ liệu lưu cục bộ trên máy bạn.</span><button class="l" onclick="peosDisclaimerOpen()">Điều khoản &amp; Miễn trừ trách nhiệm</button></footer>
   </div>
   <aside class="uw-ctx" id="uw_ctx"></aside>
 </div>
@@ -1342,7 +1343,8 @@ function draw(){
     nv.innerHTML=view==='home'?'':`<button class="chip" ${navPos<=0?'disabled':''} onclick="navBack()" title="Quay lại">←</button><button class="chip" ${navPos>=navHist.length-1?'disabled':''} onclick="navFwd()" title="Tiến tới">→</button><button class="b" onclick="go('home')">Trang chủ</button><select aria-label="Chuyển nhanh" onchange="go(this.value)">${keys2().map(k=>`<option value="${k}" ${k===view?'selected':''}>${VV(k)[0]}</option>`).join('')}</select><select aria-label="Chia đôi màn hình" onchange="setSplitView(this.value)"><option value="">◫ Chia đôi màn hình...</option>${keys2().filter(k=>k!==view).map(k=>`<option value="${k}" ${splitView===k?'selected':''}>Song song: ${VV(k)[0]}</option>`).join('')}</select>`;
     const qkNav=['acad','kh','tm','voc','kho','budget'].filter(k=>VV(k));
     const tiles=`<div class="qk-strip">${qkNav.map(k=>`<button class="chip" onclick="go('${k}')">${esc(VV(k)[0])}</button>`).join('')}<button class="chip ${SO.tiles?'on':''}" onclick="SO.tiles=!SO.tiles;draw()">${SO.tiles?'Thu gọn ▴':'Tất cả ('+keys2().length+') ▾'}</button></div>`+(SO.tiles?`<div class="tiles">${keys2().map(k=>`<button class="tile" onclick="go('${k}')">${esc(VV(k)[0])}<small>${tileInfo3(k)}</small></button>`).join('')}</div>`:'');
-    const mainPane=(msg?`<div class="warn">${msg}</div>`:'')+edForm()+(view==='home'?tiles+home():pillarNav(view)+safeRender(view));
+    const discBanner=!S.set.disclaimerOk?`<div class="card" style="padding:10px 14px;border-color:#d97706;background:rgba(217,119,6,.06);margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><span style="font-size:12.5px;flex:1;min-width:240px">⚖️ <b>Lưu ý miễn trừ trách nhiệm:</b> PEOS là công cụ tham khảo do sinh viên phát triển (không phải hệ thống chính thức của trường). Dữ liệu chỉ lưu cục bộ trên trình duyệt — hãy tự đối chiếu lịch &amp; tiên quyết trên cổng trường trước khi chốt ĐK môn và bấm <b>Tải sao lưu (.json)</b> định kỳ.</span><span class="row" style="margin:0;gap:6px"><button class="chip" onclick="peosDisclaimerOpen()">Xem chi tiết</button><button class="b" onclick="S.set.disclaimerOk=true;save();draw()">Đã hiểu</button></span></div></div>`:'';
+    const mainPane=discBanner+(msg?`<div class="warn">${msg}</div>`:'')+edForm()+(view==='home'?tiles+home():pillarNav(view)+safeRender(view));
     if(splitView&&VW[splitView]&&view!=='home'){
       body=`<div class="peos-split"><div class="peos-pane">${mainPane}</div><div class="peos-pane"><div class="card" style="padding:8px 12px;margin-bottom:10px"><div class="row" style="justify-content:space-between;margin:0"><b>◫ ${esc(VW[splitView][0])}</b><button class="l" onclick="setSplitView('')">✕ Đóng</button></div></div>${safeRender(splitView)}</div></div>`;
     }else body=mainPane;
@@ -1600,6 +1602,109 @@ function khSetSt(code,st){
   c.st=st;save();draw();toast('Đã cập nhật '+code+' → '+(ST3[st]||st));
 }
 function khPick(code){khSel=code;khMode='map';draw()}
+let khWb=null,khWbName='',khPreTxt='';
+function khImportCard(){
+  const shBtns=khWb?khWb.SheetNames.filter(n=>!/^Sheet\d+$/i.test(n)||khWb.SheetNames.length===1).map(n=>`<button class="chip" onclick="khXlApplySheet('${esc(n)}','merge')">Cập nhật từ sheet <b>${esc(n)}</b></button><button class="l" onclick="khXlApplySheet('${esc(n)}','replace')" title="Thay toàn bộ CTĐT bằng ngành ${esc(n)}">(Thay mới hoàn toàn)</button>`).join(' '):'';
+  return `<details class="card"><summary style="cursor:pointer"><b>📥 Nhập / Cập nhật CTĐT &amp; Tiên quyết từ Excel / Web trường</b> <span class="mut">(hỗ trợ ACE, EE, ETE, ME, MEC &amp; DanhSachMonTienQuyet)</span></summary>
+    <div class="mut" style="margin-top:6px">Bản nhập mới hơn sẽ tự động <b>ghi đè cập nhật điều kiện tiên quyết</b> cho các môn trùng mã (nhưng vẫn giữ nguyên điểm &amp; trạng thái đã học của bạn).</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input type="file" accept=".xlsx,.xls,.csv" onchange="khXlPick(this)"></div>
+    ${khWb?`<div style="margin-top:8px;padding:8px;border:1px solid var(--ac);border-radius:8px"><div class="mut" style="margin-bottom:6px">Đã đọc <b>${esc(khWbName)}</b> — chọn sheet ngành để nạp:</div><div class="row" style="flex-wrap:wrap;gap:6px">${shBtns}</div></div>`:''}
+    <div style="margin-top:10px"><div class="mut" style="margin-bottom:4px">Hoặc dán trực tiếp bảng Tiên quyết từ trang web trường (cột: <code>Stt | Mã môn ĐK | Tên môn | Mã môn yêu cầu | Tên môn yêu cầu</code>):</div>
+    <textarea id="kh_pre_txt" rows="3" style="width:100%;font-family:ui-monospace,monospace;font-size:12px" placeholder="3361\tACE 391\tAutomation and Control Engineering Project 1\tWRT 230\tTechnical writing..." oninput="khPreTxt=this.value">${esc(khPreTxt)}</textarea>
+    <div class="row" style="margin-top:6px;gap:8px"><button class="b" onclick="khPrePasteApply()">Cập nhật tiên quyết từ đoạn dán</button></div></div>
+  </details>`;
+}
+function khXlPick(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  if(typeof XLSX==='undefined'){toast('Chưa tải được bộ đọc Excel (.xlsx). Hãy thử copy-paste bảng vào ô bên dưới.');inp.value='';return}
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      khWb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      khWbName=f.name;
+      // Nếu là file 1 sheet kiểu DanhSachMonTienQuyet thì xử lý luôn
+      const s0=khWb.SheetNames[0];
+      const rows=XLSX.utils.sheet_to_json(khWb.Sheets[s0],{header:1,defval:''});
+      const head=(rows[0]||[]).join(' ').toLowerCase();
+      if(head.includes('mã môn đăng ký')||head.includes('mã môn yêu cầu')){
+        khApplyPrereqRows(rows);
+        khWb=null;
+      }else{
+        draw();toast('Đã đọc '+f.name+' ('+khWb.SheetNames.length+' sheet). Hãy chọn sheet ngành!');
+      }
+    }catch(err){toast('Lỗi đọc Excel: '+err.message)}
+    inp.value='';
+  };
+  r.readAsArrayBuffer(f);
+}
+function khApplyPrereqRows(rows){
+  const map={},names={};
+  const hRow=rows[0]||[];
+  let cIdx=hRow.findIndex(x=>/mã môn đăng ký/i.test(String(x)));
+  let nIdx=hRow.findIndex(x=>/tên môn đăng ký/i.test(String(x)));
+  let pIdx=hRow.findIndex(x=>/mã môn yêu cầu/i.test(String(x)));
+  if(cIdx<0){cIdx=1;nIdx=2;pIdx=3;}
+  rows.slice(1).forEach(r=>{
+    const code=String(r[cIdx]||'').trim().replace(/\s+/g,' ').toUpperCase();
+    const pre=String(r[pIdx]||'').trim().replace(/\s+/g,' ').toUpperCase();
+    const nm=String(r[nIdx]||'').trim();
+    if(!code||!/[A-Z]{2,}/.test(code))return;
+    if(nm&&!names[code])names[code]=nm;
+    if(pre&&/[A-Z]{2,}/.test(pre)){(map[code]=map[code]||[]).indexOf(pre)<0&&map[code].push(pre);}
+  });
+  let upd=0,added=0;
+  Object.keys(map).forEach(code=>{
+    const preStr=map[code].join(', ');
+    const ex=pget(code);
+    if(ex){ex.pre=preStr;if(!ex.name&&names[code])ex.name=names[code];upd++;}
+    else{prog().push({id:code,code,name:names[code]||code,cr:3,pre:preStr,type:'Chuyên ngành',st:'todo',sc:''});added++;}
+  });
+  save();draw();toast(`Đã cập nhật tiên quyết mới nhất cho ${upd} môn${added?' (+'+added+' môn mới)':''}!`);
+}
+function khPrePasteApply(){
+  const txt=(g('kh_pre_txt')?.value||khPreTxt||'').trim();
+  if(!txt){toast('Dán bảng tiên quyết trước khi cập nhật.');return}
+  const rows=txt.split(/\r?\n/).map(l=>l.split(/\t+/).map(x=>x.trim()));
+  if(rows.length&&!/mã môn/i.test(rows[0].join(' ')))rows.unshift(['Stt','Mã môn đăng ký','Tên môn đăng ký','Mã môn yêu cầu']);
+  khApplyPrereqRows(rows);
+  khPreTxt='';
+}
+function khXlApplySheet(shName,mode){
+  if(!khWb||!khWb.Sheets[shName])return;
+  const rows=XLSX.utils.sheet_to_json(khWb.Sheets[shName],{header:1,defval:''});
+  // Hỗ trợ cả sheet DanhSachMonTienQuyet lẫn sheet Audit report (Course | Course name | Credit | Prerequisites)
+  const firstHead=(rows[0]||[]).join(' ').toLowerCase();
+  if(firstHead.includes('mã môn đăng ký')){khApplyPrereqRows(rows);return;}
+  let curType='Chuyên ngành',inEl=false,added=0,upd=0;
+  const list=[];
+  rows.forEach(r=>{
+    const c0=String(r[0]||'').trim(),c1=String(r[1]||'').trim(),c2=r[2],c3=String(r[3]||'').trim();
+    if(!c0)return;
+    if(/^(?:\d+\.|GENERAL|PROFESSIONAL|MAJOR)/i.test(c0)&&!c1){curType=c0.replace(/^\d+\.\s*/,'');inEl=/elective|tự chọn/i.test(c0);return;}
+    if(/^Electives$/i.test(c0)){inEl=true;return;}
+    if(/^Course$/i.test(c0)||/credit/i.test(String(c2)))return;
+    if(!/^[A-Z]{2,6}(?:-[A-Z])?\s*[A-Z0-9]{2,5}$/i.test(c0))return;
+    const code=c0.replace(/\s+/g,' ').toUpperCase();
+    const cr=parseFloat(c2)||0;
+    const pre=c3.replace(/\band\b/gi,',').replace(/\bor\b/gi,'/').trim();
+    const tp=inEl?(curType+' (tự chọn)'):curType;
+    list.push({id:code,code,name:c1||code,cr:cr||3,pre,type:tp,st:'todo',sc:''});
+  });
+  if(!list.length){toast('Không tìm thấy môn học chuẩn trong sheet '+shName);return;}
+  if(mode==='replace'){
+    const oldMap={};prog().forEach(x=>{oldMap[x.code]=x;});
+    S.courses=list.map(x=>{const o=oldMap[x.code];return o?{...x,st:o.st,sc:o.sc,gr:o.gr}:x;});
+    toast(`Đã nạp CTĐT ngành ${shName} (${list.length} môn), giữ nguyên điểm đã học!`);
+  }else{
+    list.forEach(x=>{
+      const o=pget(x.code);
+      if(o){o.name=x.name;o.cr=x.cr;o.pre=x.pre;o.type=x.type;upd++;}
+      else{prog().push(x);added++;}
+    });
+    toast(`Đã cập nhật ${upd} môn & thêm ${added} môn từ ${shName}!`);
+  }
+  khWb=null;save();draw();
+}
 function khSvgTree(c,pres,dir,ind){
   const W=740,H=Math.max(190,Math.max(pres.length,dir.length,ind.length,1)*40+36);
   const cx=[115,315,515,675];
@@ -1682,12 +1787,28 @@ function khMapView(){
   h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Tra cứu &amp; Xếp hạng tất cả môn (${rows.length})</h2><div class="row" style="margin:0;gap:6px"><input value="${esc(khQ)}" placeholder="Tìm mã hoặc tên môn..." oninput="khQ=this.value;draw()" style="width:170px"><select onchange="khFlt=this.value;draw()"><option value="ready" ${khFlt==='ready'?'selected':''}>Có thể ĐK ngay</option><option value="locked" ${khFlt==='locked'?'selected':''}>Chưa đủ ĐK</option><option value="doing" ${khFlt==='doing'?'selected':''}>Đang học</option><option value="done" ${khFlt==='done'?'selected':''}>Đã học</option><option value="all" ${khFlt==='all'?'selected':''}>Tất cả môn</option></select></div></div>`;
   h+=rows.slice(0,30).map(x=>`<div class="dep-item" style="${x.c.code===cur.code?'border-color:var(--ac)':''}" onclick="khPick('${x.c.code}')"><span><b>${esc(x.c.code)}</b> · ${esc(x.c.name)} <span class="mut">(${x.c.cr} TC)</span></span><span><span class="tag">Mở ${x.dir} / ${x.tot} môn</span> ${stBadge(x.c.st)}</span></div>`).join('')||'<div class="empty">Không có môn nào khớp bộ lọc.</div>';
   h+=`</div>`;
+  h+=khImportCard();
   return h;
 }
 
-/* ---- So sánh & Xếp lịch đăng ký môn (Multi-class, Multi-session) ---- */
+/* ---- So sánh & Xếp lịch đăng ký môn (Multi-class, Multi-session + School Copy-Paste + Prereq) ---- */
 const regA=()=>S.reg||(S.reg=[]);
-let regDraftSlots=[{d:2,s:'07:30',e:'09:30'}],regSel={},regPinMap={},regComboIdx=0,regSort='days',regBulk='';
+let regDraftSlots=[{d:2,s:'07:30',e:'09:30'}],regSel={},regPinMap={},regComboIdx=0,regSort='days',regBulk='',regPreQ='';
+let regFlt={noMon:false,noFri:false,noSat:false,noEarly:false,onlyOpen:false};
+function regTogFlt(k){regFlt[k]=!regFlt[k];regComboIdx=0;draw()}
+function seedPlanYear1(){
+  if(!prog().length)syncProg(true);
+  const P=plS();P.termList=TERMS.map(x=>({...x}));
+  P.terms={
+    Y1Q1:['MATH 111','PHYS 101','POLS 133','LAWS 122'].filter(c=>pget(c)),
+    Y1Q2:['MATH 112','PHYS 102','POLS 134','ECE 100'].filter(c=>pget(c)),
+    Y1Q3:['MATH 113','MATH 103','PHYS 103','POLS 135'].filter(c=>pget(c)),
+    Y1H:['ECE 110'].filter(c=>pget(c))
+  };
+  P.notes={Y1Q1:'16 TC · Khung Năm 1 tham khảo',Y1Q2:'15 TC · Đại cương & Nhập môn',Y1Q3:'15 TC · Toán Lý nền tảng'};
+  P.cur='Y1Q1';planPending=null;gradPrev=null;save();draw();
+  toast('Đã nạp mẫu Năm 1 chuẩn (Toán, Lý, Chính trị, Pháp luật)!');
+}
 function regPin(c,id){regPinMap[c]=(regPinMap[c]===id?'':id);regSel={};regComboIdx=0;draw()}
 function regNote(id,v){const x=regA().find(i=>i.id===id);if(x){x.note=v;save()}}
 const SK_DAYS=[[2,'T2'],[3,'T3'],[4,'T4'],[5,'T5'],[6,'T6'],[7,'T7'],[8,'CN']];
@@ -1705,33 +1826,123 @@ function regAddClass(){
   regA().push({id:uid(),code,cls,slots,on:true,note:(g('rg_nt')?.value||'').trim()});
   regComboIdx=0;save();draw();toast('Đã thêm '+code+' ('+cls+')');
 }
-function regParseBulk(){
-  const lines=String(g('rg_bulk')?.value||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  if(!lines.length){toast('Dán ít nhất 1 dòng lớp học');return}
+
+function regParseSessionText(txt){
+  const out=[];
   const t2hm=t=>{const m=420+(Number(t)-1)*50;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-  let n=0;
-  lines.forEach(line=>{
-    const parts=line.includes('|')?line.split('|').map(p=>p.trim()):line.split(/\t+/).map(p=>p.trim());
-    let code='',cls='L01',schedStr=line;
-    if(parts.length>=3){code=parts[0].toUpperCase();cls=parts[1]||'L01';schedStr=parts.slice(2).join(' ')}
-    else{
-      const cm=line.match(/([A-Z]{2,5}(?:-[A-Z])?\s*\d{3})/);
-      code=cm?cm[1].replace(/\s+/,' ').toUpperCase():('MON_'+(n+1));
-      const lm=line.match(/\b(L\d{1,2}|N\d{1,2}|CL\d{1,2})\b/i);
+  // Format trường: Thứ 4,từ 09:30 đến 11:30,Ph 311.B08,30/12/26 đến 27/01/27
+  const reUni=/(?:Thứ\s*([2-7])|(CN)|Chủ\s*nhật)\s*,?\s*(?:từ\s*)?(\d{1,2}:\d{2})\s*(?:đến|[-–])\s*(\d{1,2}:\d{2})(?:\s*,\s*([^,\n]+))?(?:\s*,\s*(\d{1,2}\/\d{1,2}\/\d{2,4}\s*đến\s*\d{1,2}\/\d{1,2}\/\d{2,4}))?/gi;
+  let m;
+  while((m=reUni.exec(txt))!==null){
+    const d=m[1]?Number(m[1]):8;
+    const s=m[3].padStart(5,'0'),e=m[4].padStart(5,'0');
+    const room=(m[5]||'').trim(),rng=(m[6]||'').trim();
+    const key=d+'|'+s+'|'+e+'|'+room;
+    const ex=out.find(x=>x._k===key);
+    if(ex){if(rng&&!ex.ranges.includes(rng))ex.ranges.push(rng);}
+    else out.push({_k:key,d,s,e,room,ranges:rng?[rng]:[]});
+  }
+  if(!out.length){
+    const reOld=/(?:Thứ\s*([2-7])|T([2-7])|(CN)|Chủ\s*nhật)[^\d]*(?:(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})|Tiết\s*(\d{1,2})\s*[-–.]\s*(\d{1,2}))/gi;
+    while((m=reOld.exec(txt))!==null){
+      const d=m[1]?Number(m[1]):m[2]?Number(m[2]):8;
+      if(m[4]&&m[5])out.push({d,s:m[4].padStart(5,'0'),e:m[5].padStart(5,'0'),room:'',ranges:[]});
+      else if(m[6]&&m[7])out.push({d,s:t2hm(m[6]),e:t2hm(Number(m[7])+1),room:'',ranges:[]});
+    }
+  }
+  return out.map(({_k,...rest})=>rest);
+}
+
+function regParseUniversity(raw){
+  const lines=String(raw||'').split(/\r?\n/);
+  const blocks=[];
+  let cur=null;
+  const isSchedOnly=l=>/^\s*(?:Thứ\s*[2-7]|CN|Chủ\s*nhật)\s*,/i.test(l);
+  const isClassStart=l=>{
+    if(!l.trim()||isSchedOnly(l))return false;
+    if(l.includes('\t')||l.includes('|'))return true;
+    return /^[A-Z]{2,6}(?:-[A-Z])?\s*\d{2,4}\b/i.test(l.trim());
+  };
+  lines.forEach(rawLine=>{
+    const l=rawLine.trim();
+    if(!l){if(cur){blocks.push(cur);cur=null;}return;}
+    if(isClassStart(rawLine)){
+      if(cur)blocks.push(cur);
+      cur={head:rawLine,sched:[rawLine]};
+    }else if(cur){
+      cur.sched.push(rawLine);
+    }else{
+      cur={head:rawLine,sched:[rawLine]};
+    }
+  });
+  if(cur)blocks.push(cur);
+
+  const parsed=[];
+  blocks.forEach((b,idx)=>{
+    const head=b.head;
+    const schedTxt=b.sched.join('\n');
+    let code='',name='',cls='L01',subGrp='',cr=0,cap=null,rem=null;
+    if(head.includes('\t')){
+      // Cột từ trái qua phải: Mã môn | Tên môn | Nhóm | Tổ | Số tín | Số slot | Số slot còn lại | Lịch học...
+      const cols=head.split('\t').map(x=>x.trim());
+      code=(cols[0]||'').toUpperCase();
+      name=cols[1]||'';
+      cls=cols[2]||'L01';
+      subGrp=cols[3]||'';
+      cr=parseFloat(cols[4])||0;
+      cap=cols[5]!==undefined&&cols[5]!==''?Number(cols[5]):null;
+      rem=cols[6]!==undefined&&cols[6]!==''?Number(cols[6]):null;
+    }else if(head.includes('|')){
+      const cols=head.split('|').map(x=>x.trim());
+      code=(cols[0]||'').toUpperCase();
+      cls=cols[1]||'L01';
+    }else{
+      const cm=head.match(/([A-Z]{2,6}(?:-[A-Z])?\s*\d{2,4})/);
+      code=cm?cm[1].replace(/\s+/,' ').toUpperCase():('MON_'+(idx+1));
+      const lm=head.match(/\b(V\d+|L\d{1,2}|N\d{1,2}|CL\d{1,2})\b/i);
       if(lm)cls=lm[1].toUpperCase();
     }
-    const slots=[];
-    const re=/(?:Thứ\s*([2-7])|T([2-7])|(CN)|Chủ\s*nhật)[^\d]*(?:(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})|Tiết\s*(\d{1,2})\s*[-–.]\s*(\d{1,2}))/gi;
-    let m;while((m=re.exec(schedStr))!==null){
-      const d=m[1]?Number(m[1]):m[2]?Number(m[2]):8;
-      if(m[4]&&m[5])slots.push({d,s:m[4].padStart(5,'0'),e:m[5].padStart(5,'0')});
-      else if(m[6]&&m[7])slots.push({d,s:t2hm(m[6]),e:t2hm(Number(m[7])+1)});
+    const slots=regParseSessionText(schedTxt);
+    if(code&&slots.length){
+      parsed.push({
+        id:uid(),code,name,cls:subGrp?cls+'-'+subGrp:cls,cr,cap,rem,slots,on:true,
+        note:slots.map(x=>x.room).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')
+      });
     }
-    if(code&&slots.length){regA().push({id:uid(),code,cls,slots,on:true});n++}
   });
-  if(n){regBulk='';save();draw();toast('Đã nhập thông minh '+n+' lớp học phần')}
-  else toast('Chưa nhận diện được giờ học. Ví dụ: ECE 201 | L01 | Thứ 2 Tiết 1-3, T5 13:00-15:00');
+  return parsed;
 }
+
+function regBulkPreviewHtml(txt){
+  const list=regParseUniversity(txt);
+  if(!txt.trim())return '';
+  if(!list.length)return '<div class="mut" style="margin-top:6px">Chưa nhận diện được lớp nào — hãy bôi đen đủ dòng từ Mã môn đến hết phần Thứ/Giờ/Phòng/Ngày.</div>';
+  return `<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--ac);border-radius:8px;background:var(--bg)">
+    <div style="font-size:12px;margin-bottom:6px"><b>Nhận diện được ${list.length} lớp</b> (đã tự gom các đoạn ngày trùng giờ &amp; phòng):</div>
+    ${list.map(x=>{
+      const slotTag=x.cap!==null?(x.rem===0?`<span class="tag" style="background:#fee2e2;color:#b91c1c">Hết slot (0/${x.cap})</span>`:`<span class="tag" style="background:#dcfce7;color:#166534">Còn ${x.rem}/${x.cap}</span>`):'';
+      const sess=x.slots.map(sl=>(SK_DAYS.find(k=>k[0]===sl.d)?.[1]||'')+' '+sl.s+'–'+sl.e+(sl.room?' · '+sl.room:'')+(sl.ranges&&sl.ranges.length>1?' ('+sl.ranges.length+' đợt)':'')).join(' | ');
+      return `<div class="item" style="padding:5px 0"><div><b>${esc(x.code)}</b>${x.name?' · '+esc(x.name):''} <span class="tag">${esc(x.cls)}</span>${x.cr?` <span class="mut">${x.cr} TC</span>`:''} ${slotTag}<div class="mut" style="font-size:11px">${esc(sess)}</div></div></div>`;
+    }).join('')}
+  </div>`;
+}
+
+function regParseBulk(autoBest){
+  const txt=g('rg_bulk')?.value||regBulk||'';
+  const list=regParseUniversity(txt);
+  if(!list.length){toast('Chưa nhận diện được lớp học nào từ đoạn dán');return}
+  list.forEach(item=>{
+    // Tránh trùng lặp cùng mã môn + nhóm lớp đã có
+    const dup=regA().findIndex(x=>x.code===item.code&&x.cls===item.cls);
+    if(dup>=0)regA()[dup]=item;else regA().push(item);
+    // Nếu môn chưa có trong prog() và có tên + TC thì cập nhật nhẹ thông tin hiển thị
+    const pr=pget(item.code);
+    if(!pr&&item.name){prog().push({id:item.code,code:item.code,name:item.name,cr:item.cr||3,pre:'',type:'Chuyên ngành',st:'todo',sc:''});}
+  });
+  regBulk='';regSel={};regComboIdx=0;save();draw();
+  toast('Đã nhập '+list.length+' lớp từ bảng ĐK'+(autoBest?' và tự xếp lịch ít trùng nhất!':'!'));
+}
+
 function regSeedSample(){
   const sample=[
     {id:uid(),code:'ECE 201',cls:'L01',on:true,slots:[{d:2,s:'07:30',e:'09:30'},{d:4,s:'07:30',e:'09:30'}]},
@@ -1746,9 +1957,19 @@ function regSeedSample(){
 function regDel(id){S.reg=regA().filter(x=>x.id!==id);save();draw()}
 function regToggleCourse(code,on){regA().forEach(x=>{if(x.code===code)x.on=on});regComboIdx=0;save();draw()}
 
+function regClassOk(cls){
+  if(regFlt.onlyOpen&&cls.rem===0)return false;
+  if(regFlt.noMon&&cls.slots.some(s=>s.d===2))return false;
+  if(regFlt.noFri&&cls.slots.some(s=>s.d===6))return false;
+  if(regFlt.noSat&&cls.slots.some(s=>s.d===7))return false;
+  if(regFlt.noEarly&&cls.slots.some(s=>toMin(s.s)<540))return false;
+  return true;
+}
 function regBuildCombos(groups){
+  const fGroups=groups.map(grp=>{const fg=grp.filter(regClassOk);return fg;});
+  if(fGroups.some(g=>!g.length))return [];
   let combos=[[]];
-  for(const grp of groups){
+  for(const grp of fGroups){
     const next=[];
     for(const comb of combos){
       for(const cls of grp){
@@ -1762,9 +1983,30 @@ function regBuildCombos(groups){
     if(!combos.length)break;
   }
   const score=c=>{
-    const days=new Set(c.flatMap(x=>x.slots.map(s=>s.d))).size;
-    const early=c.flatMap(x=>x.slots).filter(s=>toMin(s.s)<480).length;
-    return regSort==='late'?(early*10+days):(days*10+early);
+    const sls=c.flatMap(x=>x.slots);
+    const days=new Set(sls.map(s=>s.d));
+    const dCnt=days.size;
+    const early=sls.filter(s=>toMin(s.s)<540).length;
+    const morn=sls.filter(s=>toMin(s.s)<720).length;
+    const aft=sls.filter(s=>toMin(s.e)>720).length;
+    const mon=sls.filter(s=>s.d===2).length;
+    const friSat=sls.filter(s=>s.d===6||s.d===7).length;
+    const full=c.filter(x=>x.rem===0).length;
+    // Khoảng trống chờ giữa các ca trong cùng 1 ngày
+    let gap=0;
+    days.forEach(d=>{
+      const ds=sls.filter(s=>s.d===d).sort((a,b)=>toMin(a.s)-toMin(b.s));
+      for(let i=1;i<ds.length;i++)gap+=Math.max(0,toMin(ds[i].s)-toMin(ds[i-1].e));
+    });
+    const base=full*500;
+    if(regSort==='late')return base+early*30+dCnt*5;
+    if(regSort==='longwknd')return base+(mon+friSat)*35+dCnt*8;
+    if(regSort==='nomon')return base+mon*40+dCnt*8;
+    if(regSort==='nofri')return base+friSat*40+dCnt*8;
+    if(regSort==='parttime_am')return base+morn*35+dCnt*6;
+    if(regSort==='parttime_pm')return base+aft*35+dCnt*6;
+    if(regSort==='compact')return base+Math.round(gap/15)+dCnt*12;
+    return base+dCnt*20+early*5;
   };
   return combos.sort((a,b)=>score(a)-score(b));
 }
@@ -1786,13 +2028,20 @@ function regApplyTT(chosen){
   const tt=S.tt||(S.tt=[]);
   let n=0;
   chosen.forEach(c=>c.slots.forEach(sl=>{
-    const dStr=SK_DAYS.find(x=>x[0]===sl.d)?.[1]||('T'+sl.d);
     const title=c.code+' ('+c.cls+')';
     if(!tt.some(x=>x.t===title&&x.d===sl.d&&x.s===sl.s)){
-      tt.push({id:uid(),t:title,d:sl.d,s:sl.s,e:sl.e,room:''});n++;
+      tt.push({id:uid(),t:title,d:sl.d,s:sl.s,e:sl.e,room:sl.room||''});n++;
     }
   }));
   save();toast(n?`Đã đẩy ${n} buổi học vào Thời khóa biểu tuần`:'Các buổi này đã có trong Thời khóa biểu');
+}
+
+function regPreInfo(code){
+  const c=pget(code);
+  if(!c)return null;
+  const pres=parsePre(c.pre).flat().filter(a=>pget(a.c));
+  const dir=deps(c.code),tot=allDeps(c.code).size,rdy=ready(c);
+  return {c,pres,dir,tot,rdy};
 }
 
 function khSchedView(){
@@ -1804,14 +2053,10 @@ function khSchedView(){
   const combos=activeGroups.length?regBuildCombos(activeGroups):[];
   if(regComboIdx>=combos.length)regComboIdx=0;
 
-  // Determine chosen classes (either from selected auto-combo or manual override)
   const useManual=Object.keys(regSel).some(c=>codes.includes(c)&&regSel[c]);
   let chosen=[];
   if(useManual){
-    codes.forEach(c=>{
-      const pick=byCourse[c].find(x=>x.id===regSel[c]);
-      if(pick)chosen.push(pick);
-    });
+    codes.forEach(c=>{const pick=byCourse[c].find(x=>x.id===regSel[c]);if(pick)chosen.push(pick);});
   }else if(combos.length){
     chosen=combos[regComboIdx]||[];
   }
@@ -1819,39 +2064,86 @@ function khSchedView(){
   const clashIds=new Set(clashes.flatMap(x=>[x.a.id,x.b.id]));
   const colorMap={};codes.forEach((c,i)=>{colorMap[c]=SK_COLS[i%SK_COLS.length]});
 
-  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">So sánh &amp; Xếp lịch đăng ký môn</h2><button class="chip" onclick="regSeedSample()">Nạp mẫu 3 môn để thử</button></div>`;
-  h+=`<div class="mut" style="margin-top:4px">Nhập các lớp của từng môn (mỗi lớp có thể có nhiều buổi khác nhau). App tự động tìm các tổ hợp <b>không trùng giờ</b> để bạn không phải đăng ký thử từng lớp.</div>`;
-  h+=`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input id="rg_c" placeholder="Mã môn (vd: ECE 201)" style="width:130px"><input id="rg_l" placeholder="Tên lớp (vd: L01)" style="width:95px"><input id="rg_nt" placeholder="Giảng viên / Ghi chú" style="width:140px"><button class="chip" onclick="regAddSlot()">+ Thêm buổi học</button><button class="b" onclick="regAddClass()">Thêm lớp này</button></div>`;
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Đăng ký môn &amp; So sánh lớp (Chuẩn bảng ĐK trường)</h2><button class="chip" onclick="regSeedSample()">Nạp mẫu 3 môn để thử</button></div>`;
+  h+=`<div class="mut" style="margin-top:4px">Bôi đen &amp; copy trực tiếp bảng ĐK môn của trường (Mã môn · Tên môn · Nhóm · Tổ · TC · Slot · Còn lại · Lịch học nhiều dòng) dán vào ô bên dưới — app tự gom các đoạn ngày (trước/sau Tết) trùng giờ và xếp lịch không trùng.</div>`;
+  h+=`<textarea id="rg_bulk" rows="4" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;margin-top:8px" placeholder="Dán 1 lớp hoặc nhiều lớp bôi đen từ trang ĐK trường vào đây...&#10;Ví dụ:&#10;MATH 111\tCalculus I\tV4\t\t4\t60\t56\tThứ 4,từ 14:30 đến 16:30,Ph 209.B08,30/12/26 đến 27/01/27&#10;Thứ 4,từ 14:30 đến 16:30,Ph 209.B08,17/02/27 đến 17/03/27" oninput="regBulk=this.value;const pv=g('rg_bulk_pv');if(pv)pv.innerHTML=regBulkPreviewHtml(this.value)">${esc(regBulk)}</textarea>`;
+  h+=`<div id="rg_bulk_pv">${regBulkPreviewHtml(regBulk)}</div>`;
+  h+=`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="b" onclick="regParseBulk(true)">⚡ Nhập &amp; Tự xếp lịch</button><button class="chip" onclick="regBulk='';const pv=g('rg_bulk_pv');if(pv)pv.innerHTML='';if(g('rg_bulk'))g('rg_bulk').value=''">Xóa ô dán</button></div>`;
+  h+=`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">+ Hoặc tự nhập từng buổi thủ công</summary>`;
+  h+=`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input id="rg_c" placeholder="Mã môn (vd: ECE 201)" style="width:130px"><input id="rg_l" placeholder="Nhóm lớp (vd: V3)" style="width:95px"><input id="rg_nt" placeholder="Phòng / Ghi chú" style="width:140px"><button class="chip" onclick="regAddSlot()">+ Thêm buổi học</button><button class="b" onclick="regAddClass()">Thêm lớp này</button></div>`;
   h+=regDraftSlots.map((sl,i)=>`<div class="row" style="margin-top:6px;flex-wrap:wrap"><span class="mut">Buổi ${i+1}:</span><select onchange="regDraftSlots[${i}].d=Number(this.value)">${SK_DAYS.map(([d,lbl])=>`<option value="${d}" ${sl.d===d?'selected':''}>${lbl}</option>`).join('')}</select><input type="time" value="${sl.s}" onchange="regDraftSlots[${i}].s=this.value"><span class="mut">→</span><input type="time" value="${sl.e}" onchange="regDraftSlots[${i}].e=this.value">${regDraftSlots.length>1?`<button class="l" onclick="regDelSlot(${i})">Bỏ</button>`:''}</div>`).join('');
-  h+=`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Hoặc dán nhanh nhiều lớp cùng lúc (1 dòng / lớp)</summary><textarea id="rg_bulk" rows="3" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;margin-top:6px" placeholder="ECE 201 | L01 | T2 07:30-09:30, T4 07:30-09:30&#10;MATH 113 | L02 | T4 13:00-15:00, T6 13:00-15:00">${esc(regBulk)}</textarea><button class="chip" style="margin-top:4px" onclick="regParseBulk()">Nhập danh sách</button></details></div>`;
+  h+=`</details></div>`;
+
+  // Tra cứu tiên quyết nhanh ngay trong màn So sánh lớp
+  const pq=norm(regPreQ);
+  const pMatches=pq?prog().filter(c=>norm(c.code+' '+c.name).includes(pq)).slice(0,5):[];
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Tra tiên quyết nhanh (để quyết định giữ hay dời môn)</h2><input class="f1" style="max-width:260px" value="${esc(regPreQ)}" placeholder="Gõ mã hoặc tên môn (vd: MATH 113)..." oninput="regPreQ=this.value;draw()"></div>`;
+  if(pq){
+    if(!pMatches.length)h+=`<div class="mut" style="margin-top:6px">Không thấy môn nào khớp "${esc(regPreQ)}" trong CTĐT.</div>`;
+    else h+=pMatches.map(c=>{
+      const info=regPreInfo(c.code);
+      return `<div class="item" style="align-items:flex-start;flex-direction:column;gap:4px">
+        <div class="row" style="justify-content:space-between;width:100%;margin:0"><span><b>${esc(c.code)}</b> · ${esc(c.name)} <span class="mut">(${c.cr} TC)</span></span><span>${info.rdy?'<span class="tag" style="background:#dcfce7;color:#166534">Đủ ĐK học</span>':'<span class="tag" style="background:#fee2e2;color:#b91c1c">Chưa đủ ĐK</span>'} <button class="chip" onclick="khPick('${c.code}')">Xem cây ĐK</button></span></div>
+        <div class="mut" style="font-size:12px">Cần trước: ${info.pres.length?info.pres.map(a=>`${esc(a.c)}${pget(a.c)?.st==='done'?' ✓':''}`).join(', '):'Không có'} · Mở trực tiếp: <b>${info.dir.length}</b> · Dây chuyền: <b>${info.tot}</b> môn ${info.dir.length?'('+info.dir.slice(0,4).map(x=>esc(x.code)).join(', ')+')':''}</div>
+      </div>`;
+    }).join('');
+  }else if(codes.length){
+    h+=`<div class="mut" style="margin-top:6px">Bấm vào mã môn bên dưới hoặc gõ vào ô tìm kiếm để kiểm tra môn nào mở khóa nhiều môn phía sau nhất.</div>`;
+  }
+  h+=`</div>`;
 
   if(codes.length){
     h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Các môn &amp; lớp đang so sánh (${codes.length} môn)</h2><button class="chip" onclick="regSel={};draw()">Chuyển về Tự động ghép</button></div>`;
     codes.forEach(c=>{
-      const grp=byCourse[c],isOn=grp.some(x=>x.on);
-      h+=`<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between;margin:0"><label><input type="checkbox" ${isOn?'checked':''} onchange="regToggleCourse('${esc(c)}',this.checked)"> <b style="color:${colorMap[c]}">${esc(c)}</b> (${grp.length} lớp)</label></div>`;
+      const grp=byCourse[c],isOn=grp.some(x=>x.on),info=regPreInfo(c);
+      const preBadge=info?`${info.rdy?'':'<span class="tag" style="background:#fee2e2;color:#b91c1c">Thiếu tiên quyết</span> '} <span class="tag" title="Số môn mở khóa dây chuyền">Mở ${info.tot} môn</span>`:'';
+      h+=`<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between;margin:0;flex-wrap:wrap"><label><input type="checkbox" ${isOn?'checked':''} onchange="regToggleCourse('${esc(c)}',this.checked)"> <b style="color:${colorMap[c]}">${esc(c)}</b>${grp[0]?.name?' · '+esc(grp[0].name):''} (${grp.length} lớp)</label><span class="row" style="margin:0;gap:4px">${preBadge}<button class="l" onclick="regPreQ='${esc(c)}';draw()">Tra nhanh</button></span></div>`;
       h+=`<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">`+grp.map(x=>{
         const picked=chosen.some(k=>k.id===x.id);
-        const txt=x.slots.map(sl=>(SK_DAYS.find(k=>k[0]===sl.d)?.[1]||'')+' '+sl.s+'–'+sl.e).join(', ');
+        const txt=x.slots.map(sl=>(SK_DAYS.find(k=>k[0]===sl.d)?.[1]||'')+' '+sl.s+'–'+sl.e+(sl.room?' '+sl.room:'')).join(', ');
         const isPin=regPinMap[c]===x.id;
-        return `<span class="chip ${picked?'on':''}" style="cursor:pointer" onclick="regSel['${esc(c)}']='${x.id}';draw()"><b>${esc(x.cls)}</b>: ${esc(txt)}${x.note?' ('+esc(x.note)+')':''} <button class="l" style="margin-left:4px" onclick="event.stopPropagation();regPin('${esc(c)}','${x.id}')" title="${isPin?'Bỏ ghim':'Ghim cố định lớp này'}">${isPin?'📌':'📍'}</button><button class="l" style="margin-left:2px" onclick="event.stopPropagation();regDel('${x.id}')" title="Xóa lớp">×</button></span>`;
+        const slotTxt=x.cap!==null?(x.rem===0?' · HẾT 0/'+x.cap:' · Còn '+x.rem+'/'+x.cap):'';
+        return `<span class="chip ${picked?'on':''}" style="cursor:pointer;${x.rem===0?'opacity:.65':''}" onclick="regSel['${esc(c)}']='${x.id}';draw()" title="${esc(x.slots.map(sl=>sl.ranges&&sl.ranges.length?sl.ranges.join(', '):'').filter(Boolean).join(' | '))}"><b>${esc(x.cls)}</b>: ${esc(txt)}${esc(slotTxt)} <button class="l" style="margin-left:4px" onclick="event.stopPropagation();regPin('${esc(c)}','${x.id}')" title="${isPin?'Bỏ ghim':'Ghim cố định lớp này'}">${isPin?'📌':'📍'}</button><button class="l" style="margin-left:2px" onclick="event.stopPropagation();regDel('${x.id}')" title="Xóa lớp">×</button></span>`;
       }).join('')+`</div></div>`;
     });
     h+=`</div>`;
 
-    h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Kết quả tổ hợp &amp; Lưới Thời khóa biểu</h2><div class="row" style="margin:0;gap:6px"><select onchange="regSort=this.value;regComboIdx=0;draw()"><option value="days" ${regSort==='days'?'selected':''}>Ưu tiên ít ngày đến trường</option><option value="late" ${regSort==='late'?'selected':''}>Ưu tiên tránh sáng sớm</option></select></div></div>`;
+    h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Kết quả tổ hợp &amp; Lưới Thời khóa biểu</h2><div class="row" style="margin:0;gap:6px"><select aria-label="Ưu tiên xếp lịch" onchange="regSort=this.value;regComboIdx=0;draw()">
+      <option value="days" ${regSort==='days'?'selected':''}>Ưu tiên ít ngày đến trường</option>
+      <option value="late" ${regSort==='late'?'selected':''}>Né ca sáng sớm (&lt;9h)</option>
+      <option value="longwknd" ${regSort==='longwknd'?'selected':''}>Nghỉ cuối tuần dài (né T2 &amp; T6–T7)</option>
+      <option value="nomon" ${regSort==='nomon'?'selected':''}>Né Thứ 2 đầu tuần</option>
+      <option value="nofri" ${regSort==='nofri'?'selected':''}>Né Thứ 6–7 cuối tuần</option>
+      <option value="parttime_am" ${regSort==='parttime_am'?'selected':''}>Làm thêm sáng (học chiều/tối ≥12h)</option>
+      <option value="parttime_pm" ${regSort==='parttime_pm'?'selected':''}>Làm thêm chiều (học sáng &lt;12h)</option>
+      <option value="compact" ${regSort==='compact'?'selected':''}>Học dồn gọn (ít giờ trống chờ giữa ca)</option>
+    </select></div></div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12px">Lọc cứng:</span>
+      <button class="chip ${regFlt.noMon?'on':''}" onclick="regTogFlt('noMon')">🚫 Né Thứ 2</button>
+      <button class="chip ${regFlt.noFri?'on':''}" onclick="regTogFlt('noFri')">🚫 Né Thứ 6</button>
+      <button class="chip ${regFlt.noSat?'on':''}" onclick="regTogFlt('noSat')">🚫 Né Thứ 7</button>
+      <button class="chip ${regFlt.noEarly?'on':''}" onclick="regTogFlt('noEarly')">☀️ Né trước 09:00</button>
+      <button class="chip ${regFlt.onlyOpen?'on':''}" onclick="regTogFlt('onlyOpen')">✅ Chỉ lớp còn slot</button>
+    </div>`;
     if(useManual){
       h+=`<div class="mut" style="margin-top:4px">Đang xem chế độ <b>tự chọn thủ công</b>. Bấm "Chuyển về Tự động ghép" để xem các phương án hệ thống gợi ý.</div>`;
     }else if(combos.length){
       h+=`<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="tag" style="background:#dcfce7;color:#166534">Tìm thấy ${combos.length} lịch không trùng</span>`+combos.slice(0,8).map((cb,i)=>{
         const days=new Set(cb.flatMap(x=>x.slots.map(s=>s.d))).size;
-        return `<button class="chip ${regComboIdx===i?'on':''}" onclick="regSel={};regComboIdx=${i};draw()">Phương án ${i+1} (${days} ngày)</button>`;
+        const fullCnt=cb.filter(x=>x.rem===0).length;
+        return `<button class="chip ${regComboIdx===i?'on':''}" onclick="regSel={};regComboIdx=${i};draw()">Phương án ${i+1} (${days} ngày${fullCnt?', '+fullCnt+' hết slot':''})</button>`;
       }).join('')+`</div>`;
     }else{
-      h+=`<div class="warn" style="margin-top:8px">Không có tổ hợp nào ghép được đủ tất cả các môn đang tick mà không trùng giờ! Hãy thử bỏ tick 1 môn hoặc bấm chọn thủ công từng lớp ở trên để xem cặp môn nào đang đụng nhau.</div>`;
+      h+=`<div class="warn" style="margin-top:8px">Không có tổ hợp nào ghép được đủ tất cả các môn đang tick mà không trùng giờ! Hãy thử bấm chọn thủ công từng lớp ở trên để xem cặp môn nào đang đụng nhau và xem gợi ý giữ/dời theo tiên quyết.</div>`;
     }
     if(clashes.length){
-      h+=`<div class="warn" style="margin-top:8px">${clashes.map(cl=>`TRÙNG LỊCH: <b>${esc(cl.a.code)} (${esc(cl.a.cls)})</b> đụng <b>${esc(cl.b.code)} (${esc(cl.b.cls)})</b> vào ${SK_DAYS.find(k=>k[0]===cl.s1.d)?.[1]} (${cl.s1.s}–${cl.s1.e} vs ${cl.s2.s}–${cl.s2.e})`).join('<br>')}</div>`;
+      h+=`<div class="warn" style="margin-top:8px">${clashes.map(cl=>{
+        const ia=regPreInfo(cl.a.code),ib=regPreInfo(cl.b.code);
+        const ta=ia?ia.tot:0,tb=ib?ib.tot:0;
+        const dropCode=ta>=tb?cl.b.code:cl.a.code,keepCode=ta>=tb?cl.a.code:cl.b.code;
+        const advice=(ia||ib)?`<div style="margin-top:4px;font-size:12px">⚖️ <b>Gợi ý tiên quyết:</b> Nên giữ <b>${esc(keepCode)}</b> (mở ${Math.max(ta,tb)} môn) và dời <b>${esc(dropCode)}</b> (mở ${Math.min(ta,tb)} môn) sang kỳ sau <button class="chip" onclick="regToggleCourse('${esc(dropCode)}',false)">Bỏ tick ${esc(dropCode)}</button></div>`:'';
+        return `<div>TRÙNG LỊCH: <b>${esc(cl.a.code)} (${esc(cl.a.cls)})</b> đụng <b>${esc(cl.b.code)} (${esc(cl.b.cls)})</b> vào ${SK_DAYS.find(k=>k[0]===cl.s1.d)?.[1]} (${cl.s1.s}–${cl.s1.e} vs ${cl.s2.s}–${cl.s2.e})${advice}</div>`;
+      }).join('<hr style="border:none;border-top:1px dashed rgba(0,0,0,.15);margin:6px 0">')}</div>`;
     }
     if(chosen.length){
       h+=`<div class="row" style="justify-content:space-between;margin-top:8px;flex-wrap:wrap"><span class="mut">Đang hiển thị: ${chosen.map(x=>`<b>${esc(x.code)} (${esc(x.cls)})</b>`).join(' · ')}</span><button class="chip" onclick="regApplyTT(${JSON.stringify(chosen).replace(/"/g,'&quot;')})">Lưu vào Thời khóa biểu chính</button></div>`;
@@ -1864,12 +2156,225 @@ function khSchedView(){
       chosen.forEach(c=>c.slots.filter(sl=>sl.d===d).forEach(sl=>{
         const top=Math.max(0,(toMin(sl.s)-420)*0.5),ht=Math.max(18,(toMin(sl.e)-toMin(sl.s))*0.5);
         const isClash=clashIds.has(c.id)&&clashes.some(cl=>(cl.a.id===c.id||cl.b.id===c.id)&&cl.s1.d===d);
-        h+=`<div class="sk-blk ${isClash?'sk-clash':''}" style="top:${top}px;height:${ht}px;background:${colorMap[c.code]}" title="${esc(c.code)} (${esc(c.cls)}) ${sl.s}–${sl.e}"><b>${esc(c.code)}</b> ${esc(c.cls)}<div>${sl.s}–${sl.e}</div></div>`;
+        h+=`<div class="sk-blk ${isClash?'sk-clash':''}" style="top:${top}px;height:${ht}px;background:${colorMap[c.code]}" title="${esc(c.code)} (${esc(c.cls)}) ${sl.s}–${sl.e}${sl.room?' · '+esc(sl.room):''}"><b>${esc(c.code)}</b> ${esc(c.cls)}<div>${sl.s}–${sl.e}${sl.room?' · '+esc(sl.room):''}</div></div>`;
       }));
       h+=`</div>`;
     });
     h+=`</div></div></div>`;
   }
+  return h;
+}
+
+/* ---- Bảng chọn lựa Kế hoạch kỳ + Nhắc nhở & Tự động xếp lại dây chuyền ---- */
+let planPending=null;
+function planPreviewChange(code,newIdx,replaceWith){
+  const P=plS(),AT=activeTerms(),orig=JSON.parse(JSON.stringify(P.terms||{}));
+  const oldIdx=placedIdx(code);
+  const T=P.terms;
+  // Áp dụng thử vào P.terms để kiểm tra hậu quả tiên quyết
+  Object.keys(T).forEach(id=>{T[id]=(T[id]||[]).filter(x=>x!==code)});
+  if(newIdx>=0&&AT[newIdx]){const tid=AT[newIdx].id;(T[tid]=T[tid]||[]).push(code);}
+  if(replaceWith&&oldIdx!==null&&AT[oldIdx]){
+    Object.keys(T).forEach(id=>{T[id]=(T[id]||[]).filter(x=>x!==replaceWith)});
+    const otid=AT[oldIdx].id;(T[otid]=T[otid]||[]).push(replaceWith);
+  }
+  const issues=planIssues().filter(x=>x.k==='pre');
+  const calc=issues.length?autoFixCalc():{T:JSON.parse(JSON.stringify(T)),moves:[],left:0};
+  const affected=calc.moves.map(m=>({code:m.code,from:(AT[m.from]||{}).label||'?',to:(AT[m.to]||{}).label||'?'}));
+  // Nếu có môn bị đẩy ra ngoài (newIdx === -1) hoặc có môn sau bị ảnh hưởng dây chuyền -> hiện nhắc nhở
+  if(affected.length||issues.length){
+    const label=replaceWith?`Thay ${code} bằng ${replaceWith}`:`Chuyển ${code} → ${newIdx>=0&&AT[newIdx]?AT[newIdx].label:'Chưa xếp'}`;
+    P.terms=orig;
+    planPending={code,newIdx,replaceWith,label,affected,issues,calc};
+    draw();
+    return;
+  }
+  // Không ảnh hưởng dây chuyền -> áp dụng luôn
+  planPending=null;fixPrev=null;save();draw();
+  toast(replaceWith?`Đã thay ${code} bằng ${replaceWith}`:`Đã chuyển ${code}`);
+}
+
+function planApplyPending(autoResolve){
+  if(!planPending)return;
+  const P=plS(),AT=activeTerms(),{code,newIdx,replaceWith}=planPending;
+  const oldIdx=placedIdx(code);
+  const T=P.terms;
+  Object.keys(T).forEach(id=>{T[id]=(T[id]||[]).filter(x=>x!==code)});
+  if(newIdx>=0&&AT[newIdx]){const tid=AT[newIdx].id;(T[tid]=T[tid]||[]).push(code);}
+  if(replaceWith&&oldIdx!==null&&AT[oldIdx]){
+    Object.keys(T).forEach(id=>{T[id]=(T[id]||[]).filter(x=>x!==replaceWith)});
+    const otid=AT[oldIdx].id;(T[otid]=T[otid]||[]).push(replaceWith);
+    // Nếu bỏ qua nhắc nhở khi thay thế -> tự động xếp lại môn bị dời (code) vào kỳ hợp lệ tiếp theo
+    if(autoResolve){
+      const w=window_(code);
+      const targetIdx=Math.min(AT.length-1,Math.max(oldIdx+1,w.e<99?w.e:oldIdx+1));
+      if(AT[targetIdx]){(T[AT[targetIdx].id]=T[AT[targetIdx].id]||[]).push(code);}
+    }
+  }
+  if(autoResolve){
+    const res=autoFixCalc();
+    P.terms=res.T;
+    toast(`Đã tự động xếp lại ${res.moves.length} môn sau bị ảnh hưởng!`);
+  }else{
+    toast('Đã áp dụng thay đổi (giữ nguyên cảnh báo để bạn tự chỉnh).');
+  }
+  planPending=null;fixPrev=null;save();draw();
+}
+
+let planViewMode='matrix',gradMaxCr=22,gradPrev=null;
+function planRmEl(tid,idx){
+  const P=plS();if(!P.electives||!Array.isArray(P.electives[tid]))return;
+  P.electives[tid].splice(idx,1);save();draw();
+}
+function planAutoGrad(){
+  const P=plS(),AT=activeTerms(),cur=Math.max(0,tIdx(P.cur)),maxCr=Math.max(12,Math.min(36,Number(gradMaxCr)||22));
+  const T={};
+  // Giữ nguyên các kỳ trước cur và các môn đã học xong
+  AT.forEach((t,i)=>{
+    const arr=(P.terms||{})[t.id]||[];
+    T[t.id]=i<cur?arr.slice():[];
+  });
+  const placedSet=new Set();
+  Object.values(T).forEach(arr=>arr.forEach(c=>placedSet.add(c)));
+  const origT=P.terms;
+  P.terms=T;
+  const elec={};
+  let reqCount=0,elBlocks=0,lastUsed=cur;
+  try{
+    const reqs=prog().filter(c=>c.st!=='done'&&!isEl(c)&&!placedSet.has(c.code));
+    const rem=reqs.slice();
+    const crOf=tid=>(T[tid]||[]).reduce((a,cd)=>a+((pget(cd)||{}).cr||0),0);
+    // Kiểm tra môn c có đủ điều kiện tiên quyết ở kỳ ti không
+    const canTake=(c,ti)=>{
+      const gs=parsePre(c.pre);
+      return gs.every(gr=>{
+        const al=gr.filter(a=>pget(a.c));
+        if(!al.length)return true;
+        return al.some(a=>{
+          const x=pget(a.c);
+          if(x.st==='done')return true;
+          const q=placedIdx(a.c);
+          return q!==null&&(a.sh?q<=ti:q<ti);
+        });
+      });
+    };
+    for(let ti=cur;ti<AT.length&&rem.length;ti++){
+      const tid=AT[ti].id;
+      let changed=true;
+      while(changed&&rem.length){
+        changed=false;
+        const cands=rem.filter(c=>canTake(c,ti)).sort((a,b)=>allDeps(b.code).size-allDeps(a.code).size||a.cr-b.cr);
+        for(const c of cands){
+          const curCr=crOf(tid);
+          if(curCr===0||curCr+c.cr<=maxCr){
+            T[tid].push(c.code);
+            placedSet.add(c.code);
+            rem.splice(rem.indexOf(c),1);
+            reqCount++;lastUsed=Math.max(lastUsed,ti);changed=true;
+            break;
+          }
+        }
+      }
+    }
+    // Tính các nhóm Tự chọn còn thiếu (không chọn hộ môn, chỉ đặt ô chờ [Tự chọn])
+    const miss=planCredits().miss.filter(m=>isEl({type:m.t})||/tự chọn/i.test(m.t));
+    const elQueue=[];
+    miss.forEach(m=>{
+      let need=m.need;
+      while(need>0){
+        const blk=need>=4?4:need;
+        elQueue.push({label:m.t.replace(/\s*\(tự chọn\)/i,''),cr:blk});
+        need-=blk;
+      }
+    });
+    // Nếu CTĐT chưa có GREQ tự chọn nhưng có môn isEl chưa xếp -> giữ chỗ tổng số TC tự chọn
+    if(!elQueue.length){
+      const unEl=prog().filter(c=>c.st!=='done'&&isEl(c)&&!placedSet.has(c.code));
+      const totElCr=unEl.reduce((a,x)=>a+x.cr,0);
+      if(totElCr>0){
+        let need=Math.min(totElCr,24);
+        while(need>0){const blk=need>=3?3:need;elQueue.push({label:'Tự chọn chuyên ngành / tự do',cr:blk});need-=blk;}
+      }
+    }
+    const elCrOf=tid=>(elec[tid]||[]).reduce((a,x)=>a+x.cr,0);
+    elQueue.forEach(item=>{
+      let placed=false;
+      for(let ti=cur;ti<AT.length;ti++){
+        const tid=AT[ti].id;
+        if(crOf(tid)+elCrOf(tid)+item.cr<=maxCr){
+          (elec[tid]=elec[tid]||[]).push(item);
+          elBlocks++;lastUsed=Math.max(lastUsed,ti);placed=true;break;
+        }
+      }
+      if(!placed&&AT[AT.length-1]){
+        const tid=AT[AT.length-1].id;
+        (elec[tid]=elec[tid]||[]).push(item);elBlocks++;lastUsed=AT.length-1;
+      }
+    });
+    gradPrev={T,elec,reqCount,elBlocks,unplaced:rem.map(x=>x.code),gradLabel:(AT[lastUsed]||{}).label||'—',maxCr};
+  }finally{P.terms=origT;}
+  draw();
+}
+function planAutoGradApply(){
+  if(!gradPrev)return;
+  const P=plS();
+  P.terms=gradPrev.T;P.electives=gradPrev.elec;
+  gradPrev=null;planPending=null;fixPrev=null;save();draw();
+  toast('Đã áp dụng lộ trình gợi ý đến tốt nghiệp!');
+}
+
+function planMatrixHtml(AT,P,cur,iss){
+  const isQ=AT.some(t=>/^Y\d+Q/.test(t.id));
+  const rows=[];
+  if(isQ){
+    const years=[...new Set(AT.map(t=>(t.id.match(/^Y(\d+)/)||[])[1]).filter(Boolean))];
+    const hasSummer=AT.some(t=>/H$/.test(t.id)&&(((P.terms||{})[t.id]||[]).length||((P.electives||{})[t.id]||[]).length||(P.notes||{})[t.id]));
+    const cols=hasSummer?['Q1','Q2','Q3','H']:['Q1','Q2','Q3'];
+    years.forEach(y=>{
+      const cells=cols.map(q=>AT.find(t=>t.id==='Y'+y+q)||null);
+      if(cells.some(Boolean))rows.push({yr:'Year '+y,cells});
+    });
+    var colHeads=cols.map(c=>c==='H'?'Hè':c);
+  }else{
+    for(let i=0;i<AT.length;i+=2){
+      rows.push({yr:'Năm '+(Math.floor(i/2)+1),cells:[AT[i]||null,AT[i+1]||null]});
+    }
+    var colHeads=['Kỳ lẻ (HK1/3/5/7)','Kỳ chẵn (HK2/4/6/8)'];
+  }
+  const maxCr=Number(gradMaxCr)||22;
+  let h=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px">
+    <thead><tr style="background:var(--bg);border-bottom:2px solid var(--ln)"><th style="padding:8px;text-align:left;width:78px">Năm</th>${colHeads.map(c=>`<th style="padding:8px;text-align:center">${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(r=>{
+    h+=`<tr style="border-bottom:1px solid var(--ln);vertical-align:top"><td style="padding:8px;font-weight:700;background:var(--bg)">${esc(r.yr)}</td>`;
+    const crList=[];
+    r.cells.forEach(t=>{
+      if(!t){crList.push(null);h+=`<td style="padding:8px;background:var(--bg);opacity:.4"></td>`;return;}
+      const ti=tIdx(t.id),isCur=ti===cur,ids=(P.terms||{})[t.id]||[],L=ids.map(pget).filter(Boolean),els=(P.electives||{})[t.id]||[],note=(P.notes||{})[t.id]||'';
+      const cr=L.reduce((a,x)=>a+x.cr,0)+els.reduce((a,x)=>a+x.cr,0);
+      crList.push({cr,isCur});
+      h+=`<td style="padding:8px;border-left:1px solid var(--ln);${isCur?'background:rgba(37,99,235,.05);box-shadow:inset 0 0 0 1.5px var(--ac)':''}">`;
+      h+=`<div class="mut" style="font-size:10px;margin-bottom:4px;display:flex;justify-content:space-between"><span>${esc(t.label)}${isCur?' · <b>Đang học</b>':''}</span></div>`;
+      L.forEach(x=>{
+        const bad=iss.has(x.code),done=x.st==='done';
+        h+=`<div onclick="klOpen('${esc(x.code)}')" style="cursor:pointer;padding:3px 6px;margin-bottom:4px;border-radius:6px;border:1px solid ${bad?'#dc2626':done?'#16a34a':'var(--ln)'};background:${done?'rgba(22,163,74,.08)':bad?'rgba(220,38,38,.06)':'var(--card)'}" title="Bấm để xem/dời kỳ">${mk(x.st)} <b>${esc(x.code)}</b> <span class="mut">${esc(x.name)} (${x.cr})</span></div>`;
+      });
+      els.forEach((el,ei)=>{
+        h+=`<div style="padding:3px 6px;margin-bottom:4px;border-radius:6px;border:1px dashed #7c3aed;background:rgba(124,58,237,.06);display:flex;justify-content:space-between;align-items:center;gap:4px"><span>📌 <b>Tự chọn</b>: ${esc(el.label)} (${el.cr} TC)</span><button class="l" onclick="planRmEl('${t.id}',${ei})" title="Xóa ô chờ">×</button></div>`;
+      });
+      if(note)h+=`<div class="mut" style="font-size:11px;font-style:italic;margin-top:2px">📝 ${esc(note)}</div>`;
+      if(!L.length&&!els.length&&!note)h+=`<div class="mut" style="font-size:11px;opacity:.5">—</div>`;
+      h+=`</td>`;
+    });
+    h+=`</tr>`;
+    h+=`<tr style="border-bottom:2px solid var(--ln);background:var(--bg)"><td style="padding:5px 8px;font-size:11px;font-weight:700;color:var(--mut)">Credits/qtr</td>`;
+    crList.forEach(item=>{
+      if(!item){h+=`<td style="padding:5px 8px"></td>`;return;}
+      const over=item.cr>maxCr;
+      h+=`<td style="padding:5px 8px;text-align:center;font-weight:700;border-left:1px solid var(--ln);color:${over?'#dc2626':item.cr?'var(--tx)':'var(--mut)'}">${item.cr}${over?' ⚠️':''}</td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table></div>`;
   return h;
 }
 
@@ -1881,11 +2386,18 @@ function khView(){
   if(!AT.some(t=>t.id===P.cur))P.cur=AT[0].id;
   const cur=Math.max(0,tIdx(P.cur)),g=planGpa(),pc=planCredits(),is=planIssues(),hasAce=!!(pget('ACE 303')&&pget('ACE 306')),mil=hasAce?milestone():'';
   const un=prog().filter(c=>c.st!=='done'&&placedIdx(c.code)===null&&!isEl(c));
-  let h=dupNotice()+modeBar+`<div class="card"><h2>Kế hoạch học kỳ (Planning Sheet)</h2><div class="row" style="flex-wrap:wrap"><span class="mut">Đang học ở</span><select aria-label="Kỳ hiện tại" onchange="setCur(this.value)">${AT.map(t=>`<option value="${t.id}" ${t.id===P.cur?'selected':''}>${esc(t.label)}</option>`).join('')}</select><span class="mut">Điểm kỳ vọng mỗi môn còn lại</span><input id="pex" type="number" step="0.1" min="0" max="4" value="${g.ex}" style="width:80px" aria-label="Điểm kỳ vọng"><button class="b" onclick="setExp()">Tính lại</button></div>
+  let h=dupNotice()+modeBar+`<div class="card"><h2>Kế hoạch học kỳ (Bảng chọn lựa &amp; GPA)</h2><div class="row" style="flex-wrap:wrap"><span class="mut">Đang học ở</span><select aria-label="Kỳ hiện tại" onchange="setCur(this.value)">${AT.map(t=>`<option value="${t.id}" ${t.id===P.cur?'selected':''}>${esc(t.label)}</option>`).join('')}</select><span class="mut">Điểm kỳ vọng mỗi môn còn lại</span><input id="pex" type="number" step="0.1" min="0" max="4" value="${g.ex}" style="width:80px" aria-label="Điểm kỳ vọng"><button class="b" onclick="setExp()">Tính lại</button></div>
   <div class="mut">Kế hoạch đạt ${pc.tot}/${S.set.req||186} TC · kỳ cuối có môn: ${lastTerm()}</div>
   <div style="margin-top:6px">GPA hiện tại <b>${g.now.toFixed(2)}</b> (${g.bc} TC). Nếu mọi môn còn lại (${g.R} TC) đạt ${g.ex}, GPA cuối dự kiến <b>${g.fin.toFixed(2)}</b>.</div>
   <div style="margin-top:4px">${g.need===null?'':g.need>4?`<span style="color:var(--bad)">Mục tiêu GPA ${g.tg} không thể đạt:</span> ngay cả khi đạt 4.0 mọi môn còn lại, GPA cuối tối đa là ${g.max.toFixed(2)}.`:`Để chạm GPA ${g.tg}, điểm trung bình các môn còn lại cần <b>≥ ${Math.max(0,g.need).toFixed(2)}</b> (tối đa có thể đạt ${g.max.toFixed(2)}).`}</div>
   ${hasAce?`<div style="margin-top:6px">Đủ điều kiện chọn hướng chuyên sâu (xong ACE 303 và ACE 306): <b>${mil}</b></div>`:''}</div>`;
+
+  if(planPending){
+    h+=`<div class="card" style="border-color:var(--warn,#d97706);background:rgba(217,119,6,.06)"><h2 style="margin:0 0 6px;color:#b45309">⚠️ Nhắc nhở dây chuyền: ${esc(planPending.label)}</h2>
+    <div class="mut" style="margin-bottom:6px">Thay đổi này làm ảnh hưởng tới điều kiện tiên quyết của các môn sau:</div>
+    ${planPending.affected.length?planPending.affected.map(m=>`<div class="item"><span><b>${esc(m.code)}</b> sẽ phải dời: ${esc(m.from)} → <b>${esc(m.to)}</b></span></div>`).join(''):planPending.issues.map(x=>`<div class="mut">• ${esc(x.t)}</div>`).join('')}
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="b" onclick="planApplyPending(true)">Bỏ qua nhắc nhở &amp; Tự động xếp lại môn đã dời</button><button class="chip" onclick="planApplyPending(false)">Vẫn áp dụng (tự chỉnh tay sau)</button><button class="l" onclick="planPending=null;draw()">Hủy thay đổi</button></div></div>`;
+  }
 
   const free=prog().filter(c=>c.st!=='done'&&placedIdx(c.code)===null).sort((a,b)=>isEl(a)-isEl(b)||a.code.localeCompare(b.code));
   h+=`<div class="card"><h2>Thêm môn vào học kỳ</h2>`;
@@ -1893,6 +2405,28 @@ function khView(){
     h+=`<div class="row" style="margin-bottom:8px"><select id="plc" aria-label="Chọn từ CTĐT" class="f1">${free.map(c=>`<option value="${c.code}">${esc(c.code)} · ${esc(c.name)} (${c.cr} TC)</option>`).join('')}</select><select id="plt" aria-label="Kỳ">${AT.slice(cur).map(t=>`<option value="${t.id}">${esc(t.label)}</option>`).join('')}</select><button class="b" onclick="addPlan()">Xếp vào kỳ</button></div>`;
   }
   h+=`<div class="row" style="flex-wrap:wrap"><input id="pld_c" placeholder="Mã môn (vd: CS 101)" style="width:130px"><input id="pld_n" class="f1" placeholder="Tên môn học (tự nhập trực tiếp)"><input id="pld_cr" type="number" min="0" value="3" style="width:65px" title="Số tín chỉ"><input id="pld_tp" placeholder="Nhóm/Loại" style="width:120px"><select id="pld_t" aria-label="Học kỳ">${AT.map(t=>`<option value="${t.id}" ${t.id===P.cur?'selected':''}>${esc(t.label)}</option>`).join('')}</select><button class="b" onclick="addPlanDirect()">+ Thêm trực tiếp</button></div></div>`;
+
+  // Bảng chọn lựa nhanh theo từng kỳ (Interactive Choice Table)
+  const placedRows=[];
+  AT.slice(cur).forEach((t,relI)=>{
+    const ti=cur+relI;
+    ((P.terms||{})[t.id]||[]).map(pget).filter(Boolean).forEach(x=>{placedRows.push({x,ti,t});});
+  });
+  if(placedRows.length){
+    h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Bảng chọn lựa nhanh (Đổi kỳ / Thay thế môn tức thì)</h2><span class="mut">${placedRows.length} môn từ ${esc(AT[cur].label)} trở đi</span></div>
+    <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead><tr style="border-bottom:2px solid var(--ln);text-align:left"><th style="padding:6px">Môn học</th><th style="padding:6px">TC</th><th style="padding:6px">Đổi sang kỳ</th><th style="padding:6px">Thay thế bằng môn khác</th></tr></thead><tbody>`;
+    placedRows.forEach(({x,ti})=>{
+      const dCnt=deps(x.code).filter(d=>d.st!=='done').length;
+      h+=`<tr style="border-bottom:1px solid var(--ln)">
+        <td style="padding:6px"><b>${esc(x.code)}</b> ${esc(x.name)}${dCnt?` <span class="tag" title="Môn sau phụ thuộc">mở ${dCnt}</span>`:''}</td>
+        <td style="padding:6px">${x.cr}</td>
+        <td style="padding:6px"><select aria-label="Đổi kỳ ${esc(x.code)}" onchange="planPreviewChange('${esc(x.code)}',Number(this.value),'')">${AT.map((tt,idx)=>`<option value="${idx}" ${idx===ti?'selected':''}>${esc(tt.label)}</option>`).join('')}<option value="-1">Gỡ khỏi kế hoạch</option></select></td>
+        <td style="padding:6px"><select aria-label="Thay thế ${esc(x.code)}" onchange="if(this.value){planPreviewChange('${esc(x.code)}',-1,this.value);this.value=''}"><option value="">-- Đổi bằng môn chưa xếp --</option>${free.map(fc=>`<option value="${esc(fc.code)}">${esc(fc.code)} · ${esc(fc.name)}</option>`).join('')}</select></td>
+      </tr>`;
+    });
+    h+=`</tbody></table></div></div>`;
+  }
 
   if(is.length||un.length||pc.miss.length){
     h+=`<div class="card"><h2>Cảnh báo</h2>`+is.map(x=>`<div class="item"><span>${esc(x.t)}</span><button class="chip" onclick="klOpen('${x.code}')">Xem kẹt lịch</button></div>`).join('')
@@ -1902,16 +2436,27 @@ function khView(){
   else if(Object.values(P.terms||{}).some(a=>a&&a.length))h+=`<div class="card"><h2>Trạng thái kế hoạch</h2><div class="empty">Kế hoạch hợp lệ: không có môn nào vi phạm điều kiện.</div></div>`;
   if(fixPrev){const f=fixPrev;h+=`<div class="card" style="border-color:var(--ac)"><h2>Đề xuất sửa</h2>${f.moves.length?f.moves.map(m=>`<div>${esc(m.code)}: ${((AT[m.from]||{}).label||'')} → <b>${((AT[m.to]||{}).label||'')}</b></div>`).join(''):'<div class="mut">Không có môn nào tự sửa được.</div>'}<div class="mut" style="margin-top:6px">Sau khi sửa: kỳ cuối có môn: ${f.last}${f.left?'; còn '+f.left+' vi phạm cần xử lý tay.':''}.</div><div class="row" style="margin-top:8px"><button class="b" onclick="autoFixApply()">Áp dụng</button><button class="l" onclick="fixPrev=null;draw()">Hủy</button></div></div>`}
   h+=klPanel();
-  let cum=0;const iss=new Set(is.map(x=>x.code)),cards=[];
+  const iss=new Set(is.map(x=>x.code));
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Lộ trình toàn khóa đến tốt nghiệp</h2><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><span class="mut">Tối đa</span><input type="number" min="12" max="36" value="${gradMaxCr}" style="width:58px" onchange="gradMaxCr=Number(this.value)||22;draw()" title="Giới hạn tín chỉ/kỳ"> <span class="mut">TC/kỳ</span><button class="b" onclick="planAutoGrad()">🎓 Gợi ý xếp đến tốt nghiệp (giữ chỗ Tự chọn)</button><button class="chip ${planViewMode==='matrix'?'on':''}" onclick="planViewMode='matrix';draw()">◫ Ma trận (Year × Q)</button><button class="chip ${planViewMode==='cards'?'on':''}" onclick="planViewMode='cards';draw()">☰ Thẻ dọc</button></div></div>`;
+  if(gradPrev){
+    h+=`<div style="margin-top:8px;padding:10px;border:1px solid var(--ac);border-radius:8px;background:rgba(37,99,235,.05)"><div><b>Đề xuất lộ trình (giới hạn ${gradPrev.maxCr} TC/kỳ):</b> Đã xếp <b>${gradPrev.reqCount} môn bắt buộc</b> đúng tiên quyết + giữ chỗ <b>${gradPrev.elBlocks} khối [Tự chọn]</b> · Dự kiến xong ở <b>${esc(gradPrev.gradLabel)}</b>.</div>${gradPrev.unplaced.length?`<div class="mut" style="margin-top:4px;color:#b45309">Còn ${gradPrev.unplaced.length} môn chưa đủ chỗ hoặc thiếu môn trước trong CTĐT: ${gradPrev.unplaced.join(', ')}</div>`:''}<div class="row" style="margin-top:8px;gap:8px"><button class="b" onclick="planAutoGradApply()">Áp dụng vào Ma trận</button><button class="l" onclick="gradPrev=null;draw()">Hủy</button></div></div>`;
+  }
+  if(planViewMode==='matrix')h+=`<div style="margin-top:8px">`+planMatrixHtml(AT,P,cur,iss)+`</div>`;
+  h+=`</div>`;
+
+  let cum=0;const cards=[];
   AT.forEach((t,i)=>{const ids=(P.terms||{})[t.id]||[],L=ids.map(pget).filter(Boolean),note=(P.notes||{})[t.id]||'';
     const cr=L.reduce((a,x)=>a+x.cr,0);cum+=cr;
     cards.push({i,hasData:L.length||note,html:`<div class="card" ${i===cur?'style="border-color:var(--ac)"':''}><div class="row" style="justify-content:space-between;margin:0"><b>${esc(t.label)}${i===cur?' (đang học)':''}</b><span class="mut">${cr} TC · lũy kế ${cum} ${AT.length>1?`<button class="l" onclick="delPlanTerm('${t.id}')" title="Xóa học kỳ này">×</button>`:''}</span></div><div class="row" style="margin:6px 0 4px"><input class="f1" style="font-size:12px" placeholder="Ghi chú học kỳ (vd: Chứng chỉ, thực tập, môn ngoài CTĐT...)" value="${esc(note)}" onchange="setPlanNote('${t.id}',this.value)"></div>${L.length?L.map(x=>`<div class="item"><span>${mk(x.st)} <b>${esc(x.code)}</b> ${esc(x.name)} <span class="mut">${x.cr} TC</span>${iss.has(x.code)?' <span class="tag" style="color:var(--bad)">vi phạm</span>':''}</span><span style="white-space:nowrap"><button class="chip" onclick="klOpen('${x.code}')">Dời kỳ</button><button class="l" aria-label="Bỏ khỏi kế hoạch" onclick="rmPlan('${x.code}')">×</button></span></div>`).join(''):'<div class="mut" style="font-size:12px">Chưa có môn nào trong kỳ này.</div>'}</div>`})});
-  const past=cards.filter(c=>c.i<cur),now=cards.filter(c=>c.i>=cur);
-  if(past.length)h+=`<details class="card"><summary>Các kỳ đã qua (${past.length})</summary>${past.map(c=>c.html).join('')}</details>`;
-  h+=now.map(c=>c.html).join('');
+  if(planViewMode==='cards'){
+    const past=cards.filter(c=>c.i<cur),now=cards.filter(c=>c.i>=cur);
+    if(past.length)h+=`<details class="card"><summary>Các kỳ đã qua (${past.length})</summary>${past.map(c=>c.html).join('')}</details>`;
+    h+=now.map(c=>c.html).join('');
+  }
+  h+=khImportCard();
   h+=`<details class="card"><summary style="cursor:pointer" class="mut">Quản lý danh sách học kỳ &amp; Tùy chọn mẫu</summary>
     <div class="row" style="margin-top:8px"><input id="pt_new" class="f1" placeholder="Tên học kỳ mới (vd: Học kỳ 9, Học kỳ hè...)"><button class="b" onclick="addPlanTerm()">+ Thêm học kỳ</button></div>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="chip" onclick="applyTermPreset('sem2')">Mẫu 2 kỳ/năm (HK1–HK8)</button><button class="chip" onclick="applyTermPreset('tri3')">Mẫu 3 kỳ/năm + Hè (Y1Q1–Y4H)</button><button class="chip" onclick="seedPlan()">Nạp mẫu kế hoạch (Tự động hóa)</button></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="chip" onclick="applyTermPreset('sem2')">Mẫu 2 kỳ/năm (HK1–HK8)</button><button class="chip" onclick="applyTermPreset('tri3')">Mẫu 3 kỳ/năm + Hè (Y1Q1–Y4H)</button><button class="chip" onclick="seedPlanYear1()">📘 Nạp mẫu Năm 1 chuẩn (chung khối kỹ thuật)</button><button class="chip" onclick="seedPlan()">Nạp mẫu toàn khóa (Tự động hóa)</button></div>
   </details>`;
   return h}
 function khInfo(){if(!Object.keys(plS().terms||{}).length)return'Chỉnh sửa tự do';const n=planIssues().length;return n?n+' cảnh báo':'kế hoạch hợp lệ'}
@@ -5893,6 +6438,18 @@ function guideView(){
 }
 VW.guide=['Hướng dẫn & Vị trí',guideView];
 
+function peosDisclaimerOpen(){
+  uwModalOpen(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">⚖️ Điều khoản &amp; Miễn trừ trách nhiệm</h2><button class="l" onclick="uwModalClose()">✕</button></div>
+    <div style="font-size:13px;line-height:1.6">
+      <p style="margin-top:0"><b>1. Mục đích tham khảo — Không đại diện nhà trường:</b> PEOS là công cụ hỗ trợ học tập và sắp xếp lịch cá nhân do sinh viên phát triển, <b>không phải</b> hệ thống chính thức của Phòng Đào tạo hay nhà trường.</p>
+      <p><b>2. Tự kiểm tra &amp; đối chiếu:</b> Chương trình đào tạo, điều kiện tiên quyết, số slot và lịch học thực tế có thể thay đổi theo từng học kỳ. Người dùng có trách nhiệm <b>tự đối chiếu lại với Cổng thông tin đào tạo và Cố vấn học tập</b> trước khi đăng ký môn chính thức.</p>
+      <p><b>3. Quyền riêng tư &amp; Lưu trữ dữ liệu:</b> Toàn bộ dữ liệu được lưu cục bộ trên trình duyệt cá nhân (<code>localStorage</code>), không thu thập hay gửi về máy chủ của tác giả. Vui lòng bấm <b>Tải sao lưu (.json)</b> định kỳ để tránh mất dữ liệu khi đổi thiết bị hoặc dọn trình duyệt.</p>
+      <p style="margin-bottom:0"><b>4. Cung cấp nguyên trạng ("AS IS"):</b> Công cụ được chia sẻ miễn phí theo nguyên trạng, không kèm bảo hành; tác giả không chịu trách nhiệm đối với các sai sót lịch học, trễ tiến độ tốt nghiệp hay mất dữ liệu trong quá trình sử dụng.</p>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><button class="b" onclick="S.set.disclaimerOk=true;save();uwModalClose();draw()">Tôi đã hiểu &amp; Đồng ý</button></div>
+  `);
+}
 function peosShortcutsOpen(){
   uwModalOpen(`
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">⌨ Phím tắt &amp; Mẹo thao tác nhanh</h2><button class="l" onclick="uwModalClose()">✕</button></div>
