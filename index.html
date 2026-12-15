@@ -79,7 +79,7 @@ details.card summary{cursor:pointer;font-weight:500}
 .sec>summary{cursor:pointer;font-weight:700;padding:12px 0;border-top:1px solid var(--line)}.sec{margin-bottom:4px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;text-align:left;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}.tile small{display:block;font-weight:400;color:var(--mut);margin-top:2px}.tile:hover{border-color:var(--ac)}
 .tr{margin:2px 0 2px 6px;padding-left:14px;border-left:1px solid var(--line);list-style:none}.tr li{margin:3px 0}
-.cv{position:relative;overflow:auto;height:58vh;border:1px solid var(--line);border-radius:8px;background-color:var(--card);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px;margin-top:8px}
+.cv{position:relative;overflow:auto;height:62vh;min-height:440px;border:1px solid var(--line);border-radius:8px;background-color:var(--card);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px;margin-top:8px}.kb-drag{cursor:move;user-select:none;touch-action:none;color:var(--mut);font-weight:700;padding:2px 6px;border-radius:6px;background:var(--bg)}
 .nd{position:absolute;min-width:140px;width:auto;max-width:240px;min-height:40px;padding:8px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;cursor:grab;user-select:none;touch-action:none;overflow-wrap:anywhere}.nd .katex{font-size:1em}.mp-prev{margin-top:8px;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);font-size:13.5px;line-height:1.55;overflow-x:auto}.nd.sel{box-shadow:0 0 0 3px var(--acs);background:var(--acs)}.nd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:6px}
 #tmr{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--ac)}
 .w{padding-bottom:90px}
@@ -160,6 +160,7 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
   </div>
   <button class="chip" style="flex:1;max-width:360px;text-align:left;justify-content:space-between;display:flex" onclick="gsOpen()" aria-label="Command Palette"><span>Tìm (Ctrl+K) hoặc chạy lệnh...</span></button>
   <div class="row" style="margin:0;gap:6px;flex-wrap:wrap">
+    <select id="phase_sel" class="chip" aria-label="Chế độ giai đoạn" onchange="setPhase(this.value)" title="Lọc nhanh giao diện theo giai đoạn"><option value="normal">🌿 Bình thường</option><option value="exam">📝 Mùa thi</option><option value="apply">🎓 Nộp hồ sơ</option></select>
     <button class="chip" onclick="go('inbox')">Inbox <span id="ib_cnt"></span></button>
     <button class="chip" onclick="notifOpen()" aria-label="Thông báo">🔔 <span id="nt_cnt"></span></button>
     <button class="chip" id="fc_btn" onclick="focusToggle()">🎯 Tập trung</button>
@@ -171,6 +172,7 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
         <button class="uw-nav-btn" onclick="uwToggleCtx();document.getElementById('uw_more_pop').classList.remove('on')"><span>◫ Ẩn/hiện Ngữ cảnh</span></button>
         <button id="thm" class="uw-nav-btn" onclick="toggleTheme()">Giao diện: Tự động</button>
         <button class="uw-nav-btn" onclick="document.getElementById('uw_more_pop').classList.remove('on');peosShortcutsOpen()"><span>⌨ Phím tắt (?)</span></button>
+        <button class="uw-nav-btn" onclick="document.getElementById('uw_more_pop').classList.remove('on');go('guide')"><span>📖 Bản đồ chức năng (Guide)</span></button>
       </div>
     </div>
   </div>
@@ -468,9 +470,132 @@ function bulkDel(){
   S.tasks=S.tasks.filter(t=>!ids.includes(t.id));
   bulkSel={};bulkMode=false;upd();toast(`Đã xóa ${ids.length} việc (Ctrl+Z để hoàn tác).`);
 }
+const PHASE_META={
+  normal:{name:'Học kỳ bình thường',allow:null},
+  exam:{name:'Mùa thi',allow:new Set(['home','plan','tm','kho','editor','voc','data','guide'])},
+  apply:{name:'Mùa nộp hồ sơ',allow:new Set(['home','inbox','plan','strat','hub','tex','kho','voc','data','guide'])}
+};
+function curPhase(){const p=(S.set&&S.set.phase)||'normal';return PHASE_META[p]?p:'normal';}
+function setPhase(p){
+  if(!PHASE_META[p])p='normal';
+  (S.set||(S.set={})).phase=p;
+  if(p==='exam'&&!PHASE_META.exam.allow.has(view))view='home';
+  if(p==='apply'&&!PHASE_META.apply.allow.has(view))view='home';
+  save();draw();
+  toast('Đã chuyển sang chế độ: '+PHASE_META[p].name);
+}
+function phaseBanner(){
+  const p=curPhase();if(p==='normal')return '';
+  return `<div class="card" style="padding:10px 14px;border-color:var(--ac)"><div class="row" style="justify-content:space-between;margin:0;gap:8px;flex-wrap:wrap"><span><b>${p==='exam'?'📝 Chế độ Mùa thi':'🎓 Chế độ Mùa nộp hồ sơ'}</b> <span class="mut">— Đang ẩn bớt các mục không liên quan để chống quá tải.</span></span><div class="row" style="margin:0;gap:6px">${p==='exam'?`<button class="chip" onclick="exportICS('exams')">📅 Xuất lịch thi (.ics)</button>`:`<button class="chip" onclick="exportICS('all')">📅 Xuất lịch (.ics)</button>`}<button class="l" onclick="setPhase('normal')">Về Bình thường</button></div></div></div>`;
+}
+function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
+function icsAddDays(d,n){const dt=new Date(d+'T00:00:00');dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10);}
+function exportICS(scope){
+  const td=today(),reExam=/thi|exam|kiểm tra|bảo vệ|nộp|học bổng|jlpt|ielts|deadline|hạn/i;
+  const items=[];const seen=new Set();
+  const pushEv=(uidStr,title,d,h,tier,rep,n,desc)=>{
+    if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
+    const key=d+'|'+title.trim().toLowerCase();if(seen.has(key))return;seen.add(key);
+    items.push({uid:uidStr,title,d,h:h||'',tier:tier||1,rep:rep||'',n:n||1,desc:desc||''});
+  };
+  (S.events||[]).filter(e=>!e.done&&e.rep!=='save').forEach(e=>{
+    if(scope==='exams'&&!reExam.test(e.t)&&e.tier!==1)return;
+    pushEv('ev-'+e.id,e.t,e.d,e.h,e.tier,e.rep,e.n,'PEOS · Tầng '+(e.tier||1));
+  });
+  (S.cds||[]).filter(c=>c.d>=td).forEach(c=>{
+    if(scope==='exams'&&!reExam.test(c.t))return;
+    pushEv('cd-'+c.id,c.t,c.d,'',1,'',1,'Mốc đếm ngược PEOS');
+  });
+  (S.apps||[]).filter(a=>a.deadline&&a.deadline>=td).forEach(a=>{
+    pushEv('app-'+a.id,'Hạn nộp: '+a.name,a.deadline,'',1,'',1,'Hồ sơ du học / học bổng ('+(a.st||'')+')');
+  });
+  if(!items.length){toast(scope==='exams'?'Chưa có kỳ thi hay hạn nộp nào sắp tới để xuất.':'Chưa có lịch nào để xuất.');return;}
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PEOS//Personal OS//VI','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:PEOS Lich & Ky thi'];
+  items.forEach(it=>{
+    const d0=it.d.replace(/-/g,'');
+    lines.push('BEGIN:VEVENT');
+    lines.push('UID:'+it.uid+'@peos.local');
+    lines.push('DTSTAMP:'+stamp);
+    if(/^\d{2}:\d{2}$/.test(it.h)){
+      const hhmm=it.h.replace(':','')+'00';
+      const endH=String(Math.min(23,parseInt(it.h.slice(0,2),10)+1)).padStart(2,'0')+it.h.slice(3,5)+'00';
+      lines.push('DTSTART:'+d0+'T'+hhmm);
+      lines.push('DTEND:'+d0+'T'+endH);
+    }else{
+      lines.push('DTSTART;VALUE=DATE:'+d0);
+      lines.push('DTEND;VALUE=DATE:'+icsAddDays(it.d,1).replace(/-/g,''));
+    }
+    if(it.rep==='w')lines.push('RRULE:FREQ=WEEKLY');
+    else if(it.rep==='m')lines.push('RRULE:FREQ=MONTHLY');
+    else if(it.rep==='n'&&it.n>0)lines.push('RRULE:FREQ=DAILY;INTERVAL='+it.n);
+    lines.push('SUMMARY:'+icsEsc(it.title));
+    if(it.desc)lines.push('DESCRIPTION:'+icsEsc(it.desc));
+    lines.push('BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Nhắc trước 1 ngày: '+it.title),'END:VALARM');
+    if(/^\d{2}:\d{2}$/.test(it.h)||reExam.test(it.title)){
+      lines.push('BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Sắp đến giờ: '+it.title),'END:VALARM');
+    }
+    lines.push('END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(scope==='exams'?'peos-ky-thi-':'peos-lich-')+td+'.ics';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  toast('Đã xuất '+items.length+' sự kiện sang file .ics (nhập vào Google/Apple Calendar)!');
+}
+
+function toggleMorningMode(){
+  (S.set||(S.set={})).morningMode=!S.set.morningMode;
+  save();draw();
+  toast(S.set.morningMode?'Đã bật Chế độ Sáng (chỉ hiện 3 việc cốt lõi + 1 phiên học + 1 nhóm ôn)':'Đã tắt Chế độ Sáng');
+}
+function eveningWrapOpen(){
+  const openT=(S.tasks||[]).filter(t=>!t.done&&t.tier>0).slice(0,8);
+  const dueEv=(S.events||[]).filter(e=>!e.done&&e.rep!=='save'&&e.d<=today()).slice(0,6);
+  const note=(S.dia&&S.dia[today()])||'';
+  uwModalOpen(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">🌙 Chốt ngày (2 phút)</h2><button class="l" onclick="uwModalClose()">✕</button></div>
+    <div class="mut" style="margin-bottom:8px">1. Việc nào đã xong hôm nay? Việc chưa xong có thể hạ Tầng 2 hoặc dời sang ngày mai.</div>
+    ${openT.length?openT.map(t=>`<div class="item"><label class="ck"><input type="checkbox" onchange="tog('${t.id}');eveningWrapOpen()"><span>${esc(t.t)}</span></label><button class="chip" onclick="const x=S.tasks.find(a=>a.id==='${t.id}');if(x){x.tier=2;save();draw();eveningWrapOpen()}">↓ Tầng 2</button></div>`).join(''):'<div class="mut">✓ Không còn việc mở nào.</div>'}
+    ${dueEv.length?`<div class="mut" style="margin-top:8px">Lịch hôm nay / quá hạn:</div>`+dueEv.map(e=>`<div class="item"><span>${esc(e.t)}</span><button class="chip" onclick="evTomorrow('${e.id}');eveningWrapOpen()">Dời mai</button></div>`).join(''):''}
+    <div class="mut" style="margin-top:10px">2. Một dòng nhật ký cho hôm nay (${today()}):</div>
+    <textarea id="ev_dia" rows="2" style="width:100%;margin-top:4px" placeholder="Hôm nay xong được gì, mai cần chú ý gì...">${esc(note)}</textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end;gap:6px"><button class="b" onclick="(S.dia=S.dia||{})[today()]=document.getElementById('ev_dia').value;save();uwModalClose();draw();toast('Đã chốt ngày hôm nay!')">Lưu &amp; Đóng</button></div>
+  `);
+}
+function weeklyReviewCard(){
+  const w7=[0,1,2,3,4,5,6].map(back),ses=sessA().filter(s=>w7.includes(s.d));
+  const totM=w7.reduce((a,d)=>a+minsOn(d),0);
+  const done7=dn().filter(x=>w7.includes(x.d)&&x.src!=='quest'&&x.src!=='sess').length;
+  const qArr=ses.filter(s=>s.q>0).map(s=>s.q);
+  const qAvg=qArr.length?(qArr.reduce((a,b)=>a+b,0)/qArr.length).toFixed(1):null;
+  const nextEx=S.events.filter(e=>!e.done&&e.rep!=='save'&&/thi|exam|kiểm tra|bảo vệ|jlpt|ielts/i.test(e.t)&&daysTo(e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  const exMins=nextEx?sessA().filter(s=>s.kind==='event'&&s.ref===nextEx.id).reduce((a,s)=>a+s.m,0):0;
+  const neglected=prog().filter(c=>c.st==='doing'&&!ses.some(s=>s.kind==='course'&&s.ref===c.code)).map(c=>c.code);
+  const stuckT=S.tasks.filter(t=>!t.done&&t.tier===1).length,overEv=S.events.filter(e=>!e.done&&e.rep!=='save'&&e.d<today()).length;
+  const nextW=(S.set&&S.set.nextWeekPlan)||'';
+  return `<div class="card" style="border-color:var(--ac)"><div class="row" style="justify-content:space-between;margin:0 0 8px"><h2 style="margin:0">📊 Tổng kết tuần (7 ngày qua)</h2><span class="tag">${totM} phút học${qAvg?' · ★'+qAvg+'/5':''}</span></div>`+
+  (nextEx?`<div class="warn" style="margin:0 0 8px"><b>Kỳ thi gần nhất:</b> ${esc(nextEx.t)} — còn <b>${daysTo(nextEx.d)} ngày</b> (${nextEx.d}) · đã ôn ${Math.floor(exMins/60)}h${exMins%60}p${neglected.length?' · <b>Môn bị bỏ rơi 7 ngày qua:</b> '+esc(neglected.join(', ')):''}</div>`:(neglected.length?`<div class="warn" style="margin:0 0 8px"><b>Môn đang học chưa có giờ ôn 7 ngày qua:</b> ${esc(neglected.join(', '))}</div>`:''))+
+  `<div class="mut" style="margin-bottom:4px"><b>1. Tiến gần mục tiêu:</b> Hoàn thành <b>${done7}</b> việc, học <b>${totM}</b> phút${qAvg?`, độ tập trung TB <b>${qAvg}/5</b>`:''}, chuỗi ngoại ngữ <b>${streak()}</b> ngày.</div>`+
+  `<div class="mut" style="margin-bottom:6px"><b>2. Đang kẹt ở đâu:</b> ${stuckT} việc Tầng 1 còn mở${overEv?`, ${overEv} lịch quá hạn`:''}${neglected.length?`, bỏ trống ${neglected.length} môn`:''}.</div>`+
+  `<div class="mut" style="margin-bottom:4px"><b>3. Tuần sau làm gì?</b></div><textarea rows="2" style="width:100%;font-size:13px" placeholder="Ghi 2–3 trọng tâm cho tuần tới..." oninput="(S.set||(S.set={})).nextWeekPlan=this.value;save()">${esc(nextW)}</textarea></div>`;
+}
+
 function homeToday(){
   const open=S.tasks.filter(t=>!t.done),t1=open.filter(t=>t.tier===1),list=showAll?open.filter(t=>t.tier!==0):t1;
-  let h=schedLoadCard()+tmHome();
+  const mMode=!!(S.set&&S.set.morningMode);
+  let h=`<div class="row" style="justify-content:flex-end;gap:6px;margin:-4px 0 8px"><button class="chip ${mMode?'on':''}" onclick="toggleMorningMode()">🌅 Chế độ Sáng (3 việc)</button><button class="chip" onclick="eveningWrapOpen()">🌙 Chốt ngày (2p)</button></div>`;
+  if(mMode){
+    const dc=S.cards.filter(c=>c.due<=today()).length;
+    h+=`<div class="card"><h2>3 việc cốt lõi hôm nay</h2>`+(t1.length?t1.slice(0,3).map(t=>`<div class="item"><label class="ck"><input type="checkbox" onchange="tog('${t.id}')"><span>${esc(t.t)}</span></label><button class="chip" onclick="quickPomo('${esc(t.t).replace(/'/g,"\'")}')">25p</button></div>`).join(''):'<div class="mut">Không có việc Tầng 1.</div>')+`</div>`;
+    h+=tmHome();
+    h+=`<div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;margin:0"><span><b>Ôn tập nhanh:</b> ${dc} thẻ đến hạn</span><button class="chip on" onclick="homeTab='rev';draw()">Ôn ngay</button></div></div>`;
+    return h;
+  }
+  h+=schedLoadCard()+tmHome();
   if(t1.length>5)h+=`<div class="warn">Bạn đang có ${t1.length} việc Tầng 1. Chọn tối đa 5 việc cho hôm nay, phần còn lại hạ xuống Tầng 2.</div>`;
   const selN=Object.keys(bulkSel).filter(k=>bulkSel[k]).length;
   h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Việc cần làm</h2>${list.length?`<button class="chip ${bulkMode?'on':''}" onclick="bulkMode=!bulkMode;bulkSel={};draw()">${bulkMode?'Xong chọn':'☑ Chọn nhiều'}</button>`:''}</div><div class="row"><input id="tt" class="f1" placeholder="Việc cần làm (Enter để thêm)" onkeydown="if(event.key==='Enter')addTask()"><select id="tr"><option value="0">Tầng 0 – việc vặt</option><option value="1" selected>Tầng 1 – lõi</option><option value="2">Tầng 2 – khuếch đại</option><option value="3">Tầng 3 – optional</option></select><button class="b" onclick="addTask()">Thêm việc</button></div>`;
@@ -481,13 +606,13 @@ function homeToday(){
   h+=chOpen.length?choreCard():`<div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;margin:0"><span class="mut">Việc vặt (Tầng 0): Không có việc vặt nào.</span><button class="l" onclick="document.getElementById('tr').value='0';document.getElementById('tt')?.focus()">+ Thêm</button></div></div>`;
   const dow=((new Date().getDay()+6)%7)+1,ttNow=(S.tt||[]).filter(x=>+x.day===dow).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const ev=S.events.filter(e=>!e.done&&e.rep!=='save'&&e.d<=today());
-  h+=`<div class="card"><h2>Lịch hôm nay</h2>${ttNow.map(x=>`<div class="item"><span><b>${esc(x.start)}${x.end?'-'+esc(x.end):''}</b> · ${esc(x.title)}${x.room?' <span class="mut">('+esc(x.room)+')</span>':''}</span><span class="tag">${x.kind==='study'?'Tự học':'Trên lớp'}</span></div>`).join('')}${ev.length?ev.map(e=>`<div class="item"><span>${e.h?esc(e.h)+' · ':''}${esc(e.t)}${e.d<today()?' <span class="tag" style="color:var(--bad)">quá hạn</span>':''}</span><span style="white-space:nowrap"><button class="chip" onclick="evTomorrow('${e.id}')">Dời mai</button> <button class="l" onclick="go('plan')">Xem</button></span></div>`).join(''):(ttNow.length?'':'<div class="mut">Không có lịch hôm nay.</div>')}</div>`;
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Lịch hôm nay</h2><button class="chip" onclick="exportICS('all')" title="Xuất lịch sang Google Calendar / điện thoại">📅 Xuất .ics</button></div>${ttNow.map(x=>`<div class="item"><span><b>${esc(x.start)}${x.end?'-'+esc(x.end):''}</b> · ${esc(x.title)}${x.room?' <span class="mut">('+esc(x.room)+')</span>':''}</span><span class="tag">${x.kind==='study'?'Tự học':'Trên lớp'}</span></div>`).join('')}${ev.length?ev.map(e=>`<div class="item"><span>${e.h?esc(e.h)+' · ':''}${esc(e.t)}${e.d<today()?' <span class="tag" style="color:var(--bad)">quá hạn</span>':''}</span><span style="white-space:nowrap"><button class="chip" onclick="evTomorrow('${e.id}')">Dời mai</button> <button class="l" onclick="go('plan')">Xem</button></span></div>`).join(''):(ttNow.length?'':'<div class="mut">Không có lịch hôm nay.</div>')}</div>`;
   return h;
 }
 function homeTrack(){
   let h=`<div class="g2"><div class="card"><div class="mut">GPA hiện tại</div><div class="big">${gAll().toFixed(2)}</div><div class="mut">Mục tiêu ${S.set.gpa} · môn nền ${gFound().toFixed(2)}</div></div>
   <div class="card"><div class="mut">Chuỗi học ngoại ngữ</div><div class="big">${streak()} ngày</div><div class="mut">Hôm nay: ${minsOn(today())} phút</div></div></div>`;
-  h+=budgetHomeCard()+questHome()+hero();
+  h+=weeklyReviewCard()+budgetHomeCard()+questHome()+hero();
   return h;
 }
 function homeReview(){
@@ -500,7 +625,7 @@ function homeReview(){
 function home(){
   const t1Cnt=S.tasks.filter(t=>!t.done&&t.tier===1).length;
   const dueCnt=S.cards.filter(c=>c.due<=today()).length;
-  let h=demoBanner()+onboardingCard()+homeAlerts()+bkNotice();
+  let h=demoBanner()+phaseBanner()+onboardingCard()+homeAlerts()+bkNotice();
   h+=`<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
     <button class="chip ${homeTab==='today'?'on':''}" onclick="homeTab='today';draw()">📅 Hôm nay${t1Cnt?' ('+t1Cnt+')':''}</button>
     <button class="chip ${homeTab==='track'?'on':''}" onclick="homeTab='track';draw()">📊 Theo dõi</button>
@@ -612,7 +737,7 @@ function plan(){
   const o=S.events.filter(e=>!e.done).sort((a,b)=>(a.d+' '+(a.h||'99')).localeCompare(b.d+' '+(b.h||'99')));
   const lb=d=>d===today()?'Hôm nay':d===fwd(1)?'Ngày mai':new Date(d+'T00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'})+(d<today()?' (quá hạn)':'');
   let last='';
-  h+=`<div class="card"><h2>Sắp tới</h2>`+(o.length?o.map(e=>{const hd=e.d!==last?`<div class="mut" style="margin-top:8px;${e.d<today()?'color:var(--bad)':''}">${lb(e.d)}</div>`:'';last=e.d;return hd+`<div class="item"><label class="ck"><input type="checkbox" onchange="evTog('${e.id}')"><span>${e.h?esc(e.h)+' · ':''}${esc(e.t)}</span></label><span>${e.d<=today()?`<button class="chip" onclick="evTomorrow('${e.id}')">Dời mai</button> `:''}<span class="tag">Tầng ${e.tier}</span>${repTag(e)}<button class="l" onclick="edit('events','${e.id}')">Sửa</button><button class="l" aria-label="Xóa lịch" onclick="delFrom('events','${e.id}')">Xóa</button></span></div>`}).join(''):`<div class="empty">Chưa có lịch. Thêm ngày thi, hạn nộp học bổng hoặc buổi gặp giảng viên.</div>`)+`</div>`;
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px"><h2 style="margin:0">Sắp tới</h2><div class="row" style="margin:0;gap:6px"><button class="chip" onclick="exportICS('exams')">🎓 Xuất Kỳ thi &amp; Hạn (.ics)</button><button class="chip on" onclick="exportICS('all')">📅 Xuất tất cả (.ics)</button></div></div>`+(o.length?o.map(e=>{const hd=e.d!==last?`<div class="mut" style="margin-top:8px;${e.d<today()?'color:var(--bad)':''}">${lb(e.d)}</div>`:'';last=e.d;return hd+`<div class="item"><label class="ck"><input type="checkbox" onchange="evTog('${e.id}')"><span>${e.h?esc(e.h)+' · ':''}${esc(e.t)}</span></label><span>${e.d<=today()?`<button class="chip" onclick="evTomorrow('${e.id}')">Dời mai</button> `:''}<span class="tag">Tầng ${e.tier}</span>${repTag(e)}<button class="l" onclick="edit('events','${e.id}')">Sửa</button><button class="l" aria-label="Xóa lịch" onclick="delFrom('events','${e.id}')">Xóa</button></span></div>`}).join(''):`<div class="empty">Chưa có lịch. Thêm ngày thi, hạn nộp học bổng hoặc buổi gặp giảng viên.</div>`)+`</div>`;
   const dn=S.events.filter(e=>e.done);
   if(dn.length)h+=`<details class="card"><summary>Đã xong (${dn.length})</summary>${dn.map(e=>`<div class="item"><span class="mut">${e.d} · ${esc(e.t)}</span><button class="l" onclick="delFrom('events','${e.id}')">Xóa</button></div>`).join('')}</details>`;
   return h}
@@ -668,34 +793,62 @@ const SO={};
 const sec=(id,t,fn)=>`<details class="sec" id="s-${id}" ${SO[id]?'open':''} ontoggle="SO['${id}']=this.open"><summary>${t}</summary>${fn()}</details>`;
 /* ---- Sơ đồ và ghi chú bài giảng ---- */
 const MC=['#2d4a7a','#2f7d5b','#b5651d','#8a4fa0','#c2403a','#667085'],MCN=['Xanh dương','Xanh lá','Cam','Tím','Đỏ','Xám'];
-let curMap=null,curNode=null,arm='',mapPrev=true;
+let curMap=null,curNode=null,arm='',mapPrev=true,mapScroll=null;
 const mapsA=()=>S.maps||(S.maps=[]);
 const M=()=>mapsA().find(x=>x.id===curMap)||mapsA()[0];
-const nodeLabel=n=>mth(n.t)+(n.note?'<span class="dot"></span>':'')+(n.link?' ↗':'');
+const nodeLabel=n=>mth(n.t)+(n.note?'<span class="dot"></span>':'')+(n.docId?' 📄':'')+(n.link?' ↗':'');
 const curN=()=>{const m=M();return m&&m.nodes.find(a=>a.id===curNode)};
 function newMap(){const n=val('mn');if(!n){msg='Nhập tên sơ đồ.';return draw()}const m={id:uid(),name:n,nodes:[],edges:[],notes:''};mapsA().push(m);curMap=m.id;curNode=null;arm='';save();draw()}
 function delMap(){const m=M();if(!m)return;if(arm!==m.id){arm=m.id;msg='Bấm "Xóa sơ đồ" thêm một lần nữa để xác nhận.';return draw()}S.maps=mapsA().filter(x=>x!==m);curMap=null;curNode=null;arm='';upd()}
 function pickMap(id){curMap=id;curNode=null;arm='';draw()}
+function mapBounds(m){
+  const xs=(m&&m.nodes||[]).map(n=>n.x+320),ys=(m&&m.nodes||[]).map(n=>n.y+240);
+  return[Math.max(2400,...xs),Math.max(1600,...ys)];
+}
 function addNode(){
   const m=M();if(!m){msg='Tạo sơ đồ trước.';return draw()}const t=val('nn');if(!t)return;
-  const p=curN(),n={id:uid(),t,note:'',c:p?p.c:0,link:'',x:p?p.x+200:60,y:p?p.y+m.edges.filter(e=>e[0]===p.id).length*70:40+m.nodes.length*30};
-  m.nodes.push(n);if(p)m.edges.push([p.id,n.id]);else curNode=n.id;save();draw();document.getElementById('nn').focus()}
+  const cv=document.querySelector('.cv');
+  if(cv)mapScroll={l:cv.scrollLeft,t:cv.scrollTop};
+  const p=curN();
+  const vx=cv?Math.max(20,Math.round((cv.scrollLeft+cv.clientWidth/2)/mapZ-70)):60;
+  const vy=cv?Math.max(20,Math.round((cv.scrollTop+cv.clientHeight/2)/mapZ-20)):40+m.nodes.length*30;
+  const chCnt=p?m.edges.filter(e=>e[0]===p.id).length:0;
+  const n={id:uid(),t,note:'',c:p?p.c:0,link:'',x:p?p.x+220:vx,y:p?p.y+chCnt*75:vy};
+  m.nodes.push(n);if(p)m.edges.push([p.id,n.id]);else curNode=n.id;
+  save();draw();
+  const nn=document.getElementById('nn');if(nn)nn.focus();
+}
 let mapZ=1;
 function mapZoom(d){mapZ=d===0?1:Math.min(1.8,Math.max(0.5,Math.round((mapZ+d)*10)/10));draw()}
 function lines(){const m=M(),s=document.getElementById('ln');if(!m||!s)return;const P=id=>m.nodes.find(n=>n.id===id);
-  const def='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" style="fill:var(--mut)"/></marker></defs>';
+  const[W,H]=mapBounds(m);s.setAttribute('width',W);s.setAttribute('height',H);
+  if(s.parentElement){s.parentElement.style.width=W+'px';s.parentElement.style.height=H+'px';if(s.parentElement.parentElement){s.parentElement.parentElement.style.width=Math.round(W*mapZ)+'px';s.parentElement.parentElement.style.height=Math.round(H*mapZ)+'px';}}
+  const sz=id=>{const e=document.querySelector(`.nd[data-id="${id}"]`);return e?[e.offsetWidth||140,e.offsetHeight||40]:[140,40];};
+  const def='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" style="fill:var(--mut)"/></marker></defs>';
   s.innerHTML=def+m.edges.map(([a,b])=>{const A=P(a),B=P(b);if(!A||!B)return'';
-    const x1=A.x+70,y1=A.y+20,x2=B.x+70,y2=B.y+20,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,pad=Math.min(28,len*0.35);
-    return `<line x1="${x1}" y1="${y1}" x2="${(x2-dx/len*pad).toFixed(1)}" y2="${(y2-dy/len*pad).toFixed(1)}" marker-end="url(#arr)" style="stroke:var(--mut);stroke-width:2"/>`}).join('')}
+    const[wA,hA]=sz(A.id),[wB,hB]=sz(B.id);
+    const cx1=A.x+wA/2,cy1=A.y+hA/2,cx2=B.x+wB/2,cy2=B.y+hB/2,dx=cx2-cx1,dy=cy2-cy1;
+    if(Math.hypot(dx,dy)<4)return'';
+    const tA=Math.min(Math.abs(dx)>0.01?(wA/2)/Math.abs(dx):1e9,Math.abs(dy)>0.01?(hA/2)/Math.abs(dy):1e9);
+    const tB=Math.min(Math.abs(dx)>0.01?(wB/2+5)/Math.abs(dx):1e9,Math.abs(dy)>0.01?(hB/2+5)/Math.abs(dy):1e9);
+    const sx=cx1+dx*Math.min(0.45,tA),sy=cy1+dy*Math.min(0.45,tA);
+    const ex=cx2-dx*Math.min(0.9,tB),ey=cy2-dy*Math.min(0.9,tB);
+    return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" marker-end="url(#arr)" style="stroke:var(--mut);stroke-width:2"/>`}).join('')}
 function selNode(id){curNode=id;document.querySelectorAll('.nd').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));panel()}
 function dragStart(e,id){
   const n=M().nodes.find(a=>a.id===id),sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y,el=e.currentTarget;selNode(id);el.setPointerCapture(e.pointerId);
   el.onpointermove=ev=>{n.x=Math.max(0,ox+(ev.clientX-sx)/mapZ);n.y=Math.max(0,oy+(ev.clientY-sy)/mapZ);el.style.left=n.x+'px';el.style.top=n.y+'px';lines()};
   el.onpointerup=()=>{el.onpointermove=null;el.onpointerup=null;save()}}
-function nodeSet(k,v){const n=curN();if(!n)return;n[k]=v;save();const e=document.querySelector(`.nd[data-id="${n.id}"]`);if(e){e.innerHTML=nodeLabel(n);e.style.borderColor=MC[n.c]||MC[0]}if(k==='note'){const pv=document.getElementById('mpn_pv');if(pv){pv.style.display=v?'block':'none';pv.innerHTML=v?md(v):''}}if(k==='link')panel()}
+function nodeSet(k,v){const n=curN();if(!n)return;n[k]=v;save();const e=document.querySelector(`.nd[data-id="${n.id}"]`);if(e){e.innerHTML=nodeLabel(n);e.style.borderColor=MC[n.c]||MC[0]}if(k==='note'){const pv=document.getElementById('mpn_pv');if(pv){pv.style.display=v?'block':'none';pv.innerHTML=v?md(v):''}}if(k==='link'||k==='docId')panel()}
 function conn(id){if(!id)return;const m=M();m.edges.push([curNode,id]);save();lines();panel()}
 function unlink(id){const m=M();m.edges=m.edges.filter(e=>!(e.includes(curNode)&&e.includes(id)));save();lines();panel()}
 function delNode(){const m=M();m.nodes=m.nodes.filter(x=>x.id!==curNode);m.edges=m.edges.filter(e=>!e.includes(curNode));curNode=null;save();draw()}
+function nodeToDoc(nid){
+  const m=M(),n=m&&m.nodes.find(x=>x.id===nid);if(!n)return;
+  if(n.docId&&S.docs.some(d=>d.id===n.docId)){openD(n.docId);go('kho');return;}
+  const d={id:uid(),t:n.t||'Tài liệu mới',url:'',tags:['sơ-đồ'],body:(n.note?n.note+'\n\n':'')+'# '+(n.t||'')+'\n',fid:'',mapId:m.id,stage:'Connect',hist:[],d:today()};
+  S.docs.unshift(d);n.docId=d.id;save();openD(d.id);dMode='write';go('kho');toast('Đã tạo tài liệu gốc từ khối sơ đồ!');
+}
 function panel(){
   const m=M(),el=document.getElementById('mp');if(!el)return;const n=curN();
   if(!n){el.innerHTML='<div class="empty">Chọn một khối để sửa tên, ghi chú, màu, nối với khối khác. Kéo khối để di chuyển.</div>';return}
@@ -705,6 +858,8 @@ function panel(){
   <div class="row" style="margin-top:8px"><select aria-label="Màu" onchange="nodeSet('c',+this.value)">${MCN.map((c,i)=>`<option value="${i}" ${i===n.c?'selected':''}>${c}</option>`).join('')}</select>
   <select aria-label="Nối với khối" onchange="conn(this.value)"><option value="">Nối với khối...</option>${oth.map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('')}</select>
   <select aria-label="Liên kết sang sơ đồ khác" onchange="nodeSet('link',this.value)"><option value="">Liên kết sang sơ đồ...</option>${mapsA().filter(x=>x.id!==m.id).map(x=>`<option value="${x.id}" ${x.id===n.link?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  <select aria-label="Gắn tài liệu gốc" onchange="nodeSet('docId',this.value)"><option value="">Gắn tài liệu gốc...</option>${(S.docs||[]).map(d=>`<option value="${d.id}" ${d.id===n.docId?'selected':''}>${esc(d.t)}</option>`).join('')}</select>
+  ${n.docId&&S.docs.some(d=>d.id===n.docId)?`<button class="b" onclick="openD('${n.docId}');go('kho')">📄 Mở tài liệu gốc</button>`:`<button class="chip" onclick="nodeToDoc('${n.id}')">📄 → Tài liệu</button>`}
   ${n.link&&mapsA().some(x=>x.id===n.link)?`<button class="b" onclick="pickMap('${n.link}')">Mở sơ đồ liên kết</button>`:''}<button class="l" onclick="delNode()">Xóa khối</button></div>
   ${lk.length?`<div class="mut">Đang nối với: ${lk.map(x=>`${esc(x.t)} <button class="l" aria-label="Gỡ nối" onclick="unlink('${x.id}')">×</button>`).join(' ')}</div>`:''}`}
 function layout(mode){
@@ -775,7 +930,7 @@ function mapView(){
   let h=`<div class="card"><div class="row"><select aria-label="Chọn sơ đồ" onchange="pickMap(this.value)">${ms.map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.name)}</option>`).join('')||'<option>(chưa có sơ đồ)</option>'}</select><input id="mn" class="f1" placeholder="Tên sơ đồ mới (ví dụ: Điều khiển tự động, chương 3)" onkeydown="if(event.key==='Enter')newMap()"><button class="b" onclick="newMap()">Tạo sơ đồ</button>${m?'<button class="l" onclick="delMap()">Xóa sơ đồ</button>':''}</div>`;
   if(!m)return h+`<div class="empty">Tạo sơ đồ đầu tiên để vẽ khối, nối ý và ghi chú bài giảng.</div></div>`;
   h+=`<div class="row"><input id="nn" class="f1" placeholder="Tên khối (Enter): thêm làm con của khối đang chọn" onkeydown="if(event.key==='Enter')addNode()"><button class="b" onclick="addNode()">Thêm khối</button><button class="l" onclick="layout('spider')">Xếp dạng nhện</button><button class="l" onclick="layout('tree')">Xếp dạng cây</button><button class="chip" onclick="mapZoom(-0.15)" aria-label="Thu nhỏ">−</button><button class="chip" onclick="mapZoom(0)">${Math.round(mapZ*100)}%</button><button class="chip" onclick="mapZoom(0.15)" aria-label="Phóng to">+</button></div>
-  <div class="cv"><div style="position:relative;width:${Math.round(1800*mapZ)}px;height:${Math.round(1200*mapZ)}px"><div style="position:relative;width:1800px;height:1200px;transform:scale(${mapZ});transform-origin:0 0"><svg id="ln" width="1800" height="1200" style="position:absolute;left:0;top:0"></svg>${m.nodes.map(n=>`<div class="nd ${n.id===curNode?'sel':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;border-color:${MC[n.c]||MC[0]}" onpointerdown="dragStart(event,'${n.id}')">${nodeLabel(n)}</div>`).join('')}${m.nodes.length?'':'<div class="empty" style="position:absolute;left:16px;top:16px">Gõ tên khối ở ô phía trên rồi Enter để tạo khối đầu tiên.</div>'}</div></div></div></div>
+  ${(()=>{const[W,H]=mapBounds(m);return `<div class="cv"><div style="position:relative;width:${Math.round(W*mapZ)}px;height:${Math.round(H*mapZ)}px"><div style="position:relative;width:${W}px;height:${H}px;transform:scale(${mapZ});transform-origin:0 0"><svg id="ln" width="${W}" height="${H}" style="position:absolute;left:0;top:0"></svg>`})()}${m.nodes.map(n=>`<div class="nd ${n.id===curNode?'sel':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;border-color:${MC[n.c]||MC[0]}" onpointerdown="dragStart(event,'${n.id}')">${nodeLabel(n)}</div>`).join('')}${m.nodes.length?'':'<div class="empty" style="position:absolute;left:16px;top:16px">Gõ tên khối ở ô phía trên rồi Enter để tạo khối đầu tiên.</div>'}</div></div></div></div>
   <div id="mp" class="card"></div>
   <div class="card"><div class="row" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Ghi chú &amp; Chuyển đổi 2 chiều</h2><div class="row" style="margin:0;gap:6px"><button class="chip" type="button" onclick="mathKbToggle()">∑ Toán</button><button class="chip ${mapPrev?'on':''}" type="button" onclick="mapPrev=!mapPrev;draw()">Xem trước KaTeX</button></div></div>
     <div class="mut" style="margin-bottom:6px">Ký hiệu cấp độ: <code>#</code> Cấp 1 · <code>##</code> hoặc <code>-</code> Cấp 2 · <code>###</code> hoặc <code>--</code> Cấp 3 · <code>####</code> hoặc <code>---</code> Cấp 4. Thêm <code>| ghi chú</code> sau tên để kèm chú thích; hỗ trợ công thức <code>$...$</code> và <code>$$...$$</code>.</div>
@@ -882,9 +1037,25 @@ const msPct=p=>{const l=msA().filter(m=>m.plan.includes(p));return l.length?Math
 function addMs(){const t=val('mlt'),ty=val('mly'),n=+val('mln');if(!t||(ty!=='manual'&&!(n>0))){msg='Nhập tên cột mốc; nếu chọn điều kiện tự đo thì N phải lớn hơn 0.';return draw()}msA().push({id:uid(),t,plan:val('mlp'),due:val('mld'),type:ty,n,done:false});msg='';upd()}
 function msTog(id){const m=msA().find(x=>x.id===id);m.done=!m.done;if(m.done)dn().push({id:uid(),d:today(),t:'Cột mốc: '+m.t,src:'ms',ref:id});else S.dones=dn().filter(y=>y.ref!==id);upd()}
 function seedMs(){const g=S.set.gpa||3.6;[['GPA đạt mục tiêu','AB','gpa',g],['JLPT N3','A','jlpt',3],['IELTS 6.5','A','ielts',6.5],['2 dự án hoàn thành','AB','proj',2],['Có trải nghiệm nghiên cứu thật','A','manual',0],['Có 2-3 người viết thư giới thiệu','A','manual',0],['Liên hệ giáo sư ở Nhật','A','manual',0],['Thực tập ít nhất 1 kỳ','B','manual',0],['CV hoàn chỉnh','B','manual',0],['Luyện phỏng vấn kỹ thuật','B','manual',0]].forEach(([t,p,ty,n])=>{if(!msA().some(m=>m.t===t))msA().push({id:uid(),t,plan:p,type:ty,n,due:'',done:false})});upd()}
+function addBackwardPlan(){
+  const title=val('bwp_t'),due=val('bwp_d'),kind=val('bwp_k'),alsoEv=document.getElementById('bwp_ev')?.checked;
+  if(!title||!due){msg='Nhập tên mục tiêu và ngày hạn chót.';return draw()}
+  const tpl=kind==='exam'
+    ?[[-120,'Chốt giáo trình & lập lộ trình ôn '+title],[-90,'Hoàn thành 50% từ vựng / kiến thức nền '+title],[-60,'Làm đề thi thử lần 1 & rà lỗi sai '+title],[-30,'Tổng ôn & tăng tốc đề thi thật '+title],[-14,'Ôn điểm yếu & canh thời gian làm bài '+title],[-3,'Nghỉ ngơi, kiểm tra giấy tờ & lịch thi '+title]]
+    :[[-180,'Chốt danh sách trường / học bổng cho '+title],[-120,'Liên hệ giáo sư hướng dẫn (email + CV) — '+title],[-90,'Hoàn tất chứng chỉ JLPT / IELTS cho '+title],[-60,'Xin thư giới thiệu & dịch công chứng bảng điểm — '+title],[-30,'Hoàn thiện Research Plan / SOP cho '+title],[-7,'Rà soát toàn bộ & nộp hồ sơ '+title]];
+  const td=today();let cnt=0;
+  tpl.forEach(([off,nm])=>{
+    let d=icsAddDays(due,off);if(d<td)d=td;
+    if(!msA().some(m=>m.t===nm)){msA().push({id:uid(),t:nm,plan:kind==='exam'?'AB':'A',due:d,type:'manual',n:0,done:false});cnt++;}
+    if(alsoEv&&!S.events.some(e=>e.t===nm&&e.d===d)){S.events.push({id:uid(),t:nm,d,h:'',tier:1,rep:'',n:1,box:0,done:false});}
+  });
+  save();draw();toast('Đã tạo lộ trình ngược '+cnt+' mốc từ '+due+'!');
+}
+
 function msView(){
   const L=msA().slice().sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),pc=(p,nm)=>{const l=L.filter(m=>m.plan.includes(p));return `<div class="card"><h2>${nm}: ${msPct(p)}%</h2><div class="bar"><i style="width:${msPct(p)}%"></i></div><div class="mut">${l.filter(msOk).length}/${l.length} cột mốc</div></div>`};
-  return `<div class="g2">${pc('A','Plan A (du học Nhật)')}${pc('B','Plan B (đi làm)')}</div><div class="card"><h2>Thêm cột mốc</h2><div class="row"><input id="mlt" class="f1" placeholder="Cột mốc (ví dụ: Nộp hồ sơ MEXT)" onkeydown="if(event.key==='Enter')addMs()"><select id="mlp" aria-label="Thuộc Plan"><option value="A">Plan A</option><option value="B">Plan B</option><option value="AB">Cả hai</option></select><input id="mld" type="date" aria-label="Hạn (tùy chọn)"></div><div class="row"><select id="mly" aria-label="Điều kiện">${GTO().map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="mln" type="number" step="any" placeholder="N" aria-label="N" style="width:80px"><button class="b" onclick="addMs()">Thêm cột mốc</button><button class="l" onclick="seedMs()">Tạo bộ mẫu từ Plan A/B</button></div><div class="mut">Điều kiện "Tự xác nhận" thì bạn tự tick; các điều kiện còn lại tự đạt khi số liệu trong app đủ.</div></div><div class="card"><h2>Danh sách cột mốc</h2>`+(L.length?L.map(m=>{const au=m.type&&m.type!=='manual';return `<div class="item"><label class="ck"><input type="checkbox" ${msOk(m)?'checked':''} ${au?'disabled':''} onchange="msTog('${m.id}')"><span>${esc(m.t)}</span></label><span><span class="tag">${m.plan==='AB'?'A+B':m.plan}</span>${m.due?` <span class="mut">${daysTo(m.due)>=0?'còn '+daysTo(m.due)+' ngày':'quá hạn'}</span>`:''}${au?` <span class="mut">(${m.type==='gpa'?cur(m).toFixed(2):cur(m)}/${m.n})</span>`:''}<button class="l" onclick="edit('ms','${m.id}')">Sửa</button><button class="l" onclick="delFrom('ms','${m.id}')">Xóa</button></span></div>`}).join(''):'<div class="empty">Chưa có cột mốc. Bấm Tạo bộ mẫu để chia Plan A/B thành các mục nhỏ, hoặc tự thêm.</div>')+`</div>`}
+  return `<div class="g2">${pc('A','Plan A (du học Nhật)')}${pc('B','Plan B (đi làm)')}</div><div class="card"><h2>Thêm cột mốc</h2><div class="row"><input id="mlt" class="f1" placeholder="Cột mốc (ví dụ: Nộp hồ sơ MEXT)" onkeydown="if(event.key==='Enter')addMs()"><select id="mlp" aria-label="Thuộc Plan"><option value="A">Plan A</option><option value="B">Plan B</option><option value="AB">Cả hai</option></select><input id="mld" type="date" aria-label="Hạn (tùy chọn)"></div><div class="row"><select id="mly" aria-label="Điều kiện">${GTO().map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="mln" type="number" step="any" placeholder="N" aria-label="N" style="width:80px"><button class="b" onclick="addMs()">Thêm cột mốc</button><button class="l" onclick="seedMs()">Tạo bộ mẫu từ Plan A/B</button></div><div class="mut">Điều kiện "Tự xác nhận" thì bạn tự tick; các điều kiện còn lại tự đạt khi số liệu trong app đủ.</div></div><div class="card"><h2>⏳ Lập kế hoạch ngược từ hạn chót</h2><div class="row"><input id="bwp_t" class="f1" placeholder="Mục tiêu (vd: Nộp học bổng MEXT hoặc Thi JLPT N3)"><select id="bwp_k" aria-label="Loại lộ trình"><option value="apply">Học bổng / Du học (từ -180 ngày)</option><option value="exam">Kỳ thi chứng chỉ (từ -120 ngày)</option></select><input id="bwp_d" type="date" aria-label="Ngày hạn chót"><button class="b" onclick="addBackwardPlan()">Tạo lộ trình ngược</button></div><label class="ck"><input id="bwp_ev" type="checkbox" checked><span>Đưa luôn các mốc vào Lịch (để xuất .ics nhắc chuông)</span></label></div>
+  <div class="card"><h2>Danh sách cột mốc</h2>`+(L.length?L.map(m=>{const au=m.type&&m.type!=='manual';return `<div class="item"><label class="ck"><input type="checkbox" ${msOk(m)?'checked':''} ${au?'disabled':''} onchange="msTog('${m.id}')"><span>${esc(m.t)}</span></label><span><span class="tag">${m.plan==='AB'?'A+B':m.plan}</span>${m.due?` <span class="mut">${daysTo(m.due)>=0?'còn '+daysTo(m.due)+' ngày':'quá hạn'}</span>`:''}${au?` <span class="mut">(${m.type==='gpa'?cur(m).toFixed(2):cur(m)}/${m.n})</span>`:''}<button class="l" onclick="edit('ms','${m.id}')">Sửa</button><button class="l" onclick="delFrom('ms','${m.id}')">Xóa</button></span></div>`}).join(''):'<div class="empty">Chưa có cột mốc. Bấm Tạo bộ mẫu để chia Plan A/B thành các mục nhỏ, hoặc tự thêm.</div>')+`</div>`}
 /* Gộp mục */
 const TT_DAYS=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
 function addTT(){
@@ -945,9 +1116,9 @@ function res(){
   TL=[...new Set(S.docs.flatMap(d=>d.tags).concat(S.cards.flatMap(c=>c.tags||[])))].sort().slice(0,30);
   document.getElementById('tg').innerHTML=TL.map((t,i)=>`<button class="chip ${t===stag?'on':''}" onclick="pickTag(${i})">#${esc(t)}</button>`).join('');
   if(on){
-    const D=S.docs.filter(d=>hit([d.t,d.url,d.tags.join(' '),d.body||'',fpath(d.fid)].join(' '),d.tags)),C=S.cards.filter(c=>hit(c.f+' '+c.b+' '+(c.tags||[]).join(' ')+' '+c.lang,c.tags||[]));
+    const D=S.docs.filter(d=>hit([d.t,d.url,d.tags.join(' '),d.body||'',fpath(d.fid)].join(' '),d.tags)),M0=mapsA().filter(m=>hit(m.name+' '+(m.notes||'')+' '+m.nodes.map(n=>n.t+' '+(n.note||'')).join(' '),[])),C=S.cards.filter(c=>hit(c.f+' '+c.b+' '+(c.tags||[]).join(' ')+' '+c.lang,c.tags||[]));
     const snip=d=>{const b=d.body||'',i=q.length?norm(b).indexOf(q[0]):-1;return i>=0?'…'+b.slice(Math.max(0,i-25),i+70).replace(/\n/g,' ')+'…':''};
-    dr.innerHTML=D.length+C.length?`<div class="mut">${D.length+C.length} kết quả</div>`+D.slice(0,60).map(d=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">Tài liệu</span> <button class="l" style="color:var(--ac);font-weight:500;text-align:left" onclick="openD('${d.id}')">${esc(d.t)}</button><div class="mut">${esc(fpath(d.fid)||'Kho')} ${d.tags.map(t=>'#'+esc(t)).join(' ')}</div>${snip(d)?`<div class="mut">${esc(snip(d))}</div>`:''}</div></div>`).join('')+C.slice(0,30).map(c=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">${esc(c.lang)}</span> ${esc(c.f+(c.b?' — '+c.b:''))}</div><button class="l" onclick="delFrom('cards','${c.id}')">Xóa</button></div>`).join(''):`<div class="empty">Không có kết quả. Thử bớt từ khóa hoặc bỏ lọc thẻ.</div>`;
+    dr.innerHTML=D.length+M0.length+C.length?`<div class="mut">${D.length+M0.length+C.length} kết quả</div>`+D.slice(0,60).map(d=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">${d.mapId?'📄+🧠 Tài liệu':'📄 Tài liệu'}</span> <button class="l" style="color:var(--ac);font-weight:500;text-align:left" onclick="openD('${d.id}')">${esc(d.t)}</button><div class="mut">${esc(fpath(d.fid)||'Kho')} ${d.tags.map(t=>'#'+esc(t)).join(' ')}</div>${snip(d)?`<div class="mut">${esc(snip(d))}</div>`:''}</div></div>`).join('')+M0.slice(0,25).map(m=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">🧠 Sơ đồ</span> <button class="l" style="color:var(--ac);font-weight:500;text-align:left" onclick="khoTab='map';curMap='${m.id}';curNode=null;od=null;draw()">${esc(m.name)}</button><div class="mut">${m.nodes.length} khối</div></div></div>`).join('')+C.slice(0,30).map(c=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">${esc(c.lang)}</span> ${esc(c.f+(c.b?' — '+c.b:''))}</div><button class="l" onclick="delFrom('cards','${c.id}')">Xóa</button></div>`).join(''):`<div class="empty">Không có kết quả. Thử bớt từ khóa hoặc bỏ lọc thẻ.</div>`;
     return}
   const ch=[];let f0=fget(curF);while(f0&&ch.length<20){ch.unshift(f0);f0=fget(f0.parent)}
   const subs=fl().filter(f=>(f.parent||'')===curF),ds=S.docs.filter(d=>(d.fid||'')===curF),cf=fget(curF);
@@ -956,7 +1127,8 @@ function res(){
   (cf?`<div class="row"><input value="${esc(cf.name)}" aria-label="Tên thư mục" onchange="renF(this.value)"><select aria-label="Chuyển thư mục này vào" onchange="mvF(this.value)"><option value="" ${cf.parent?'':'selected'}>Nằm ở gốc</option>${fl().filter(f=>!fdesc(cf.id).has(f.id)).map(f=>`<option value="${f.id}" ${f.id===cf.parent?'selected':''}>${esc(fpath(f.id))}</option>`).join('')}</select><button class="l" onclick="delF()">Xóa thư mục</button></div>`:'')+
   `<div class="row"><input id="nf" class="f1" placeholder="Tên thư mục mới" onkeydown="if(event.key==='Enter')newFolder()"><button class="b" onclick="newFolder()">Tạo thư mục</button>${curF?'':'<button class="chip" onclick="seedFolders()">+ Thư mục gợi ý</button>'}</div><div class="row"><input id="nd" class="f1" placeholder="Tên tài liệu mới (có nội dung sửa được)" onkeydown="if(event.key==='Enter')newDoc()"><button class="b" onclick="newDoc()">Tạo tài liệu</button></div>`+
   subs.map(f=>`<div class="item"><button class="l" style="color:var(--ac);font-weight:700" onclick="openF('${f.id}')">${esc(f.name)}</button><span class="mut">${cnt(f.id)} mục</span></div>`).join('')+
-  (ds.slice(0,100).map(d=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><button class="l" style="color:var(--ac);font-weight:500;text-align:left" onclick="openD('${d.id}')">${esc(d.t)}</button>${d.url?' <span class="mut">· có link</span>':''}${d.body?' <span class="mut">· có nội dung</span>':''}<div class="mut">${d.tags.map(t=>'#'+esc(t)).join(' ')} ${d.d}</div></div><select aria-label="Chuyển vào thư mục" onchange="mvD('${d.id}',this.value)"><option value="">Chuyển...</option>${curF?'<option value="_root">Kho (gốc)</option>':''}${fo}</select></div>`).join('')||(subs.length?'':'<div class="empty">Thư mục trống. Tạo tài liệu hoặc thư mục con ở trên, hoặc dùng ô Lưu nhanh.</div>'))}
+  (ds.slice(0,100).map(d=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><button class="l" style="color:var(--ac);font-weight:500;text-align:left" onclick="openD('${d.id}')">${d.mapId?'📄+🧠 ':'📄 '}${esc(d.t)}</button>${d.url?' <span class="mut">· có link</span>':''}${d.body?' <span class="mut">· có nội dung</span>':''}<div class="mut">${d.tags.map(t=>'#'+esc(t)).join(' ')} ${d.d}</div></div><select aria-label="Chuyển vào thư mục" onchange="mvD('${d.id}',this.value)"><option value="">Chuyển...</option>${curF?'<option value="_root">Kho (gốc)</option>':''}${fo}</select></div>`).join('')||(subs.length||(!curF&&mapsA().length)?'':'<div class="empty">Thư mục trống. Tạo tài liệu hoặc thư mục con ở trên, hoặc dùng ô Lưu nhanh.</div>'))+
+  (!curF&&mapsA().length?`<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--ln)"><div class="mut" style="margin-bottom:6px"><b>🧠 Sơ đồ tư duy trong Kho (${mapsA().length})</b></div>${mapsA().map(m=>`<div class="item"><button class="l" style="color:var(--ac);font-weight:600" onclick="khoTab='map';curMap='${m.id}';curNode=null;draw()">🧠 ${esc(m.name)}</button><span class="mut">${m.nodes.length} khối</span></div>`).join('')}</div>`:'')}
 /* ---- Học từ vựng: trắc nghiệm, tự luận, phát âm ---- */
 EF.cards=[['f','Từ / mặt trước'],['b','Nghĩa / cách đọc'],['lang','Ngôn ngữ','sel',[['Tiếng Nhật','Tiếng Nhật'],['Tiếng Anh','Tiếng Anh']]]];
 let qz=null;
@@ -1157,8 +1329,9 @@ function normalizeS(){
   if(!Array.isArray(S.strategy.objectives))S.strategy.objectives=[];
   if(!S.set.dailyCapMins)S.set.dailyCapMins=240;
   S.schemaVer=2;
+  if(typeof S.scratch!=='string')S.scratch='';
   if(!Array.isArray(S.courses))S.courses=[];if(!Array.isArray(S.docs))S.docs=[];if(!Array.isArray(S.cards))S.cards=[];
-  S.docs.forEach(d=>{if(!Array.isArray(d.tags))d.tags=[]})}
+  S.docs.forEach(d=>{if(!Array.isArray(d.tags))d.tags=[];if(!d.body&&d.b)d.body=d.b;if(!Array.isArray(d.hist))d.hist=[]})}
 function draw(){
   normalizeS();applyTheme();
   if(!VV(view))view='home';
@@ -1176,9 +1349,11 @@ function draw(){
   }catch(e){
     console.error(e);
     body=`<div class="warn">Màn hình này gặp lỗi (${esc(String(e&&e.message||e).slice(0,160))}). Dữ liệu của bạn không bị ảnh hưởng. <button class="b" onclick="go('home')">Về trang chủ</button></div>`}
+  const isMapNow=view==='map'||(view==='kho'&&((od&&dMode==='map')||(!od&&khoTab==='map')));
+  if(isMapNow){const cv0=document.querySelector('.cv');if(cv0)mapScroll={l:cv0.scrollLeft,t:cv0.scrollTop};}
   document.getElementById('v').innerHTML=body;
   try{uwRenderShell()}catch(e){console.error(e)}
-  if(view==='map'){try{lines();panel()}catch(e){console.error(e)}}
+  if(isMapNow){try{const cv1=document.querySelector('.cv');if(cv1&&mapScroll){cv1.scrollLeft=mapScroll.l;cv1.scrollTop=mapScroll.t;}lines();panel();requestAnimationFrame(lines)}catch(e){console.error(e)}}
 }
 if(window.addEventListener)window.addEventListener('error',e=>{try{const el=document.getElementById('sync');if(el)el.innerHTML='<span style="color:var(--bad)">Lỗi: '+esc(String(e.message||'').slice(0,140))+'</span>'}catch(x){}});
 
@@ -1770,13 +1945,37 @@ function tmStart(){
   tmBegin(kind,kind==='free'?label:ref,label,val('tmm'),Math.min(120,Math.max(5,+val('tmn')||25)))}
 function tmPause(){const t=tmS();if(!t)return;if(t.run){t.acc=tmEl(t);t.run=false}else{t.start=Date.now();t.run=true}rawSave();tmRender()}
 function tmCancel(){S.__tm=null;rawSave();tmRender();msg='Đã hủy phiên, không lưu.';draw()}
-function addSess(kind,ref,label,m,d,note){
-  const id=uid(),day=d||today(),s={id,d:day,ts:Date.now(),m,kind,ref,label,note:note||''};
+function addSess(kind,ref,label,m,d,note,q,ok){
+  const id=uid(),day=d||today(),s={id,d:day,ts:Date.now(),m,kind,ref,label,note:note||'',q:q||0,ok:ok||''};
   if(kind==='lang'){const lid=uid();S.logs.push({id:lid,d:day,lang:ref,m});s.lg=lid}
   sessA().push(s);
   dn().push({id:uid(),d:day,t:'Học '+m+' phút: '+label+(note?' — '+note:''),tier:0,src:'sess',ref:id});
   if(minsOn(day)>=(S.set.dailyGoal||60)){S.habits[day]=S.habits[day]||{};S.habits[day].focus=true}
   save()}
+function tmExtend(mins){
+  const t=tmS();if(!t)return;
+  if(t.mode==='pomo'){t.target=(t.target||0)+mins*60000;}
+  else{t.mode='pomo';t.target=tmEl(t)+mins*60000;}
+  if(!t.run){t.start=Date.now();t.run=true;}
+  rawSave();tmRender();uwRenderCtxTimer();
+  toast('Đã gia hạn thêm '+mins+' phút!');
+}
+let tmQPick=4,tmOkPick='yes';
+function tmSaveQuality(sid){
+  const s=sessA().find(x=>x.id===sid);
+  if(s){s.q=tmQPick;s.ok=tmOkPick;save();}
+  uwModalClose();draw();toast('Đã lưu đánh giá buổi học (★'+tmQPick+'/5)!');
+}
+function tmAskQuality(sid,label,m){
+  tmQPick=4;tmOkPick='yes';
+  uwModalOpen(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">📝 Chấm chất lượng buổi học</h2><button class="l" onclick="uwModalClose()">Bỏ qua</button></div>
+    <div class="mut" style="margin-bottom:8px"><b>${esc(label)}</b> · ${m} phút</div>
+    <div style="margin-bottom:8px"><div class="mut" style="margin-bottom:4px">Độ tập trung (1–5):</div><div class="row" style="margin:0;gap:6px">${[1,2,3,4,5].map(n=>`<button class="chip ${n===4?'on':''}" onclick="tmQPick=${n};this.parentElement.querySelectorAll('.chip').forEach((b,i)=>b.classList.toggle('on',i+1===${n}))">${n} ★</button>`).join('')}</div></div>
+    <div style="margin-bottom:10px"><div class="mut" style="margin-bottom:4px">Có hiểu bài không?</div><div class="row" style="margin:0;gap:6px">${[['yes','Hiểu rõ'],['mid','Tạm ổn'],['no','Còn mơ hồ']].map(([k,lb])=>`<button class="chip ${k==='yes'?'on':''}" onclick="tmOkPick='${k}';this.parentElement.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${lb}</button>`).join('')}</div></div>
+    <div class="row" style="justify-content:flex-end;gap:6px"><button class="b" onclick="tmSaveQuality('${sid}')">Lưu đánh giá</button></div>
+  `);
+}
 function tmFinish(auto){
   const t=tmS();if(!t)return;
   if(t.brk){S.__tm=null;rawSave();tmBeep();msg='Hết giờ nghỉ, sẵn sàng phiên tiếp theo.';tmRender();return draw()}
@@ -1784,16 +1983,19 @@ function tmFinish(auto){
   if(m<1){S.__tm=null;rawSave();msg='Phiên dưới 1 phút nên không được lưu.';tmRender();return draw()}
   const nt=(document.getElementById('tmnote_bar')||{value:''}).value.trim();
   addSess(t.kind,t.ref,t.label,m,null,nt);
+  const lastS=sessA()[sessA().length-1];
   if(auto&&t.mode==='pomo'){tmBeep();S.__tm={kind:'brk',ref:'',label:'Nghỉ 5 phút',mode:'brk',target:300000,start:Date.now(),acc:0,run:true,brk:true}}else S.__tm=null;
-  rawSave();tmRender();msg='Đã lưu '+m+' phút: '+t.label+'. Hôm nay bạn học '+minsOn(today())+' phút.';draw()}
+  rawSave();tmRender();msg='Đã lưu '+m+' phút: '+t.label+'. Hôm nay bạn học '+minsOn(today())+' phút.';draw();
+  if(lastS)tmAskQuality(lastS.id,t.label,m);
+}
 function tmTick(){
   const t=tmS();
   if(!t){if(tmI){clearInterval(tmI);tmI=null}try{document.title=BASE_TITLE}catch(e){}return}
   if(!tmI)tmI=setInterval(tmTick,1000);
   const el=tmEl(t);
   if(t.target&&t.run&&el>=t.target)return tmFinish(true);
-  const c=document.getElementById('tmc'),s=mmss(t.target?t.target-el:el);
-  if(c)c.textContent=s;try{document.title=s+' · '+t.label}catch(e){}}
+  const c=document.getElementById('tmc'),cc=document.getElementById('ctx_tm_clk'),s=mmss(t.target?t.target-el:el);
+  if(c)c.textContent=s;if(cc)cc.textContent=s;try{document.title=s+' · '+t.label}catch(e){}}
 
 const STUDY_MODES={
   calc:{name:'Tính toán / Lý thuyết nặng',mins:45,brk:10,tip:'Tập trung sâu giải trọn vẹn chuỗi bài toán, tránh ngắt quãng giữa chừng.',
@@ -1879,7 +2081,7 @@ function tmView(){
   h+=`<div class="card"><h2>Thời gian học 7 ngày qua</h2>`+(top.length?top.map(([k,m])=>`<div class="item" style="border:0;padding:2px 0"><span>${esc(k)}</span><span class="mut">${m} phút</span></div><div class="bar" style="margin:2px 0 6px"><i style="width:${m/mx*100}%"></i></div>`).join(''):'<div class="empty">Chưa có phiên nào trong 7 ngày. Bắt đầu phiên đầu tiên ở trên.</div>')+`</div>`;
   if(exams.length)h+=`<div class="card"><h2>Ôn thi</h2>`+exams.map(e=>{const m=ses.filter(s=>s.kind==='event'&&s.ref===e.id).reduce((a,s)=>a+s.m,0),dl=daysTo(e.d);return `<div class="item"><span>${esc(e.t)} <span class="mut">${e.d}${e.h?' '+e.h:''} · ${dl>=0?'còn '+dl+' ngày':'đã qua'}</span><div class="mut">Đã ôn ${Math.floor(m/60)} giờ ${m%60} phút${dl>0&&m>0?' · trung bình '+Math.round(m/Math.max(1,dl))+' phút cho mỗi ngày còn lại nếu muốn gấp đôi':''}</div></span>${tmS()?'':`<button class="chip" onclick="tmBegin('event','${e.id}',null,'pomo',25)">Bấm giờ ôn</button>`}</div>`}).join('')+`</div>`;
   const rc=ses.slice().sort((a,b)=>b.ts-a.ts).slice(0,15);
-  h+=`<div class="card"><h2>Phiên gần đây</h2>`+(rc.length?rc.map(s=>`<div class="item"><span>${s.d} · ${esc(s.label)} · ${s.m} phút${s.note?' <span class="mut">('+esc(s.note)+')</span>':''}</span><button class="l" onclick="delSess('${s.id}')">Xóa</button></div>`).join(''):'<div class="empty">Chưa có phiên nào.</div>')+`</div>`;
+  h+=`<div class="card"><h2>Phiên gần đây</h2>`+(rc.length?rc.map(s=>`<div class="item"><span>${s.d} · ${esc(s.label)} · ${s.m} phút${s.q?` <span class="tag">★${s.q}${s.ok==='yes'?' · Hiểu rõ':s.ok==='mid'?' · Tạm ổn':s.ok==='no'?' · Mơ hồ':''}</span>`:''}${s.note?' <span class="mut">('+esc(s.note)+')</span>':''}</span><button class="l" onclick="delSess('${s.id}')">Xóa</button></div>`).join(''):'<div class="empty">Chưa có phiên nào.</div>')+`</div>`;
   h+=sndCard();
   return h}
 VW.tm=['Bấm giờ học',tmView];
@@ -2036,9 +2238,23 @@ function docEd(){
   const d=S.docs.find(x=>x.id===od);if(!d){od=null;return''}
   const opts=[['','Kho (gốc)']].concat(fl().map(f=>[f.id,fpath(f.id)]));
   let h=`<div class="card"><div class="row"><button class="b" onclick="od=null;draw()">← Quay lại</button><button class="chip" onclick="docToTex('${d.id}')">Đẩy sang LaTeX</button><span class="mut">Tự động lưu khi bạn gõ · tạo ${d.d}</span></div><input value="${esc(d.t)}" aria-label="Tiêu đề" oninput="dSet('t',this.value)" style="width:100%;font-weight:700;font-size:17px;margin-bottom:8px"><div class="row"><input class="f1" value="${esc(d.url)}" placeholder="Link (nếu có)" aria-label="Link" oninput="dSet('url',this.value)"><input class="f1" value="${esc(d.tags.map(t=>'#'+t).join(' '))}" placeholder="#thẻ" aria-label="Thẻ" onchange="dTags(this.value)"><select aria-label="Thư mục" onchange="dSet('fid',this.value)">${opts.map(([a,b])=>`<option value="${esc(a)}" ${a===(d.fid||'')?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
-  <div class="row" style="flex-wrap:wrap;margin-top:6px"><select aria-label="Giai đoạn tri thức" onchange="dSet('stage',this.value)">${['Input','Understand','Compress','Connect','Apply','Document','Review'].map(st=>`<option value="${st}" ${(d.stage||'Input')===st?'selected':''}>Tri thức: ${st}</option>`).join('')}</select><select aria-label="Liên kết năng lực" onchange="dSet('compId',this.value)"><option value="">-- Liên kết Năng lực --</option>${(S.comps||[]).map(c=>`<option value="${c.id}" ${d.compId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select aria-label="Liên kết dự án" onchange="dSet('projId',this.value)"><option value="">-- Liên kết Dự án --</option>${(S.projects||[]).map(p=>`<option value="${p.id}" ${d.projId===p.id?'selected':''}>${esc(p.n)}</option>`).join('')}</select></div><div class="row"><button class="chip ${dMode==='write'?'on':''}" onclick="dMode='write';draw()">Soạn thảo</button><button class="chip ${dMode==='view'?'on':''}" onclick="dMode='view';draw()">Xem trước</button></div>`;
-  if(dMode==='write')h+=`<div class="row"><button class="chip" onclick="mdIns('**','**')" aria-label="Đậm"><b>B</b></button><button class="chip" onclick="mdIns('*','*')" aria-label="Nghiêng"><i>I</i></button><button class="chip" onclick="mdIns('\\n# ','')">Tiêu đề</button><button class="chip" onclick="mdIns('\\n- ','')">Danh sách</button><button class="chip" onclick="mdIns('\\n> ','')">Trích dẫn</button><button class="chip" onclick="mdIns('[[',']]')">[[ ]]</button></div><textarea id="dbody" aria-label="Nội dung" placeholder="Nội dung tài liệu. Dùng [[tên]] để nối sang tài liệu, môn học, sơ đồ hoặc từ vựng khác. Dùng # tiêu đề, **đậm**, - danh sách." oninput="dSet('body',this.value)" style="min-height:320px;font-family:inherit;font-size:14px;line-height:1.6">${esc(d.body||'')}</textarea><div class="row" style="margin-top:8px"><input id="wli" list="wlist" class="f1" placeholder="Chèn liên kết: gõ tên tài liệu, môn học, sơ đồ hoặc từ vựng" aria-label="Chèn liên kết" onkeydown="if(event.key==='Enter')wlInsert()"><button class="b" onclick="wlInsert()">Chèn [[ ]]</button><datalist id="wlist">${wlTitles().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`;
-  else h+=`<div class="mdv" style="padding:4px 2px;line-height:1.7">${md(d.body)||'<div class="empty">Chưa có nội dung. Chuyển sang Soạn thảo để viết.</div>'}</div>`;
+  <div class="row" style="flex-wrap:wrap;margin-top:6px"><select aria-label="Giai đoạn tri thức" onchange="dSet('stage',this.value)">${['Input','Understand','Compress','Connect','Apply','Document','Review'].map(st=>`<option value="${st}" ${(d.stage||'Input')===st?'selected':''}>Tri thức: ${st}</option>`).join('')}</select><select aria-label="Liên kết năng lực" onchange="dSet('compId',this.value)"><option value="">-- Liên kết Năng lực --</option>${(S.comps||[]).map(c=>`<option value="${c.id}" ${d.compId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select aria-label="Liên kết dự án" onchange="dSet('projId',this.value)"><option value="">-- Liên kết Dự án --</option>${(S.projects||[]).map(p=>`<option value="${p.id}" ${d.projId===p.id?'selected':''}>${esc(p.n)}</option>`).join('')}</select></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+    <div class="row" style="margin:0;gap:6px"><button class="chip ${dMode==='write'?'on':''}" onclick="dMode='write';draw()">✏️ Soạn thảo</button><button class="chip ${dMode==='view'?'on':''}" onclick="dMode='view';draw()">👁 Xem trước</button><button class="chip ${dMode==='map'?'on':''}" onclick="dMode='map';draw()">🧠 Sơ đồ nhúng</button><button class="chip ${dMode==='hist'?'on':''}" onclick="dMode='hist';draw()">🕒 Lịch sử (${(d.hist||[]).length})</button></div>
+    <div class="row" style="margin:0;gap:6px"><button class="chip" onclick="docSaveHist('${d.id}')">💾 Lưu mốc</button><button class="chip" onclick="docExportMd('${d.id}')">⬇ .md</button></div>
+  </div>`;
+  if(dMode==='write'){
+    h+=`<div class="row"><button class="chip" onclick="mdIns('**','**')" aria-label="Đậm"><b>B</b></button><button class="chip" onclick="mdIns('*','*')" aria-label="Nghiêng"><i>I</i></button><button class="chip" onclick="mdIns('\n# ','')">Tiêu đề</button><button class="chip" onclick="mdIns('\n- ','')">Danh sách</button><button class="chip" onclick="mdIns('\n> ','')">Trích dẫn</button><button class="chip" onclick="mdIns('[[',']]')">[[ ]]</button><button class="chip" type="button" onclick="mathKbToggle()">∑ Toán</button><button class="chip" type="button" onclick="enParaLookupOpen()">🔍 Paraphrase</button></div><textarea id="dbody" aria-label="Nội dung" placeholder="Nội dung tài liệu. Dùng [[tên]] để nối sang tài liệu, môn học, sơ đồ hoặc từ vựng khác. Dùng # tiêu đề, **đậm**, - danh sách." oninput="dSet('body',this.value)" style="min-height:320px;font-family:inherit;font-size:14px;line-height:1.6">${esc(d.body||'')}</textarea><div class="row" style="margin-top:8px"><input id="wli" list="wlist" class="f1" placeholder="Chèn liên kết: gõ tên tài liệu, môn học, sơ đồ hoặc từ vựng" aria-label="Chèn liên kết" onkeydown="if(event.key==='Enter')wlInsert()"><button class="b" onclick="wlInsert()">Chèn [[ ]]</button><datalist id="wlist">${wlTitles().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`;
+  }else if(dMode==='map'){
+    const ms=mapsA(),lm=d.mapId?ms.find(x=>x.id===d.mapId):null;
+    if(lm){curMap=lm.id;h+=`<div class="mut" style="margin-bottom:6px">Sơ đồ nhúng thuộc tài liệu <b>${esc(d.t)}</b> · <button class="l" onclick="dSet('mapId','');draw()">Gỡ liên kết</button></div>`+mapView();}
+    else{h+=`<div class="empty"><p style="margin:0 0 10px">Tài liệu này chưa có sơ đồ tư duy nhúng.</p><div class="row" style="justify-content:center;gap:8px"><button class="b" onclick="docAttachMap('${d.id}')">🧠 Tạo &amp; gắn sơ đồ cho tài liệu này</button>${ms.length?`<select onchange="if(this.value){dSet('mapId',this.value);draw()}"><option value="">Hoặc chọn sơ đồ có sẵn...</option>${ms.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`:''}</div></div>`;}
+  }else if(dMode==='hist'){
+    const hs=d.hist||[];
+    h+=hs.length?hs.map((x,idx)=>`<div class="item"><div><b>${esc(x.at)}</b><div class="mut">${esc((x.body||'').slice(0,110).replace(/\n/g,' '))}</div></div><button class="chip" onclick="docRestoreHist('${d.id}',${idx})">Khôi phục</button></div>`).join(''):`<div class="empty">Chưa có mốc lịch sử nào. Bấm <b>💾 Lưu mốc</b> ở trên để chụp lại phiên bản hiện tại trước khi sửa lớn.</div>`;
+  }else{
+    h+=`<div class="mdv" style="padding:4px 2px;line-height:1.7">${md(d.body)||'<div class="empty">Chưa có nội dung. Chuyển sang Soạn thảo để viết.</div>'}</div>`;
+  }
   h+=`<div class="row" style="margin-top:8px">${/^https?:\/\//.test(d.url)?`<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Mở link</a>`:''}<button class="l" onclick="delDoc2('${d.id}')">Xóa tài liệu</button></div></div>`+blBox([norm(d.t)]);
   return h}
 function linkOverview(){
@@ -2048,7 +2264,106 @@ function linkOverview(){
   if(!tot&&S.docs.length<2)return'';
   const top=S.docs.filter(d=>inc[d.id]).sort((a,b)=>inc[b.id]-inc[a.id]).slice(0,5),seen=new Set(),bu=brk.filter(x=>!seen.has(norm(x.to))&&seen.add(norm(x.to)));
   return `<div class="card"><h2>Liên kết giữa các tài liệu</h2><div class="mut">${tot} liên kết · ${bu.length} đích chưa có · ${orph.length} tài liệu chưa nối với ai</div>${top.length?`<div style="margin-top:6px"><b>Được nhắc nhiều nhất</b>${top.map(d=>`<div class="item"><span>${esc(d.t)} <span class="mut">${inc[d.id]} lần</span></span><button class="chip" onclick="openD('${d.id}')">Mở</button></div>`).join('')}</div>`:''}${bu.length?`<details style="margin-top:6px"><summary class="mut">Liên kết chưa có đích (${bu.length})</summary>${bu.slice(0,15).map(x=>`<div class="item"><span>[[${esc(x.to)}]] <span class="mut">trong ${esc(x.from)}</span></span><button class="chip" onclick="mkDocFrom(${JSON.stringify(x.to).replace(/"/g,'&quot;')})">Tạo</button></div>`).join('')}</details>`:''}${orph.length?`<details style="margin-top:6px"><summary class="mut">Tài liệu chưa nối (${orph.length})</summary>${orph.slice(0,15).map(d=>`<div class="item"><span>${esc(d.t)}</span><button class="chip" onclick="openD('${d.id}')">Mở</button></div>`).join('')}</details>`:''}</div>`}
-VW.kho=['Kho tài liệu',()=>od?docEd():kho3()+linkOverview()];
+let khoTab='docs';
+function docSaveHist(id){
+  const d=S.docs.find(x=>x.id===id);if(!d)return;
+  if(!Array.isArray(d.hist))d.hist=[];
+  const ts=new Date().toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+  d.hist.unshift({at:ts,t:d.t,body:d.body||''});
+  if(d.hist.length>15)d.hist=d.hist.slice(0,15);
+  save();draw();toast('Đã lưu mốc lịch sử ('+ts+')');
+}
+function docRestoreHist(id,idx){
+  const d=S.docs.find(x=>x.id===id);if(!d||!d.hist||!d.hist[idx])return;
+  d.body=d.hist[idx].body;dMode='write';save();draw();toast('Đã khôi phục mốc '+d.hist[idx].at);
+}
+function docAttachMap(id){
+  const d=S.docs.find(x=>x.id===id);if(!d)return;
+  const nm={id:uid(),name:d.t+' (Sơ đồ)',nodes:[{id:uid(),t:d.t,x:240,y:120,c:0,note:'',docId:d.id}],edges:[],notes:d.body||''};
+  S.maps.unshift(nm);d.mapId=nm.id;curMap=nm.id;curNode=nm.nodes[0].id;save();draw();toast('Đã tạo sơ đồ nhúng cho tài liệu!');
+}
+function docExportMd(id){
+  const d=S.docs.find(x=>x.id===id);if(!d)return;
+  const txt='# '+d.t+'\n\n'+(d.tags.length?'Tags: '+d.tags.map(t=>'#'+t).join(' ')+'\n\n':'')+(d.body||'');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/markdown;charset=utf-8'}));
+  a.download=(d.t||'tai-lieu').replace(/[^a-zA-Z0-9\u00C0-\u1EF9_-]+/g,'_')+'.md';a.click();toast('Đã tải xuống file .md');
+}
+function kwScratchTo(dest){
+  const txt=(S.scratch||'').trim();if(!txt){toast('Scratchpad đang trống.');return;}
+  const firstLine=txt.split(/\n/)[0].replace(/^#+\s*/,'').slice(0,64)||'Ghi chép nhanh';
+  if(dest==='doc'){
+    const d={id:uid(),t:firstLine,url:'',tags:['scratchpad'],body:txt,fid:curF||'',hist:[],d:today()};
+    S.docs.unshift(d);S.scratch='';od=d.id;dMode='write';save();draw();toast('Đã chuyển Scratchpad thành Tài liệu!');
+  }else if(dest==='node'){
+    const m=M();if(!m){toast('Hãy tạo ít nhất một Sơ đồ tư duy trước.');return;}
+    const nid=uid();m.nodes.push({id:nid,t:firstLine,x:140,y:140,c:0,note:txt});
+    if(curNode&&m.nodes.some(x=>x.id===curNode))m.edges.push([curNode,nid]);
+    curNode=nid;S.scratch='';khoTab='map';od=null;save();draw();toast('Đã chuyển thành Node trong sơ đồ '+m.name);
+  }else if(dest==='task'){
+    S.tasks.unshift({id:uid(),t:firstLine,tier:1,done:false});S.scratch='';save();draw();toast('Đã chuyển thành Việc Tầng 1!');
+  }else if(dest==='tex'){
+    TEX_CFG.title=firstLine;TEX_CFG.body=txt;texTab='doc';go('tex');toast('Đã đẩy sang Trình tạo LaTeX!');
+  }
+}
+function kwScratchView(){
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">📝 Scratchpad — Nháp tức thì</h2><span class="mut">Tự động lưu · không cần đặt tên trước</span></div>
+  <textarea id="kw_sc" style="min-height:240px;font-family:inherit;font-size:14px;line-height:1.6" placeholder="Viết bất cứ thứ gì vừa nảy ra (ý tưởng, công thức $...$, nháp báo cáo, đoạn trích)... Sau đó bấm nút bên dưới để chuyển thành Tài liệu, Node sơ đồ hoặc Việc cần làm." oninput="S.scratch=this.value;save()">${esc(S.scratch||'')}</textarea>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="b" onclick="kwScratchTo('doc')">📄 → Thành Tài liệu</button><button class="chip" onclick="kwScratchTo('node')">🧠 → Thành Node Sơ đồ</button><button class="chip" onclick="kwScratchTo('task')">☑ → Việc Tầng 1</button><button class="chip" onclick="kwScratchTo('tex')">📐 → Đẩy sang LaTeX</button><button class="l" onclick="if(S.scratch){S.scratch='';save();draw();toast('Đã xóa nháp')}">Xóa nháp</button></div></div>`;
+}
+function qcModalOpen(){
+  const curD=(view==='kho'&&od)?S.docs.find(x=>x.id===od):null;
+  const curM=(view==='map'||(view==='kho'&&!od&&khoTab==='map'))?M():null;
+  uwModalOpen(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">⚡ Quick Capture <span class="mut" style="font-size:12px;font-weight:400">(Ctrl+Shift+Space)</span></h2><button class="l" onclick="uwModalClose()">✕</button></div>
+    <input id="qc_m_t" class="f1" style="width:100%;margin-bottom:6px" placeholder="Tiêu đề / Ý chính (tùy chọn)">
+    <textarea id="qc_m_b" rows="4" style="width:100%;font-size:14px" placeholder="Ghi nhanh ý tưởng, công thức ($...$), ghi chú bài giảng hoặc đường link..."></textarea>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">
+      ${curD?`<button class="b" onclick="qcSave('cur_doc')">+ Chèn vào «${esc(curD.t.slice(0,24))}»</button>`:''}
+      ${curM?`<button class="b" onclick="qcSave('cur_node')">+ Thêm Node vào «${esc(curM.name.slice(0,22))}»</button>`:''}
+      <button class="${!curD&&!curM?'b':'chip'}" onclick="qcSave('inbox')">📥 Lưu Inbox</button>
+      <button class="chip" onclick="qcSave('scratch')">📝 Đưa vào Scratchpad</button>
+      <button class="chip" onclick="qcSave('doc')">📄 Tạo Tài liệu mới</button>
+    </div>
+  `);
+  setTimeout(()=>{const el=document.getElementById('qc_m_b');if(el)el.focus();},40);
+}
+function qcSave(dest){
+  const t=(document.getElementById('qc_m_t')?.value||'').trim();
+  const b=(document.getElementById('qc_m_b')?.value||'').trim();
+  if(!t&&!b){toast('Nhập nội dung trước khi lưu.');return;}
+  const title=t||b.split(/\n/)[0].slice(0,64);
+  if(dest==='cur_doc'){
+    const d=S.docs.find(x=>x.id===od);if(d){d.body=(d.body?d.body+'\n\n':'')+(t?'### '+t+'\n':'')+(b||'');save();uwModalClose();draw();toast('Đã chèn vào tài liệu đang mở!');}
+  }else if(dest==='cur_node'){
+    const m=M();if(m){const nid=uid();m.nodes.push({id:nid,t:title,x:140,y:140,c:0,note:b});if(curNode&&m.nodes.some(x=>x.id===curNode))m.edges.push([curNode,nid]);curNode=nid;save();uwModalClose();draw();toast('Đã thêm Node mới vào sơ đồ!');}
+  }else if(dest==='scratch'){
+    S.scratch=(S.scratch?S.scratch+'\n\n':'')+(t?t+'\n':'')+(b||'');save();uwModalClose();if(view==='kho'&&khoTab==='scratch')draw();toast('Đã lưu vào Scratchpad!');
+  }else if(dest==='doc'){
+    const d={id:uid(),t:title,url:'',tags:['quick-capture'],body:b||t,fid:curF||'',hist:[],d:today()};
+    S.docs.unshift(d);save();uwModalClose();od=d.id;dMode='write';go('kho');toast('Đã tạo tài liệu mới!');
+  }else{
+    (S.inbox||(S.inbox=[])).unshift({id:uid(),t:title,b,tp:/^https?:\/\//i.test(title)?'Link':'Quick Capture',d:today()});
+    save();uwModalClose();draw();toast('Đã lưu vào Universal Inbox!');
+  }
+}
+function khoWorkspace(){
+  const ibLen=(S.inbox||[]).length;
+  const bar=`<div class="card" style="padding:10px 14px;margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0">
+    <div class="row" style="margin:0;gap:6px;flex-wrap:wrap">
+      <button class="chip ${!od&&khoTab==='docs'?'on':''}" onclick="od=null;khoTab='docs';draw()">📂 Kho tài liệu (${(S.docs||[]).length})</button>
+      <button class="chip ${!od&&khoTab==='map'?'on':''}" onclick="od=null;khoTab='map';draw()">🧠 Sơ đồ tư duy (${mapsA().length})</button>
+      <button class="chip ${!od&&khoTab==='scratch'?'on':''}" onclick="od=null;khoTab='scratch';draw()">📝 Scratchpad</button>
+      <button class="chip ${!od&&khoTab==='inbox'?'on':''}" onclick="od=null;khoTab='inbox';draw()">📥 Inbox${ibLen?' ('+ibLen+')':''}</button>
+    </div>
+    <button class="b" onclick="qcModalOpen()">⚡ Quick Capture</button>
+  </div></div>`;
+  if(od&&S.docs.some(x=>x.id===od))return bar+docEd();
+  if(khoTab==='map')return bar+mapView();
+  if(khoTab==='scratch')return bar+kwScratchView();
+  if(khoTab==='inbox')return bar+inboxView();
+  return bar+kho3()+linkOverview();
+}
+VW.kho=['Kho & Sơ đồ',khoWorkspace];
 
 /* ===================================================================
    PEOS nâng cấp: Từ vựng song ngữ (chia thì/dạng, cách đọc, câu ví dụ)
@@ -2722,6 +3037,44 @@ function radRef(){
 
 /* ---------- Khung chính ---------- */
 const N3_COMMON=[
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','起きる','おきる','okiru','thức dậy','毎朝六時に起きます。(Mỗi sáng tôi dậy lúc 6 giờ.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','寝る','ねる','neru','ngủ, đi ngủ','十一時に寝ます。(Tôi đi ngủ lúc 11 giờ.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','食べる','たべる','taberu','ăn','朝ごはんを食べます。(Tôi ăn bữa sáng.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','飲む','のむ','nomu','uống','水を飲みます。(Tôi uống nước.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','行く','いく','iku','đi','大学へ行きます。(Tôi đi đến trường đại học.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','来る','くる','kuru','đến','友達が家に来ます。(Bạn tôi đến nhà.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','帰る','かえる','kaeru','về (nhà/nước)','五時に家へ帰ります。(Tôi về nhà lúc 5 giờ.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','見る','みる','miru','xem, nhìn','ニュースを見ます。(Tôi xem tin tức.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','聞く','きく','kiku','nghe, hỏi','先生に質問を聞きます。(Tôi hỏi thầy câu hỏi.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','書く','かく','kaku','viết','ノートにメモを書く。(Viết ghi chú vào vở.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','読む','よむ','yomu','đọc','図書館で本を読みます。(Tôi đọc sách ở thư viện.)'],
+  ['N5 · Động từ cốt lõi','N5 Set 1: Động từ sinh hoạt','N5','話す','はなす','hanasu','nói chuyện','日本語で話しましょう。(Hãy nói chuyện bằng tiếng Nhật.)'],
+
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','新しい','あたらしい','atarashii','mới','新しいパソコンを買いました。(Tôi đã mua máy tính mới.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','古い','ふるい','furui','cũ','これは古い建物です。(Đây là tòa nhà cũ.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','難しい','むずかしい','muzukashii','khó','漢字は少し難しいです。(Kanji hơi khó một chút.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','易しい','やさしい','yasashii','dễ / hiền','この問題は易しいです。(Bài này dễ.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','忙しい','いそがしい','isogashii','bận rộn','今週はとても忙しいです。(Tuần này rất bận.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','大切','たいせつ','taisetsu','quan trọng','健康が一番大切です。(Sức khỏe là quan trọng nhất.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','便利','べんり','benri','tiện lợi','このアプリは便利です。(Ứng dụng này rất tiện.)'],
+  ['N5 · Tính từ & Mô tả','N5 Set 2: Tính từ thông dụng','N5','静か','しずか','shizuka','yên tĩnh','図書館は静かです。(Thư viện rất yên tĩnh.)'],
+
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','教室','きょうしつ','kyoushitsu','phòng học','教室で授業を受けます。(Học tiết học ở phòng học.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','図書館','としょかん','toshokan','thư viện','図書館で勉強します。(Tôi học bài ở thư viện.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','宿題','しゅくだい','shukudai','bài tập về nhà','毎日宿題を出します。(Mỗi ngày đều nộp bài tập.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','試験','しけん','shiken','kỳ thi, bài kiểm tra','来週数学の試験がある。(Tuần sau có kỳ thi Toán.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','質問','しつもん','shitsumon','câu hỏi','質問がありますか。(Bạn có câu hỏi nào không?)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','辞書','じしょ','jisho','từ điển','辞書で言葉を調べます。(Tra từ bằng từ điển.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','電車','でんしゃ','densha','tàu điện','電車で大学へ通います。(Tôi đi học đại học bằng tàu điện.)'],
+  ['N5 · Học tập & Địa điểm','N5 Set 3: Trường học & Thời gian','N5','時間','じかん','jikan','thời gian','時間が足りません。(Không đủ thời gian.)'],
+
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','準備','じゅんび','junbi','chuẩn bị','試験の準備をする。(Chuẩn bị cho kỳ thi.)'],
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','復習','ふくしゅう','fukushuu','ôn tập lại','授業の後で復習する。(Ôn lại bài sau giờ học.)'],
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','予習','よしゅう','yoshuu','chuẩn bị bài trước','明日の授業を予習する。(Xem trước bài học ngày mai.)'],
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','説明する','せつめいする','setsumei suru','giải thích','図を使って説明する。(Giải thích bằng hình vẽ.)'],
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','確認する','かくにんする','kakunin suru','xác nhận, kiểm tra','メールの内容を確認する。(Kiểm tra lại nội dung email.)'],
+  ['N4 · Cầu nối lên N3','N4 Set: Học tập & Kỹ năng','N4','選ぶ','えらぶ','erabu','lựa chọn','好きなテーマを選ぶ。(Chọn chủ đề yêu thích.)'],
+
   // Chủ đề 1: Giao tiếp & Đời sống
   ['Giao tiếp & Đời sống','Set 1: Giao tiếp & Xã hội','N5','約束','やくそく','yakusoku','lời hứa, cuộc hẹn','友達と約束がある。(Tôi có hẹn với bạn.)'],
   ['Giao tiếp & Đời sống','Set 1: Giao tiếp & Xã hội','N5','連絡','れんらく','renraku','liên lạc','後で連絡します。(Tôi sẽ liên lạc lại sau.)'],
@@ -3047,7 +3400,7 @@ function jpSetsView(){
     (setsMap[key]=setsMap[key]||[]).push(w);
   });
   let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Kho Từ vựng theo Chủ đề &amp; Set (${all.length} từ)</h2><button class="b" onclick="n3SeedVocab()">Nạp toàn bộ vào SRS</button></div>`;
-  h+=`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input class="f1" placeholder="Tìm từ, kana, romaji, nghĩa..." value="${esc(jpSetQ)}" oninput="jpSetQ=this.value;draw()"><select onchange="jpSetTopic=this.value;jpActiveSet='';draw()"><option value="">Tất cả chủ đề (${topics.length})</option>${topics.map(t=>`<option value="${esc(t)}" ${jpSetTopic===t?'selected':''}>${esc(t)}</option>`).join('')}</select><select onchange="jpSetLvl=this.value;draw()"><option value="">Mọi cấp độ</option>${['N5','N4','N3'].map(l=>`<option ${jpSetLvl===l?'selected':''}>${l}</option>`).join('')}</select></div></div>`;
+  h+=`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input class="f1" placeholder="Tìm từ, kana, romaji, nghĩa..." value="${esc(jpSetQ)}" oninput="jpSetQ=this.value;draw()"><select onchange="jpSetTopic=this.value;jpActiveSet='';draw()"><option value="">Tất cả chủ đề (${topics.length})</option>${topics.map(t=>`<option value="${esc(t)}" ${jpSetTopic===t?'selected':''}>${esc(t)}</option>`).join('')}</select><div class="row" style="margin:0;gap:4px">${[['','Mọi cấp độ'],['N5','N5 (Cơ bản)'],['N4','N4 (Trung cấp thấp)'],['N3','N3 (Trung cấp)']].map(([v,lb])=>`<button class="chip ${jpSetLvl===v?'on':''}" onclick="jpSetLvl='${v}';draw()">${lb}</button>`).join('')}</div></div></div>`;
 
   // Mini flashcard player for active set
   if(jpActiveSet){
@@ -3407,14 +3760,69 @@ const EN_ACADEMIC=[
   ['Technical Paraphrase & Conclusion','predominantly / primarily','Chủ yếu','phần lớn / chủ yếu là','Signal degradation is predominantly caused by electromagnetic interference.','mainly / largely / chiefly'],
   ['Technical Paraphrase & Conclusion','in light of these findings','Kết luận','xét theo những phát hiện này','In light of these findings, we recommend adopting a hybrid control strategy.','given these results / based on this evidence'],
   ['Technical Paraphrase & Conclusion','taken together, these results suggest','Tổng hợp','tổng hợp lại, các kết quả cho thấy','Taken together, these results suggest that low-cost automation is viable for small farms.','collectively, the evidence points to'],
-  ['Technical Paraphrase & Conclusion','paves the way for future research','Mở đường','mở đường cho các nghiên cứu tương lai','This open-source benchmark paves the way for future research in edge AI.','opens avenues for / lays the groundwork for']
+  ['Technical Paraphrase & Conclusion','paves the way for future research','Mở đường','mở đường cho các nghiên cứu tương lai','This open-source benchmark paves the way for future research in edge AI.','opens avenues for / lays the groundwork for'],
+
+  ['Methods & Implementation','implemented via / realized through','Triển khai','được triển khai thông qua','The closed-loop controller was implemented via an interrupt-driven timer routine.','built using / executed through / constructed with'],
+  ['Methods & Implementation','to ensure reproducibility / consistency','Độ tin cậy','để đảm bảo tính lặp lại / nhất quán','All trials were repeated five times to ensure reproducibility across ambient conditions.','to maintain consistency / to guarantee repeatable results'],
+  ['Methods & Implementation','calibrated prior to measurement','Hiệu chuẩn','được hiệu chuẩn trước khi đo','Each capacitive probe was calibrated prior to measurement using dry and wet references.','standardized before data collection / tuned beforehand'],
+  ['Methods & Implementation','serves as a baseline for','Làm chuẩn','đóng vai trò làm mốc so sánh cho','The open-loop response serves as a baseline for evaluating PID overshoot reduction.','acts as a benchmark / provides a reference point for'],
+
+  ['Results & Discussion','outperforms the baseline by X%','Vượt trội','vượt trội hơn phương pháp gốc X%','The filtered estimator outperforms the baseline by 18% in root-mean-square error.','surpasses the reference method / achieves superior accuracy over'],
+  ['Results & Discussion','aligns closely with prior findings','Khớp kết quả','trùng khớp chặt chẽ với các nghiên cứu trước','Our measured settling time aligns closely with prior findings in low-power actuators.','is consistent with / corroborates earlier observations'],
+  ['Results & Discussion','a plausible explanation for this discrepancy','Giải thích','một lời giải thích hợp lý cho sự chênh lệch này','A plausible explanation for this discrepancy is thermal drift in the analog front end.','this divergence may be explained by / a likely reason for this gap is'],
+  ['Results & Discussion','highlights the trade-off between X and Y','Đánh đổi','làm nổi bật sự đánh đổi giữa X và Y','The sweep highlights the trade-off between sampling frequency and battery longevity.','underscores the balance between / illustrates the compromise between'],
+
+  ['Limitations & Hedging','should be interpreted with caution','Thận trọng','cần được diễn giải một cách thận trọng','Given the small sample size, these preliminary gains should be interpreted with caution.','must be viewed carefully / warrant cautious interpretation'],
+  ['Limitations & Hedging','remains constrained by','Giới hạn bởi','vẫn bị giới hạn bởi','Real-time inference on the 8-bit MCU remains constrained by SRAM capacity.','is bounded by / is limited due to / faces bottlenecks from'],
+  ['Limitations & Hedging','falls outside the scope of this study','Ngoài phạm vi','nằm ngoài phạm vi của nghiên cứu này','Long-term field deployment under outdoor weather falls outside the scope of this study.','is beyond the purview of this work / is not addressed here'],
+  ['Limitations & Hedging','warrants further investigation','Cần nghiên cứu thêm','cần được khảo sát sâu hơn nữa','Adaptive threshold tuning across soil types warrants further investigation.','merits future study / calls for deeper examination'],
+
+  ['Editing & Concise Rewrites','play a pivotal role in','Đóng vai trò','đóng vai trò then chốt trong (thay cho very important)','Watchdog timers play a pivotal role in preventing silent firmware lockups.','is instrumental in / is central to / is crucial for'],
+  ['Editing & Concise Rewrites','at the expense of','Đánh đổi','đánh đổi bằng / làm giảm đi','Increasing filter order smooths the signal at the expense of phase delay.','at the cost of / while sacrificing'],
+  ['Editing & Concise Rewrites','in excess of / upward of','Hơn / Vượt quá','vượt quá mức (thay cho more than)','Peak inrush current reached in excess of 1.2 A during pump startup.','exceeding / surpassing / above'],
+  ['Editing & Concise Rewrites','prior to / subsequent to','Trước / Sau khi','trước khi / sau khi (trang trọng hơn before/after)','Sensor warm-up occurs prior to the first ADC conversion.','preceding / following'],
+  ['Editing & Concise Rewrites','with a view to + V-ing','Nhằm mục đích','với mục tiêu là (thay cho in order to)','Code modules were decoupled with a view to simplifying unit testing.','aiming to / in an effort to / to facilitate'],
+  ['Editing & Concise Rewrites','in the event of / should X occur','Nếu xảy ra','trong trường hợp xảy ra (thay cho if)','In the event of sensor timeout, the state machine enters safe fallback mode.','should a fault arise / if X takes place'],
+  ['Editing & Concise Rewrites','substantial / pronounced','Đáng kể','rõ rệt / đáng kể (thay cho big/a lot)','Replacing polling with DMA yielded a pronounced reduction in CPU load.','considerable / marked / notable'],
+  ['Editing & Concise Rewrites','address / resolve the bottleneck','Giải quyết','xử lý điểm nghẽn (thay cho fix the problem)','Adding a ring buffer directly addresses the serial framing bottleneck.','remedy / eliminate / overcome']
 ];
 
 let enAcadQ='',enAcadCat='';
+function enAllParaphrases(){
+  const cust=(S.enCustom||[]).map((x,i)=>[x.cat||'Kho riêng',x.phr,x.tag||'Tự thêm',x.vi||'',x.ex||'',x.para||'',i]);
+  return cust.concat(EN_ACADEMIC.map(x=>[...x,-1]));
+}
+function enAddCustom(){
+  const phr=val('enc_phr'),para=val('enc_para'),vi=val('enc_vi'),ex=val('enc_ex'),cat=val('enc_cat')||'Kho riêng',tag=val('enc_tag')||'Paraphrase';
+  if(!phr||!para){msg='Nhập cụm gốc và ít nhất 1 cách paraphrase thay thế.';return draw();}
+  (S.enCustom||(S.enCustom=[])).unshift({cat,phr,tag,vi,ex,para});
+  save();draw();toast('Đã thêm mẫu Paraphrase vào kho riêng!');
+}
+function enDelCustom(idx){
+  if(!S.enCustom)return;
+  S.enCustom.splice(idx,1);save();draw();toast('Đã xóa mẫu khỏi kho riêng.');
+}
+function enParaFilterHtml(kw){
+  const q=(kw||'').trim().toLowerCase();
+  const list=enAllParaphrases().filter(x=>!q||(x[0]+x[1]+x[3]+x[4]+x[5]).toLowerCase().includes(q)).slice(0,18);
+  return list.length?list.map(x=>{
+    const alts=[x[1]].concat((x[5]||'').split('/').map(z=>z.trim()).filter(Boolean));
+    return `<div class="item" style="align-items:flex-start;flex-direction:column;gap:4px"><div><span class="tag">${esc(x[0])}</span> <b>${esc(x[1])}</b> <span class="mut">— ${esc(x[3])}</span></div><div class="row" style="margin:0;gap:4px;flex-wrap:wrap">${alts.map(a=>`<button class="chip" onclick="edInsert('${esc(a).replace(/'/g,"\\'")}');uwModalClose();toast('Đã chèn vào bài!')">+ ${esc(a)}</button>`).join('')}</div></div>`;
+  }).join(''):'<div class="mut">Không tìm thấy mẫu paraphrase khớp.</div>';
+}
+function enParaLookupOpen(){
+  uwModalOpen(`
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">🔍 Tra &amp; Chèn Paraphrase</h2><button class="l" onclick="uwModalClose()">✕</button></div>
+    <input id="enp_q" class="f1" style="width:100%;margin-bottom:8px" placeholder="Gõ ý cần diễn đạt (vd: quan trọng, đánh đổi, before, result, tăng mạnh...)" oninput="document.getElementById('enp_res').innerHTML=enParaFilterHtml(this.value)">
+    <div id="enp_res" style="max-height:360px;overflow:auto">${enParaFilterHtml('')}</div>
+  `);
+  setTimeout(()=>document.getElementById('enp_q')?.focus(),30);
+}
 function enAcadView(){
-  const cats=[...new Set(EN_ACADEMIC.map(x=>x[0]))];
+  const all=enAllParaphrases();
+  const cats=[...new Set(all.map(x=>x[0]))];
   const exist=new Set(S.cards.filter(c=>c.lang==='Tiếng Anh').map(c=>c.f.toLowerCase()));
-  const filtered=EN_ACADEMIC.filter(x=>{
+  const filtered=all.filter(x=>{
     if(enAcadCat&&x[0]!==enAcadCat)return false;
     if(enAcadQ){
       const q=enAcadQ.toLowerCase();
@@ -3422,32 +3830,39 @@ function enAcadView(){
     }
     return true;
   });
-  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Tiếng Anh Học thuật &amp; Paraphrase (${EN_ACADEMIC.length} mẫu)</h2><button class="chip" onclick="jpSpeechRate=jpSpeechRate===0.75?1.0:0.75;draw()">Tốc độ: ${jpSpeechRate}x</button></div>
-    <div class="row" style="flex-wrap:wrap;margin-top:8px"><input class="f1" placeholder="Tìm cụm từ, paraphrase, nghĩa Việt..." value="${esc(enAcadQ)}" oninput="enAcadQ=this.value;draw()"><select onchange="enAcadCat=this.value;draw()"><option value="">Tất cả nhóm (${cats.length})</option>${cats.map(c=>`<option value="${esc(c)}" ${enAcadCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>`;
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Tiếng Anh Học thuật &amp; Kho Paraphrase (${all.length} mẫu)</h2><button class="chip" onclick="jpSpeechRate=jpSpeechRate===0.75?1.0:0.75;draw()">Tốc độ: ${jpSpeechRate}x</button></div>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px"><input id="en_q" class="f1" placeholder="Tìm cụm gốc, paraphrase, nghĩa Việt (vd: đánh đổi, important, outperform)..." value="${esc(enAcadQ)}" oninput="enAcadQ=this.value;draw();const e=document.getElementById('en_q');if(e){e.focus();e.setSelectionRange(this.value.length,this.value.length)}"><select onchange="enAcadCat=this.value;draw()"><option value="">Tất cả nhóm (${cats.length})</option>${cats.map(c=>`<option value="${esc(c)}" ${enAcadCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-weight:600">+ Tự thêm mẫu Paraphrase riêng của bạn (để tra khi viết báo cáo)</summary>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><input id="enc_phr" class="f1" placeholder="Cụm gốc / ý diễn đạt (vd: very important)"><input id="enc_para" class="f1" placeholder="Các cách paraphrase (ngăn cách bằng /, vd: pivotal / crucial / paramount)"></div>
+      <div class="row" style="flex-wrap:wrap"><input id="enc_vi" class="f1" placeholder="Nghĩa tiếng Việt"><input id="enc_cat" placeholder="Nhóm (vd: Methods, Results...)" style="width:160px"><input id="enc_tag" placeholder="Nhãn ngắn" style="width:110px"></div>
+      <div class="row" style="flex-wrap:wrap"><input id="enc_ex" class="f1" placeholder="Câu ví dụ (tùy chọn)"><button class="b" onclick="enAddCustom()">Lưu vào kho</button></div>
+    </details></div>`;
   if(!filtered.length)h+=`<div class="empty">Không tìm thấy mẫu học thuật nào khớp bộ lọc.</div>`;
-  filtered.forEach(x=>{
-    const [cat,phr,tag,vi,ex,para]=x;
+  filtered.forEach((x,idx)=>{
+    const [cat,phr,tag,vi,ex,para,cIdx]=x;
     const inSrs=exist.has(phr.toLowerCase());
     const safePhr=esc(phr).replace(/'/g,"\\'");
     const safeEx=esc(ex).replace(/'/g,"\\'");
+    const alts=(para||'').split('/').map(z=>z.trim()).filter(Boolean);
     h+=`<div class="card">
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
         <div><span class="tag">${esc(cat)}</span> <span class="tag">${esc(tag)}</span> <b style="font-size:15px;margin-left:4px">${esc(phr)}</b></div>
         <div class="row" style="margin:0;gap:6px">
           <button class="chip" onclick="jpSpeak('${safePhr}','en-US')">🔊 Nghe cụm</button>
           <button class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('${safePhr}');toast('Đã sao chép cụm từ!')">📋 Copy</button>
-          ${inSrs?'<span class="tag" style="background:#dcfce7;color:#166534">Đã vào SRS</span>':`<button class="chip" onclick="enAddSrs(${EN_ACADEMIC.indexOf(x)})">+ Thẻ SRS</button>`}
+          ${inSrs?'<span class="tag" style="background:#dcfce7;color:#166534">Đã vào SRS</span>':`<button class="chip" onclick="enAddSrs(${idx})">+ Thẻ SRS</button>`}
+          ${cIdx>=0?`<button class="l" onclick="enDelCustom(${cIdx})">Xóa</button>`:''}
         </div>
       </div>
-      <div style="margin-top:6px"><b>Nghĩa:</b> ${esc(vi)}</div>
-      <div class="mut" style="margin-top:4px"><b>Paraphrase thay thế:</b> ${esc(para)}</div>
-      <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg2,#f8fafc);font-size:13px">• ${esc(ex)} <button class="l" onclick="jpSpeak('${safeEx}','en-US')">🔊 Nghe câu</button></div>
+      ${vi?`<div style="margin-top:6px"><b>Nghĩa:</b> ${esc(vi)}</div>`:''}
+      <div class="row" style="margin-top:6px;gap:4px;flex-wrap:wrap"><span class="mut"><b>Paraphrase:</b></span>${alts.map(a=>`<button class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(a).replace(/'/g,"\\'")}');toast('Đã copy: ${esc(a).replace(/'/g,"\\'")}')" title="Bấm để copy nhanh">${esc(a)}</button>`).join('')}</div>
+      ${ex?`<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg2,#f8fafc);font-size:13px">• ${esc(ex)} <button class="l" onclick="jpSpeak('${safeEx}','en-US')">🔊 Nghe câu</button></div>`:''}
     </div>`;
   });
   return h;
 }
 function enAddSrs(idx){
-  const x=EN_ACADEMIC[idx];if(!x)return;
+  const x=enAllParaphrases()[idx];if(!x)return;
   if(S.cards.some(c=>!c.kind&&c.lang==='Tiếng Anh'&&c.f.toLowerCase()===x[1].toLowerCase())){toast('Đã có trong SRS!');return;}
   S.cards.push({id:uid(),lang:'Tiếng Anh',f:x[1],vi:x[3],def:'Paraphrase: '+x[5],b:x[3]+'\nParaphrase: '+x[5],pos:'exp',ex:x[4],box:0,due:today()});
   save();draw();toast('Đã thêm vào SRS!');
@@ -4801,6 +5216,7 @@ function uwRenderShell(){
   const ib=document.getElementById('ib_cnt');if(ib)ib.textContent=(S.inbox||[]).length?`(${S.inbox.length})`:'';
   const ntList=uwCollectNotifs();
   const nt=document.getElementById('nt_cnt');if(nt)nt.textContent=ntList.length?`(${ntList.length})`:'';
+  const phEl=document.getElementById('phase_sel');if(phEl)phEl.value=curPhase();
   const sEl=document.getElementById('uw_side');
   if(sEl){
     const pins=S.pins||[],rec=S.recent||[];
@@ -4808,7 +5224,7 @@ function uwRenderShell(){
       ['Không gian chính',[['home','Trang chủ'],['inbox','Universal Inbox'],['editor','Soạn thảo đa năng'],['plan','Lịch & Gantt']]],
       ['Chiến lược & Học tập',[['strat','Chiến lược & Năng lực'],['acad','Học thuật & GPA'],['kh','Kế hoạch & ĐK môn'],['tm','Bấm giờ học'],['voc','Từ vựng & Nhật ngữ']]],
       ['Tri thức & Cuộc sống',[['kho','Kho & Sơ đồ'],['budget','Chi tiêu & Ngân sách'],['hub','Hồ sơ & Portfolio'],['hab','Thói quen & Đánh giá']]],
-      ['Khác',[['tex','LaTeX & Mẫu đơn'],['integ','Tích hợp (Integration)'],['data','Dữ liệu & Mở rộng']]]
+      ['Khác',[['tex','LaTeX & Mẫu đơn'],['integ','Tích hợp (Integration)'],['data','Dữ liệu & Mở rộng'],['guide','📖 Hướng dẫn & Vị trí']]]
     ];
     if(!window.uwGrpOpen)window.uwGrpOpen={'Không gian chính':true,'Chiến lược & Học tập':true,'Tri thức & Cuộc sống':true,'Khác':false};
     let sh='';
@@ -4818,9 +5234,9 @@ function uwRenderShell(){
     if(rec.length){
       sh+=`<div class="uw-grp">Gần đây</div>`+rec.slice(0,3).map(r=>`<button class="uw-nav-btn" onclick="go('${r.k}')"><span>🕒 ${esc(r.lbl)}</span></button>`).join('');
     }
-    const hidden=new Set(S.set.hiddenMods||[]);
+    const hidden=new Set(S.set.hiddenMods||[]),phAllow=PHASE_META[curPhase()].allow;
     navGroups.forEach(([grp,items])=>{
-      const vis=items.filter(([k])=>k==='home'||k==='data'||!hidden.has(k));
+      const vis=items.filter(([k])=>(k==='home'||k==='data'||!hidden.has(k))&&(!phAllow||phAllow.has(k)));
       if(!vis.length)return;
       const isOpen=uwGrpOpen[grp]!==false;
       sh+=`<button class="uw-grp" style="display:flex;justify-content:space-between;width:100%;background:none;border:0;cursor:pointer;padding:2px 4px" onclick="uwGrpOpen['${grp}']=!uwGrpOpen['${grp}'];uwRenderShell()"><span>${grp}</span><span>${isOpen?'▾':'▸'}</span></button>`;
@@ -4854,9 +5270,22 @@ function uwRenderShell(){
       ch+=`<div class="card" style="padding:8px;margin-bottom:8px"><div class="mut">Mốc sắp tới</div><div style="font-size:12px;font-weight:600;margin-top:2px">${esc(nextCd.t)}</div><div class="mut">Còn ${dl} ngày (${esc(nextCd.d)})</div></div>`;
     }
     ch+=`<div style="margin-top:10px"><div class="mut" style="margin-bottom:4px">Ghi nhanh vào Inbox:</div><div class="row" style="margin:0;gap:4px"><input id="ctx_ib" class="f1" placeholder="Ý tưởng / Link..." style="font-size:12px;padding:5px 7px" onkeydown="if(event.key==='Enter')ctxQuickInbox()"><button class="b" style="padding:5px 9px;font-size:12px" onclick="ctxQuickInbox()">+</button></div></div>`;
-    cEl.innerHTML=ch;
+    ch+=`<div id="ctx_tm_box" class="card" style="padding:8px;margin-top:10px"></div>`;
+    cEl.innerHTML=ch;uwRenderCtxTimer();
   }
 }
+function uwRenderCtxTimer(){
+  const el=document.getElementById('ctx_tm_box');if(!el)return;
+  const t=tmS();
+  if(!t){
+    const mn=minsOn(today()),dg=S.set.dailyGoal||60;
+    el.innerHTML=`<div class="row" style="justify-content:space-between;margin:0 0 6px"><b style="font-size:12px">⏱ Bấm giờ nhanh</b><span class="mut" style="font-size:11px">${mn}/${dg}p</span></div><div class="row" style="margin:0;gap:4px"><button class="b" style="flex:1;padding:5px 8px;font-size:12px" onclick="quickPomo('Tập trung nhanh')">▶ 25 phút</button><button class="chip" style="padding:5px 8px;font-size:12px" onclick="go('tm')">Mở</button></div>`;
+    return;
+  }
+  const s=mmss(t.target?t.target-tmEl(t):tmEl(t));
+  el.innerHTML=`<div class="row" style="justify-content:space-between;margin:0"><b style="font-size:12px">${t.brk?'☕ Nghỉ':'⏱ Đang học'}</b><b id="ctx_tm_clk" style="font-size:16px;font-variant-numeric:tabular-nums;color:var(--ac)">${s}</b></div><div class="mut" style="font-size:11px;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.label)}</div><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button class="chip" style="padding:3px 7px;font-size:11px" onclick="tmExtend(5)">+5p</button><button class="chip" style="padding:3px 7px;font-size:11px" onclick="tmExtend(10)">+10p</button><button class="chip" style="padding:3px 7px;font-size:11px" onclick="tmPause();uwRenderCtxTimer()">${t.run?'⏸':'▶'}</button>${t.brk?`<button class="l" style="font-size:11px" onclick="tmCancel();uwRenderCtxTimer()">Bỏ qua</button>`:`<button class="b" style="padding:3px 8px;font-size:11px" onclick="tmFinish(false)">✓ Lưu</button>`}</div>`;
+}
+
 function ctxQuickInbox(){
   const el=g('ctx_ib'),v=(el?.value||'').trim();if(!v)return;
   (S.inbox||(S.inbox=[])).unshift({id:uid(),t:v,b:'',tp:/^https?:\/\//i.test(v)?'Link':'Ý tưởng',d:today()});
@@ -4938,7 +5367,16 @@ function edRenderMdRaw(txt){
 }
 const edRenderMd=txt=>peosMathRender(txt,edRenderMdRaw);
 function edLoadTpl(k){if(ED_TPLS[k]){edDraft.b=ED_TPLS[k];draw()}}
-function edInsert(sn){edDraft.b=(edDraft.b?edDraft.b+'\n':'')+sn;draw()}
+function edInsert(sn){
+  const db=document.getElementById('dbody');
+  if(db&&od){
+    const s=db.selectionStart!=null?db.selectionStart:db.value.length,e=db.selectionEnd!=null?db.selectionEnd:db.value.length;
+    db.value=db.value.slice(0,s)+sn+db.value.slice(e);
+    const pos=s+sn.length;if(db.setSelectionRange)db.setSelectionRange(pos,pos);
+    dSet('body',db.value);db.focus();return;
+  }
+  edDraft.b=(edDraft.b?edDraft.b+'\n':'')+sn;draw();
+}
 function edSaveKho(){
   (S.docs||(S.docs=[])).unshift({id:uid(),t:edDraft.t||'Tài liệu mới',body:edDraft.b,b:edDraft.b,tags:['editor'],d:today(),fid:'',compId:edDraft.compId||'',projId:edDraft.projId||'',stage:'Document'});
   save();toast('Đã lưu vào Kho tài liệu!');
@@ -4950,7 +5388,7 @@ function edToTex(){
 function editorView(){
   let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Universal Editor – Trình soạn thảo đa năng (UX-04)</h2><div class="row" style="margin:0;gap:6px"><button class="chip" onclick="edLoadTpl('lab')">Mẫu Thí nghiệm</button><button class="chip" onclick="edLoadTpl('res')">Mẫu Nghiên cứu</button><button class="chip" onclick="edLoadTpl('meet')">Mẫu Biên bản</button><button class="chip ${edSplit?'on':''}" onclick="edSplit=!edSplit;draw()">Chia đôi xem trước</button></div></div>`;
   h+=`<div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="f1" value="${esc(edDraft.t)}" placeholder="Tiêu đề tài liệu" oninput="edDraft.t=this.value"><select onchange="edDraft.compId=this.value"><option value="">-- Gắn Năng lực --</option>${(S.comps||[]).map(c=>`<option value="${c.id}" ${edDraft.compId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select onchange="edDraft.projId=this.value"><option value="">-- Gắn Dự án --</option>${(S.projects||[]).map(p=>`<option value="${p.id}" ${edDraft.projId===p.id?'selected':''}>${esc(p.n)}</option>`).join('')}</select></div>`;
-  h+=`<div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px"><button class="chip" onclick="edInsert('## Tiêu đề mục')">H2</button><button class="chip" onclick="edInsert('**Chữ đậm**')">Đậm</button><button class="chip" onclick="edInsert('- [ ] Việc cần làm')">Checklist</button><button class="chip" onclick="edInsert('$$\n\\\\frac{a}{b} = c\n$$')">Công thức LaTeX</button><button class="chip" onclick="mathKbToggle()">∑ Bàn phím Toán</button><button class="chip" onclick="edInsert('\`\`\`python\n# Code\n\`\`\`')">Code</button><button class="chip" onclick="edInsert('| Cột 1 | Cột 2 |\\n|---|---|\\n| A | B |')">Bảng</button></div>`;
+  h+=`<div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px"><button class="chip" onclick="edInsert('## Tiêu đề mục')">H2</button><button class="chip" onclick="edInsert('**Chữ đậm**')">Đậm</button><button class="chip" onclick="edInsert('- [ ] Việc cần làm')">Checklist</button><button class="chip" onclick="edInsert('$$\n\\\\frac{a}{b} = c\n$$')">Công thức LaTeX</button><button class="chip" onclick="mathKbToggle()">∑ Bàn phím Toán</button><button class="chip" onclick="enParaLookupOpen()">🔍 Tra Paraphrase</button><button class="chip" onclick="edInsert('\`\`\`python\n# Code\n\`\`\`')">Code</button><button class="chip" onclick="edInsert('| Cột 1 | Cột 2 |\\n|---|---|\\n| A | B |')">Bảng</button></div>`;
   h+=`<div class="${edSplit?'ed-split':''}"><textarea rows="14" style="width:100%;font-family:ui-monospace,monospace;font-size:13px" oninput="edDraft.b=this.value;if(g('ed_prev'))g('ed_prev').innerHTML=edRenderMd(this.value)">${esc(edDraft.b)}</textarea>${edSplit?`<div id="ed_prev" style="border:1px solid var(--ln);border-radius:8px;padding:12px;background:var(--bg);max-height:360px;overflow:auto;line-height:1.55">${edRenderMd(edDraft.b)}</div>`:''}</div>`;
   h+=`<div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px"><button class="b" onclick="edSaveKho()">Lưu vào Kho</button><button class="chip" onclick="edToTex()">Chuyển sang LaTeX</button><button class="chip" onclick="window.print()">In / Xuất PDF</button></div></div>`;
   return h;
@@ -5097,6 +5535,27 @@ VW.ext=['Mở rộng mã',plView];
 (function(){const t=tmS();if(t&&t.run&&!t.target&&Date.now()-t.start>8*3600000){t.acc=Math.min((t.acc||0)+(Date.now()-t.start),4*3600000);t.run=false;rawSave()}})();
 
 /* ---------- Bàn phím giả lập tiếng Nhật (Virtual Japanese Keyboard + Romaji IME) ---------- */
+let kbPos={jp:null,math:null};
+function kbApplyPos(box,key){
+  const p=kbPos[key];if(!box||!p)return;
+  box.style.left=p.x+'px';box.style.top=p.y+'px';box.style.right='auto';box.style.bottom='auto';
+}
+function kbBindDrag(box,key){
+  const hd=box&&box.querySelector('.kb-drag');if(!hd)return;
+  kbApplyPos(box,key);
+  hd.onpointerdown=e=>{
+    e.preventDefault();hd.setPointerCapture(e.pointerId);
+    const r=box.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=r.left,oy=r.top;
+    hd.onpointermove=ev=>{
+      const nx=Math.max(4,Math.min(window.innerWidth-r.width-4,ox+(ev.clientX-sx)));
+      const ny=Math.max(4,Math.min(window.innerHeight-r.height-4,oy+(ev.clientY-sy)));
+      kbPos[key]={x:Math.round(nx),y:Math.round(ny)};
+      kbApplyPos(box,key);
+    };
+    hd.onpointerup=()=>{hd.onpointermove=null;hd.onpointerup=null;};
+  };
+}
+
 let jpKbOpen=false,jpKbTab='hira',jpKbTarget=null,jpKbBuf='';
 document.addEventListener('focusin',e=>{
   const el=e.target;
@@ -5363,6 +5822,7 @@ function jpKbRender(){
         <button class="chip ${jpKbTab==='draw'?'on':''}" onmousedown="event.preventDefault()" onclick="jpKbTab='draw';jpKbRender()">✍️ Vẽ nét</button>
       </div>
       <div class="row" style="margin:0;gap:4px">
+        <span class="kb-drag" title="Kéo để di chuyển bàn phím">⋮⋮</span>
         <button class="chip" onmousedown="event.preventDefault()" onclick="jpSpeak((jpKbGetTarget()?.value)||jpKbBuf,'ja-JP')" title="Nghe nội dung đang gõ">🔊</button>
         <button class="chip" onclick="jpKbToggle()">✕ Đóng</button>
       </div>
@@ -5380,14 +5840,63 @@ function jpKbRender(){
       </div>
     </div>
     <div class="mut" style="font-size:11px;margin-top:4px">${tgt?`Đang gõ vào: ${esc(tgt.placeholder||tgt.getAttribute('aria-label')||'ô nhập liệu')}`:'Bấm vào bất kỳ ô nhập liệu nào rồi gõ hoặc vẽ trực tiếp trên bàn phím này.'}</div>`;
+  kbBindDrag(box,'jp');
   if(jpKbTab==='draw')jpDrawBind();
 }
 function jpDrawRenderScope(){jpKbRender();if(jpDrawStrokes.length)jpDrawRecognize();}
 
 /* ---------- Experience Layer: Phím tắt, Bảng hướng dẫn & Khôi phục nháp ---------- */
+
+let gdQ='',gdCat='all';
+const PEOS_GUIDE=[
+  ['Hệ thống & Phím tắt','Chế độ theo giai đoạn (Mùa thi / Nộp hồ sơ / Bình thường)','Thanh trên cùng → Bộ chọn 🌿 Bình thường / 📝 Mùa thi / 🎓 Nộp hồ sơ','Tự ẩn bớt các mục không liên quan theo giai đoạn để chống quá tải khi ôn thi hoặc nộp hồ sơ.',"setPhase('exam')"],
+  ['Hằng ngày','Xuất lịch sang file .ics (Google / Apple Calendar)','Lịch & Gantt → 📅 Xuất tất cả (.ics) hoặc Trang chủ → 📅 Xuất .ics','Xuất kỳ thi, hạn nộp và lịch lặp kèm chuông nhắc trước 1 ngày & 1 giờ để điện thoại tự báo.',"exportICS('all')"],
+  ['Hằng ngày','Trang chủ (3 tab: Hôm nay / Theo dõi / Ôn tập)','Thanh bên → Không gian chính → Trang chủ','Tập trung việc Tầng 1, lịch hôm nay, tải công việc, chi tiêu, XP, chuỗi học và thẻ ôn tập.',"go('home')"],
+  ['Hằng ngày','Lưu nhanh (#qc) & Khôi phục nháp','Ngay dưới thanh trên cùng (mọi màn hình)','Gõ nhanh tài liệu, ý tưởng, mục cần học hoặc #thẻ rồi Enter để lưu; tự giữ nháp nếu lỡ tải lại.',"document.getElementById('qc')?.focus()"],
+  ['Hằng ngày','Universal Inbox (Hộp tiếp nhận)','Thanh trên → Inbox hoặc Thanh bên → Universal Inbox','Dán ý tưởng, link hoặc kéo thả file (.txt, .md, .csv, ảnh), rồi phân loại sang Việc / Kho / Dự án.',"go('inbox')"],
+  ['Hằng ngày','Lịch, Thời khóa biểu, Gantt & Đếm ngược','Thanh bên → Không gian chính → Lịch & Gantt','Quản lý việc Tầng 1–3, việc vặt, sự kiện lặp, đường cong quên, biểu đồ Gantt và mốc đếm ngược.',"go('plan')"],
+  ['Hằng ngày','Focus Mode (Không gian tập trung)','Thanh trên → 🎯 Tập trung','Ẩn toàn bộ menu gây nhiễu, giữ lại 3 việc ưu tiên, Pomodoro 25 phút và giấy nháp tự lưu.',"focusToggle()"],
+  ['Hằng ngày','Thông báo & Tải công việc','Thanh trên → 🔔 Chuông','Gom nhắc hạn deadline, bài tập, lịch quá tải và ngân sách sắp chạm ngưỡng.',"notifOpen()"],
+  ['Học tập & Toán','Universal Editor (Soạn thảo Markdown + KaTeX)','Thanh bên → Không gian chính → Soạn thảo đa năng','Soạn thảo chia đôi màn hình, xem trước công thức KaTeX, chèn bảng/checklist/mẫu thí nghiệm, lưu Kho hoặc xuất LaTeX.',"go('editor')"],
+  ['Học tập & Toán','Kho tài liệu & Sơ đồ tư duy (KaTeX)','Thanh bên → Tri thức & Cuộc sống → Kho & Sơ đồ','Quản lý thư mục, liên kết [[tên]] hai chiều, vẽ sơ đồ tư duy kéo thả, chuyển đổi 2 chiều Ghi chép ↔ Sơ đồ, hỗ trợ công thức KaTeX.',"go('kho')"],
+  ['Học tập & Toán','Bàn phím Toán học (∑) & Công thức KaTeX','Thanh trên → ⋯ → ∑ Bàn phím Toán học','Chèn nhanh phân số, tích phân, tổng, ma trận, ký hiệu Hy Lạp ($...$ / $$...$$) vào Ghi chú, Kho, Sơ đồ và Inbox.',"mathKbToggle()"],
+  ['Học tập & Toán','Học thuật, GPA & ĐK môn học','Thanh bên → Chiến lược & Học tập → Học thuật & GPA / Kế hoạch & ĐK môn','Tính GPA tích lũy, quy đổi thang 4/10, quản lý tiên quyết môn học và xếp kế hoạch theo từng học kỳ.',"go('acad')"],
+  ['Học tập & Toán','Bấm giờ học (Pomodoro & Phiên sâu)','Thanh bên → Chiến lược & Học tập → Bấm giờ học','Đếm giờ Pomodoro/tự do gắn với môn học hoặc việc, tự cộng phút học vào thống kê ngày và nhiệm vụ RPG.',"go('tm')"],
+  ['Học tập & Toán','Trình tạo LaTeX & Mẫu đơn / Email','Thanh bên → Khác → LaTeX & Mẫu đơn','Sinh mã LaTeX báo cáo/bài tập chuẩn và mẫu email học thuật/xin việc nhanh.',"go('tex')"],
+  ['Ngoại ngữ','Từ vựng, SRS & Ngữ pháp JLPT','Thanh bên → Chiến lược & Học tập → Từ vựng & Nhật ngữ','Thẻ SRS song ngữ Nhật/Anh, lọc từ hay quên (Leech), tra từ điển, đọc phát âm, tự chia động từ và kho 35+ mẫu câu học thuật.',"go('voc')"],
+  ['Ngoại ngữ','Luyện viết nét Kanji & Kiểm tra Kana/Bộ thủ','Từ vựng & Nhật ngữ → Tab Luyện viết nét / Kana / Bộ thủ / Trắc nghiệm tổng hợp','Luyện thứ tự nét Kanji, quiz nghe-chọn-gõ Kana, 214 bộ thủ, chia động từ và bài test tổng hợp 10 câu tính giờ.',"go('voc')"],
+  ['Ngoại ngữ','Bàn phím Nhật ảo + Tab ✍️ Vẽ nét nhận diện chữ','Thanh trên → ⋯ → ⌨ Bàn phím Nhật (あ)','Gõ Hiragana/Katakana/biến âm, chuyển Romaji→Kana và vẽ nét bằng chuột/tay để nhận diện Kanji/Kana như điện thoại.',"jpKbTab='draw';jpKbOpen=true;jpKbRender()"],
+  ['Tài chính & Đời sống','Chi tiêu & Ngân sách','Thanh bên → Tri thức & Cuộc sống → Chi tiêu & Ngân sách','Ghi thu/chi theo tháng, biểu đồ danh mục, đặt hạn mức tháng (cảnh báo 80%/100%), khoản cố định lặp lại, mục tiêu tiết kiệm và xuất CSV.',"go('budget')"],
+  ['Tài chính & Đời sống','Chiến lược, Plan A/B & Quản trị Năng lực','Thanh bên → Chiến lược & Học tập → Chiến lược & Năng lực','Theo dõi Plan A (du học Nhật) / Plan B (đi làm), cột mốc tự động và ma trận năng lực.',"go('strat')"],
+  ['Tài chính & Đời sống','Hồ sơ, Portfolio & Dự án','Thanh bên → Tri thức & Cuộc sống → Hồ sơ & Portfolio','Quản lý dự án cá nhân, thành tích, CV/Portfolio và nhật ký quyết định.',"go('hub')"],
+  ['Tài chính & Đời sống','Thói quen, Chuỗi, RPG XP & Nhật ký','Thanh bên → Tri thức & Cuộc sống → Thói quen & Đánh giá','Theo dõi thói quen hằng ngày, 5 chỉ số RPG, nhiệm vụ lặp lại cày XP và nhật ký 14 ngày gần nhất.',"go('hab')"],
+  ['Hệ thống & Phím tắt','Command Palette & Chạy lệnh nhanh','Phím Ctrl + K (hoặc thanh tìm kiếm trên cùng)','Tìm mọi trang/dữ liệu và chạy lệnh: new task ..., go ..., split ..., undo, redo.',"gsOpen()"],
+  ['Hệ thống & Phím tắt','Chia đôi màn hình (Split View)','Chạy lệnh split <tên trang> trong Ctrl + K','Mở song song 2 module cùng lúc (ví dụ vừa xem Kho tài liệu vừa mở Lịch hoặc Sơ đồ).',"gsOpen()"],
+  ['Hệ thống & Phím tắt','Hoàn tác / Làm lại & Thùng rác khôi phục','Phím Ctrl + Z / Ctrl + Y hoặc nút trên thanh trạng thái','Quay lại trạng thái trước nếu xóa nhầm, hoặc khôi phục mục đã xóa trong Thùng rác ở Dữ liệu & Mở rộng.',"go('data')"],
+  ['Hệ thống & Phím tắt','Sao lưu (.json), Nhập file & Mở rộng mã (Plugin JS)','Thanh bên → Khác → Dữ liệu & Mở rộng','Xuất/nhập sao lưu JSON, nhập file Anki/MD/CSV, đồng bộ và cài thêm plugin JavaScript mở rộng tính năng.',"go('ext')"],
+  ['Hệ thống & Phím tắt','Tùy biến menu, Ghim ⭐ & Giao diện Sáng/Tối','Biểu tượng ☆ bên cạnh mỗi mục menu / ⋯ → Giao diện','Ghim các mục hay dùng lên đầu thanh bên, ẩn bớt module ít dùng và đổi giao diện Sáng/Tối/Tự động.',"peosShortcutsOpen()"]
+];
+function guideView(){
+  const cats=['all','Hằng ngày','Học tập & Toán','Ngoại ngữ','Tài chính & Đời sống','Hệ thống & Phím tắt'];
+  const q=norm(gdQ||'');
+  const list=PEOS_GUIDE.filter(([c,t,loc,desc])=>{
+    if(gdCat!=='all'&&c!==gdCat)return false;
+    if(!q)return true;
+    return norm(c+' '+t+' '+loc+' '+desc).includes(q);
+  });
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 style="margin:0">📖 Bản đồ chức năng &amp; Hướng dẫn nhanh (Guide)</h2><span class="tag">${list.length}/${PEOS_GUIDE.length} mục</span></div>`;
+  h+=`<p class="mut" style="margin:6px 0 8px">Quên chức năng nào nằm ở đâu? Gõ từ khóa để tìm vị trí chính xác và bấm <b>Mở ngay</b> để nhảy thẳng tới đó.</p>`;
+  h+=`<div class="row" style="gap:6px;flex-wrap:wrap"><input id="gd_q" class="f1" placeholder="Tìm chức năng (vd: vẽ nét, katex, chi tiêu, plugin, chia đôi...)" value="${esc(gdQ)}" oninput="gdQ=this.value;draw();const e=document.getElementById('gd_q');if(e){e.focus();e.setSelectionRange(this.value.length,this.value.length)}">${gdQ?`<button class="chip" onclick="gdQ='';draw()">Xóa lọc</button>`:''}</div>`;
+  h+=`<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${cats.map(c=>`<button class="chip ${gdCat===c?'on':''}" onclick="gdCat='${c}';draw()">${c==='all'?'Tất cả':c}</button>`).join('')}</div></div>`;
+  h+=`<div class="card">`+(list.length?list.map(([c,t,loc,desc,act])=>`<div class="item" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><div><span class="tag">${esc(c)}</span> <b>${esc(t)}</b></div><div class="mut" style="margin-top:3px;font-size:12px">📍 <b>Vị trí:</b> ${esc(loc)}</div><div class="mut" style="margin-top:2px;font-size:12.5px">${esc(desc)}</div></div><button class="chip on" style="white-space:nowrap" onclick="${act}">Mở ngay</button></div>`).join(''):'<div class="empty">Không tìm thấy chức năng khớp từ khóa.</div>')+`</div>`;
+  return h;
+}
+VW.guide=['Hướng dẫn & Vị trí',guideView];
+
 function peosShortcutsOpen(){
   uwModalOpen(`
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">⌨ Phím tắt &amp; Mẹo thao tác nhanh</h2><button class="l" onclick="uwModalClose()">✕</button></div>
+    <div class="item"><span>Mở Quick Capture (ghi nhanh theo ngữ cảnh)</span><span class="tag">Ctrl + Shift + Space</span></div>
     <div class="item"><span>Mở Command Palette (tìm &amp; chạy lệnh)</span><span class="tag">Ctrl + K</span></div>
     <div class="item"><span>Hoàn tác thao tác vừa làm</span><span class="tag">Ctrl + Z</span></div>
     <div class="item"><span>Làm lại thao tác vừa hoàn tác</span><span class="tag">Ctrl + Y</span></div>
@@ -5401,6 +5910,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!inEdit){e.preventDefault();peosUndo();}
   else if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y')||((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='z')){
     if(!inEdit){e.preventDefault();peosRedo();}
+  }else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.code==='Space'){e.preventDefault();qcModalOpen();
   }else if(e.key==='?'&&!inEdit){e.preventDefault();peosShortcutsOpen();}
 });
 (function(){
@@ -5450,7 +5960,7 @@ function mathKbRender(){
   box.innerHTML=`
     <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap">
       <div class="row" style="margin:0;gap:4px">${tabs.map(([k,l])=>`<button class="chip ${mathKbTab===k?'on':''}" onmousedown="event.preventDefault()" onclick="mathKbTab='${k}';mathKbRender()">${l}</button>`).join('')}</div>
-      <button class="chip" onclick="mathKbToggle()">✕ Đóng</button>
+      <div class="row" style="margin:0;gap:4px"><span class="kb-drag" title="Kéo để di chuyển">⋮⋮</span><button class="chip" onclick="mathKbToggle()">✕ Đóng</button></div>
     </div>
     <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">
       <input id="mathkb_in" class="f1" style="font-family:ui-monospace,monospace;font-size:12px" placeholder="Thử gõ công thức $...$ để xem trước..." value="${esc(mathKbPrev)}" oninput="mathKbPrev=this.value;const pv=document.getElementById('mathkb_pv');if(pv)pv.innerHTML=peosMathRender(this.value,x=>esc(x))">
@@ -5464,6 +5974,7 @@ function mathKbRender(){
       }).join('')}
     </div>
     <div class="mut" style="font-size:11px;margin-top:4px">${tgt?`Đang chèn vào: ${esc(tgt.placeholder||tgt.getAttribute('aria-label')||'ô nhập liệu')}`:'Bấm vào bất kỳ ô ghi chú / soạn thảo nào rồi bấm ký hiệu để chèn.'}</div>`;
+  kbBindDrag(box,'math');
 }
 try{loadPlugins()}catch(e){}
 draw();
