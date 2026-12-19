@@ -827,6 +827,85 @@ body.px-shell-active[data-shell="workbench"].px-insp-open .px-shell-insp{display
   .px-ev-grid{grid-template-columns:1fr}
 }
 </style>
+<style id="peos-px-uxbatch-styles">
+/* ==========================================================================
+ * PEOS NEXT — UX Batch: Guide Map, Quick Lookup Popup, Simple Plan Table,
+ * and visible SVG Dependency Edges
+ * ========================================================================== */
+/* 5. Ensure Course Dependency Map SVG edges are crisp & visible in Light/Dark */
+.vds-edge, svg path[marker-end]{fill:none!important;stroke:#64748b;stroke-width:1.8px;opacity:.85;transition:opacity .15s,stroke-width .15s}
+.vds-edge.is-up,.vds-edge[data-rel="up"]{stroke:#2563eb!important;stroke-width:2.3px;opacity:1}
+.vds-edge.is-down,.vds-edge[data-rel="down"]{stroke:#059669!important;stroke-width:2.3px;opacity:1}
+.vds-edge.is-coreq,.vds-edge[data-rel="coreq"]{stroke:#f59e0b!important;stroke-dasharray:5 3;stroke-width:2px;opacity:1}
+[data-theme="dark"] .vds-edge{stroke:#94a3b8}
+
+/* Guide Feature Map */
+.px-guide{display:flex;flex-direction:column;gap:14px;font-family:var(--px-font-sans,system-ui,sans-serif);color:var(--px-text-primary,#18181b)}
+.px-guide-hero{padding:16px 18px;border-radius:14px;background:var(--px-surface-1,#fff);border:1px solid var(--px-border-subtle,#e4e4e7);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.px-guide-hero h2{margin:0;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+.px-guide-hero p{margin:4px 0 0;font-size:13px;color:var(--px-text-muted,#52525b)}
+.px-guide-table-wrap{overflow-x:auto;border:1px solid var(--px-border-subtle,#e4e4e7);border-radius:12px;background:var(--px-surface-1,#fff)}
+.px-guide-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.px-guide-table th,.px-guide-table td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--px-border-subtle,#e4e4e7);vertical-align:top}
+.px-guide-table th{background:var(--px-surface-2,#f4f4f5);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--px-text-muted,#52525b)}
+.px-guide-table tr:last-child td{border-bottom:0}
+.px-kbd{display:inline-block;padding:2px 6px;border-radius:6px;font-family:ui-monospace,monospace;font-size:11px;font-weight:700;background:var(--px-surface-2,#f4f4f5);border:1px solid var(--px-border-default,#d4d4d8);color:var(--px-text-primary,#18181b)}
+.px-guide-link{border:1px solid var(--px-border-subtle,#e4e4e7);background:var(--px-surface-2,#f4f4f5);color:var(--px-accent,#2563eb);font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:7px;cursor:pointer}
+.px-guide-link:hover{border-color:var(--px-accent,#2563eb)}
+
+/* Transient Quick-Lookup Popup */
+.px-ql-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);z-index:9990;display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 20px}
+.px-ql-modal{width:min(560px,100%);background:var(--px-surface-1,#fff);color:var(--px-text-primary,#18181b);border:1px solid var(--px-border-default,#d4d4d8);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.22);padding:16px;display:flex;flex-direction:column;gap:12px}
+.px-ql-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.px-ql-head h3{margin:0;font-size:15px;font-weight:800}
+.px-ql-input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--px-border-default,#d4d4d8);background:var(--px-surface-1,#fff);color:var(--px-text-primary,#18181b);font-size:13.5px;box-sizing:border-box}
+.px-ql-res{padding:11px 12px;border-radius:10px;background:var(--px-surface-2,#f4f4f5);border:1px solid var(--px-border-subtle,#e4e4e7);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.px-pill-ok{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#16a34a;color:#fff}
+.px-pill-miss{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#dc2626;color:#fff}
+.px-pill-info{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#2563eb;color:#fff}
+
+/* Simple Semester Plan Table */
+.px-sp-card{padding:14px 16px;border-radius:14px;background:var(--px-surface-1,#fff);border:1px solid var(--px-border-subtle,#e4e4e7);margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.px-sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.px-sp-head h3{margin:0;font-size:14.5px;font-weight:800}
+.px-sp-inp{width:100%;min-width:110px;padding:5px 8px;border-radius:7px;border:1px solid var(--px-border-default,#d4d4d8);background:var(--px-surface-1,#fff);color:var(--px-text-primary,#18181b);font-size:12.5px}
+.px-sp-edge-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--px-text-muted,#52525b);align-items:center}
+.px-sp-dot{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+</style>
+<style id="peos-px-fab-styles">
+.px-fab-search{position:fixed;right:16px;bottom:18px;z-index:9980;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;border:1px solid var(--px-border-default,#d4d4d8);background:var(--px-accent,#2563eb);color:#fff;font-family:var(--px-font-sans,system-ui,sans-serif);font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(37,99,235,.32);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.px-fab-search:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(37,99,235,.4)}
+.px-fab-search .px-fab-kbd{background:rgba(255,255,255,.22);border-radius:6px;padding:1px 6px;font-size:10.5px;font-family:ui-monospace,monospace}
+@media (max-width:768px){.px-fab-search{bottom:74px;right:12px;padding:8px 12px}}
+</style>
+<style id="peos-px-gradfix-styles">
+/* Guarantee crisp visible SVG connecting lines on Course Dependency Map & tree */
+.vds-svg-layer{position:absolute!important;top:0!important;left:0!important;pointer-events:none!important;z-index:1!important;overflow:visible!important}
+.vds-svg-layer path{fill:none!important;stroke:#475569!important;stroke-width:2px!important;opacity:.92!important}
+.vds-svg-layer path.is-up,.vds-svg-layer path.vds-edge-up{stroke:#2563eb!important;stroke-width:2.5px!important;opacity:1!important}
+.vds-svg-layer path.is-down,.vds-svg-layer path.vds-edge-down{stroke:#059669!important;stroke-width:2.5px!important;opacity:1!important}
+.vds-svg-layer path.is-coreq,.vds-svg-layer path.vds-edge-coreq{stroke:#d97706!important;stroke-dasharray:6 3!important;stroke-width:2px!important;opacity:1!important}
+[data-theme="dark"] .vds-svg-layer path{stroke:#94a3b8!important}
+.vds-node{z-index:2!important}
+
+/* Color-coded course status nodes inside Course Dependency Map */
+.vds-node[data-status="done"],.vds-node.st-done{background:#dcfce7!important;border:2px solid #16a34a!important;color:#14532d!important}
+.vds-node[data-status="eligible"],.vds-node.st-eligible,.vds-node[data-status="available"]{background:#dbeafe!important;border:2px solid #2563eb!important;color:#1e3a8a!important}
+.vds-node[data-status="doing"],.vds-node.st-doing{background:#fef3c7!important;border:2px solid #d97706!important;color:#78350f!important}
+.vds-node[data-status="blocked"],.vds-node[data-status="todo"],.vds-node[data-status="locked"]{background:#f4f4f5!important;border:1.5px solid #a1a1aa!important;color:#27272a!important}
+[data-theme="dark"] .vds-node[data-status="done"]{background:#052e16!important;border-color:#22c55e!important;color:#dcfce7!important}
+[data-theme="dark"] .vds-node[data-status="eligible"],[data-theme="dark"] .vds-node[data-status="available"]{background:#172554!important;border-color:#3b82f6!important;color:#dbeafe!important}
+[data-theme="dark"] .vds-node[data-status="doing"]{background:#451a03!important;border-color:#f59e0b!important;color:#fef3c7!important}
+[data-theme="dark"] .vds-node[data-status="blocked"],[data-theme="dark"] .vds-node[data-status="todo"]{background:#27272a!important;border-color:#71717a!important;color:#e4e4e7!important}
+
+/* Major / Concentration selector bar before Graduation Reverse Check */
+.px-conc-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--px-surface-1,#fff);border:1px solid var(--px-border-default,#d4d4d8);margin-bottom:10px;font-family:var(--px-font-sans,system-ui,sans-serif)}
+.px-conc-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.px-conc-bar select,.px-conc-bar input[type="number"]{padding:5px 9px;border-radius:8px;border:1px solid var(--px-border-default,#d4d4d8);background:var(--px-surface-1,#fff);color:var(--px-text-primary,#18181b);font-size:12.5px}
+.px-cm-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--px-surface-1,#fff);border:1px solid var(--px-border-subtle,#e4e4e7);margin-bottom:8px;font-size:12px}
+.px-cm-swatch{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.px-cm-dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+</style>
 </head>
 <body>
 <div class="w" id="uw_root">
@@ -12253,10 +12332,10 @@ var cloudP=cloudInit();
       + toolbar
       + '<div class="px-pl-body' + (inspHtml ? '' : ' no-insp') + '"><div>' + mainHtml + '</div>' + inspHtml + '</div>'
       + '<div class="px-pl-foot">'
-      +   '<span>Tổng CTĐT: <b>' + data.totalCredits + '</b> TC</span>'
+      +   ('<span>Định mức CTĐT: <b>' + ((global.S && global.S.set && Number(global.S.set.req) > 0) ? Number(global.S.set.req) : 186) + '</b> TC <small style="opacity:.7">(kho: ' + data.totalCredits + ' TC gồm tự chọn)</small></span>')
       +   '<span>Đã đạt: <b style="color:var(--px-ok)">' + data.doneCredits + '</b> TC</span>'
       +   '<span>Đang học: <b style="color:var(--px-info)">' + data.doingCredits + '</b> TC</span>'
-      +   '<span>Còn lại: <b>' + Math.max(0, data.totalCredits - data.doneCredits) + '</b> TC</span>'
+      +   ('<span>Còn lại: <b>' + Math.max(0, ((global.S && global.S.set && Number(global.S.set.req) > 0) ? Number(global.S.set.req) : 186) - data.doneCredits) + '</b> TC</span>')
       +   (data.missingCount ? '<span style="color:var(--px-bad)">Thiếu ĐK: <b>' + data.missingCount + '</b></span>' : '')
       + '</div>'
       + legacyHtml
@@ -12489,8 +12568,7 @@ var cloudP=cloudInit();
       +   '<div><h1 class="px-home-title">Command Home</h1><p class="px-home-sub">Điều phối việc hôm nay, theo dõi tốt nghiệp và đi thẳng vào đúng workspace.</p></div>'
       +   '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
       +     (snap.streak ? U.Badge({ text: 'Streak ' + snap.streak + ' ngày', tone: 'spec' }) : '')
-      +     U.Button({ label: _showLegacyHome ? 'Ẩn Home gốc' : 'Xem Home gốc', size: 'sm', variant: 'ghost', onClick: 'PEOS_HOME_V2.toggleLegacyHome()' })
-      +   '</div>'
++   '</div>'
       + '</div>'
       + '<div class="px-bento-top">' + heroCell + pulseCell + '</div>'
       + '<div class="px-bento-bot">' + warnCell + projCell + regCell + '</div>'
@@ -13522,6 +13600,577 @@ var cloudP=cloudInit();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+</script>
+<script id="peos-px-uxbatch">
+(function (global) {
+  'use strict';
+
+  var SIMPLE_PLAN_KEY = 'peos_simple_plan_v1';
+  var _qlOpen = false;
+  var _qlQuery = '';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function arr(v) { return Array.isArray(v) ? v : []; }
+
+  /* ------------------------------------------------------------------
+   * 3. Normalized Prerequisite Sync (checks BOTH S.prog AND S.courses!)
+   * ------------------------------------------------------------------ */
+  function normCode(code) {
+    return String(code == null ? '' : code).replace(/\s+/g, '').toUpperCase().trim();
+  }
+
+  function getProgList() {
+    if (typeof global.prog === 'function') {
+      try { return arr(global.prog()); } catch (e) {}
+    }
+    return arr((global.S || {}).prog);
+  }
+
+  function findProgCourse(code) {
+    var target = normCode(code);
+    if (!target) return null;
+    if (typeof global.pget === 'function') {
+      try {
+        var direct = global.pget(code);
+        if (direct) return direct;
+      } catch (e) {}
+    }
+    var list = getProgList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && normCode(list[i].code) === target) return list[i];
+    }
+    return null;
+  }
+
+  function isCourseDoneSynced(code) {
+    var target = normCode(code);
+    if (!target) return false;
+
+    // 1. Check S.prog / pget (normalized)
+    var pc = findProgCourse(target);
+    if (pc && (pc.st === 'done' || pc.done === true)) return true;
+
+    // 2. Check S.courses (handles entries recorded in Academic Record tab!)
+    var courses = arr((global.S || {}).courses);
+    for (var i = 0; i < courses.length; i++) {
+      var c = courses[i];
+      if (!c) continue;
+      var cCode = normCode(c.code || '');
+      var cName = normCode(c.n || c.name || '');
+      var matched = (cCode && cCode === target) || (cName && (cName === target || cName.indexOf(target) === 0));
+      if (matched) {
+        var hasGrade = (c.sc !== undefined && c.sc !== null && c.sc !== '' && !isNaN(Number(c.sc)));
+        if (c.done === true || c.st === 'done' || hasGrade) return true;
+      }
+    }
+    return false;
+  }
+
+  function inspectPrereq(code) {
+    var pc = findProgCourse(code);
+    if (!pc) {
+      return { found: false, code: String(code || '').toUpperCase().trim(), done: isCourseDoneSynced(code), ok: true, missing: [], satisfied: [], rawPre: '' };
+    }
+    var rawPre = String(pc.pre || '').trim();
+    var satisfied = [];
+    var missing = [];
+    var groups = [];
+    if (typeof global.parsePre === 'function') {
+      try { groups = arr(global.parsePre(rawPre)); } catch (e) { groups = []; }
+    } else if (rawPre) {
+      rawPre.split(',').forEach(function (part) {
+        var orItems = part.split(/\/|\bor\b/i).map(function (x) {
+          var m = x.match(/[A-Za-z]{2,5}\s*\d{2,4}[A-Za-z]?/);
+          return m ? { c: m[0].replace(/\s+/g, ' ').trim(), sh: /song\s*hành|coreq/i.test(x) } : null;
+        }).filter(Boolean);
+        if (orItems.length) groups.push(orItems);
+      });
+    }
+
+    groups.forEach(function (g) {
+      var valid = arr(g).filter(function (a) { return a && a.c; });
+      if (!valid.length) return;
+      var hit = valid.find(function (a) { return isCourseDoneSynced(a.c); });
+      if (hit) satisfied.push(hit.c);
+      else missing.push(valid.map(function (a) { return a.c; }).join(' hoặc '));
+    });
+
+    return {
+      found: true,
+      code: pc.code,
+      name: pc.name || '',
+      credits: Number(pc.cr || pc.credits || 0) || 0,
+      done: isCourseDoneSynced(pc.code),
+      ok: missing.length === 0,
+      missing: missing,
+      satisfied: satisfied,
+      rawPre: rawPre
+    };
+  }
+
+  // Upgrade global.regBatchPreCheck so "So sánh & Xếp lịch ĐK" sees ECE 100 done from S.courses too!
+  if (typeof global.regBatchPreCheck === 'function' && !global.regBatchPreCheck.__pxSynced) {
+    var _origRegBatch = global.regBatchPreCheck;
+    var _syncedRegBatch = function (code, activeSet) {
+      var info = inspectPrereq(code);
+      if (!info.found) return _origRegBatch.apply(this, arguments);
+      var origRes = _origRegBatch.apply(this, arguments);
+      if (!origRes || !Array.isArray(origRes.missing)) return origRes;
+      // Filter out any prerequisite group where at least one course is DONE in S.courses or S.prog
+      var remainingMissing = origRes.missing.filter(function (grp) {
+        return !arr(grp).some(function (a) { return a && isCourseDoneSynced(a.c); });
+      });
+      return Object.assign({}, origRes, {
+        missing: remainingMissing,
+        ok: remainingMissing.length === 0 && !origRes.engMissing
+      });
+    };
+    _syncedRegBatch.__pxSynced = true;
+    global.regBatchPreCheck = _syncedRegBatch;
+  }
+
+  /* ------------------------------------------------------------------
+   * 2. Scroll Preservation on draw() — fixes gia phả ngang jump-to-start
+   * ------------------------------------------------------------------ */
+  if (typeof global.draw === 'function' && !global.draw.__pxScrollGuard) {
+    var _origDrawSG = global.draw;
+    var _lastViewSG = null;
+    var _guardedDraw = function () {
+      var curView = (typeof global.view === 'string') ? global.view : null;
+      var sameView = (curView !== null && curView === _lastViewSG);
+      var winY = (typeof global.scrollY === 'number') ? global.scrollY : 0;
+      var saved = [];
+      if (sameView && typeof document !== 'undefined') {
+        try {
+          var nodes = document.querySelectorAll('[data-scroll-key], .vds-canvas-wrap, .kh-tree, .px-guide-table-wrap, div[style*="overflow-x"], div[style*="overflow:auto"]');
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el.scrollLeft > 0 || el.scrollTop > 0) {
+              saved.push({ idx: i, key: el.getAttribute('data-scroll-key') || '', id: el.id || '', x: el.scrollLeft, y: el.scrollTop });
+            }
+          }
+        } catch (e) {}
+      }
+      var res = _origDrawSG.apply(this, arguments);
+      _lastViewSG = (typeof global.view === 'string') ? global.view : curView;
+      if (sameView && typeof document !== 'undefined' && saved.length) {
+        var restore = function () {
+          try {
+            var nodesAfter = document.querySelectorAll('[data-scroll-key], .vds-canvas-wrap, .kh-tree, .px-guide-table-wrap, div[style*="overflow-x"], div[style*="overflow:auto"]');
+            saved.forEach(function (s) {
+              var target = (s.id && document.getElementById(s.id)) || nodesAfter[s.idx];
+              if (target) { target.scrollLeft = s.x; target.scrollTop = s.y; }
+            });
+            if (typeof global.scrollTo === 'function') global.scrollTo(0, winY);
+          } catch (e) {}
+        };
+        if (typeof global.requestAnimationFrame === 'function') global.requestAnimationFrame(restore);
+        else setTimeout(restore, 0);
+      }
+      return res;
+    };
+    _guardedDraw.__pxScrollGuard = true;
+    global.draw = _guardedDraw;
+  }
+
+  /* ------------------------------------------------------------------
+   * 1. New PEOS NEXT Guide with Complete Feature Map Table
+   * ------------------------------------------------------------------ */
+  var FEATURE_MAP = [
+    ['Home', 'Command Home', 'home', 'MIT Today, Inbox, Graduation Pulse, Cảnh báo & 6 vùng chức năng', 'home'],
+    ['Học thuật', 'Kế hoạch tốt nghiệp', 'academy/planner', 'Bảng Kế hoạch giản dị (nhập mã môn + xem tiên quyết tức thì), Dò tốt nghiệp, Gia phả ngang, So sánh & Xếp lịch ĐK', 'kh'],
+    ['Học thuật', 'Course Dependency Map', 'academy/planner?mode=graph', 'Sơ đồ phụ thuộc có dây nối mũi tên màu (xanh dương: tiên quyết, xanh lá: mở khóa, cam: song hành)', 'coursemap'],
+    ['Học thuật', 'Học phần & Điểm số', 'academy/record', 'Danh sách môn đã học, điểm số, GPA (nguồn đồng bộ tiên quyết với bảng ĐK)', 'acad'],
+    ['Học thuật', 'Du học Nhật', 'academy/jp', 'Kế hoạch & checklist hồ sơ du học Nhật', 'jp'],
+    ['Kỹ thuật', 'Cây kỹ năng', 'engineering/skills', 'Bản đồ kỹ năng 20 node tương tác (tách bạch XP và Mastery)', 'skillcanvas'],
+    ['Kỹ thuật', 'Ma trận năng lực', 'engineering/matrix', 'Bảng đối chiếu kỹ năng theo miền, cấp độ & số minh chứng (độc lập)', 'engmatrix'],
+    ['Kỹ thuật', 'Kho minh chứng', 'engineering/evidence', 'Kho dự án có số liệu/repo, tài liệu & cột mốc đã đạt (độc lập)', 'engevidence'],
+    ['Tri thức', 'Tài liệu & Soạn thảo', 'knowledge/docs', 'Kho tài liệu, thẻ ghi chú & Universal Editor', 'kho'],
+    ['Tri thức', 'Đồ thị tri thức', 'knowledge/graph', 'Sơ đồ & bản đồ liên kết kiến thức', 'map'],
+    ['Tri thức', 'Xưởng soạn thảo', 'knowledge/studio', 'Chuyển đổi LaTeX Builder và Mẫu đơn / Email', 'tex'],
+    ['Dự án', 'Bảng dự án', 'projects/board', 'Kanban lọc theo trạng thái (Ý tưởng / Đang làm / Hoàn thành) + CRUD', 'proj'],
+    ['Dự án', 'Lộ trình & Mốc', 'projects/roadmap', 'Hợp nhất biểu đồ Gantt, Cột mốc & Plan A/B', 'gantt'],
+    ['Ngoại ngữ', 'Từ vựng & SRS', 'language/srs', 'Ôn tập từ vựng lặp lại ngắt quãng', 'voc'],
+    ['Ngoại ngữ', 'Nền tảng tiếng Nhật', 'language/jp-base', 'Nhật ký phút học 7 ngày, JLPT / IELTS trung thực', 'lang'],
+    ['Đời sống', 'Lịch & Thói quen', 'life/schedule', 'Lịch trình, thói quen, đếm ngược & Timer tập trung', 'plan'],
+    ['Đời sống', 'Chiến lược & Nhật ký', 'life/strategy', 'Tầm nhìn, nhật ký 14 ngày & log quyết định', 'strat'],
+    ['Hệ thống', 'Dữ liệu & An toàn', 'system/data', 'Sao lưu, trạng thái Phase 1-B (BLOCKED) & nút Quay về Vỏ cũ', 'data'],
+    ['Hệ thống', 'Cài đặt & Hướng dẫn', 'system/settings', 'Tích hợp, Plugins và Bản đồ hướng dẫn mới này', 'guide']
+  ];
+
+  function renderNewGuideView() {
+    var rows = FEATURE_MAP.map(function (r) {
+      return '<tr>'
+        + '<td><strong>' + esc(r[0]) + '</strong></td>'
+        + '<td>' + esc(r[1]) + '</td>'
+        + '<td><code>' + esc(r[2]) + '</code></td>'
+        + '<td>' + esc(r[3]) + '</td>'
+        + '<td><button type="button" class="px-guide-link" onclick="PEOS_UX.jump(\'' + esc(r[2]) + '\',\'' + esc(r[4]) + '\')">Mở →</button></td>'
+        + '</tr>';
+    }).join('');
+
+    return ''
+      + '<section class="px-guide" aria-label="Hướng dẫn PEOS NEXT v2.21">'
+      + '  <div class="px-guide-hero">'
+      + '    <div>'
+      + '      <h2>Hướng dẫn &amp; Bản đồ Vị trí Chức năng (PEOS NEXT v2.21)</h2>'
+      + '      <p>Tra cứu nhanh mọi workspace, lối tắt bàn phím, và đường dẫn từ giao diện cũ sang giao diện mới.</p>'
+      + '    </div>'
+      + '    <div style="display:flex;gap:6px;flex-wrap:wrap">'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_QUICK_LOOKUP.open()">Tra nhanh môn &amp; tiên quyết</button>'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_UX.jump(\'academy/planner\',\'kh\')">So sánh lớp &amp; Dò tốt nghiệp</button>'
+      + '    </div>'
+      + '  </div>'
+      + '  <div class="px-guide-table-wrap">'
+      + '    <table class="px-guide-table">'
+      + '      <thead><tr><th>Vùng (Region)</th><th>Chức năng / Workspace</th><th>Route</th><th>Vị trí &amp; Nội dung chính</th><th>Đi nhanh</th></tr></thead>'
+      + '      <tbody>' + rows + '</tbody>'
+      + '    </table>'
+      + '  </div>'
+      + '  <div class="px-s4b-stats px-s4b-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'
+      + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Mở Command Palette</span><span class="px-s4b-stat-v"><span class="px-kbd">Ctrl+K</span></span><span class="px-s4b-stat-h">Tìm và nhảy tới mọi màn hình</span></div>'
+      + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Thu / Mở thanh trái</span><span class="px-s4b-stat-v"><span class="px-kbd">[</span></span><span class="px-s4b-stat-h">Chuyển đổi Slim Rail</span></div>'
+      + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Đóng popup / Tra nhanh</span><span class="px-s4b-stat-v"><span class="px-kbd">Esc</span></span><span class="px-s4b-stat-h">Đóng nhanh mọi cửa sổ tạm</span></div>'
+      + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Đồng bộ tiên quyết</span><span class="px-s4b-stat-v" style="font-size:13px">S.prog + S.courses</span><span class="px-s4b-stat-h">Chuẩn hóa mã môn (VD: ECE100 = ECE 100)</span></div>'
+      + '  </div>'
+      + '</section>';
+  }
+
+  /* ------------------------------------------------------------------
+   * 4. Transient Quick-Lookup Popup (PEOS_QUICK_LOOKUP)
+   * ------------------------------------------------------------------ */
+  function renderQuickLookupDom() {
+    if (typeof document === 'undefined' || !document.body) return;
+    var existing = document.getElementById('px-ql-root');
+    if (!_qlOpen) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!existing) {
+      existing = document.createElement('div');
+      existing.id = 'px-ql-root';
+      document.body.appendChild(existing);
+    }
+
+    var infoHtml = '<div class="px-ql-res">Nhập mã môn (ví dụ: <strong>ECE 100</strong>, <strong>ECE 305</strong>, <strong>ACE 391</strong>) để kiểm tra tiên quyết và trạng thái hoàn thành ngay lập tức.</div>';
+    if (_qlQuery.trim()) {
+      var info = inspectPrereq(_qlQuery);
+      var statusBadge = info.done
+        ? '<span class="px-pill-ok">Đã hoàn thành</span>'
+        : (info.ok ? '<span class="px-pill-info">Đủ tiên quyết</span>' : '<span class="px-pill-miss">Thiếu tiên quyết</span>');
+      infoHtml = '<div class="px-ql-res">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>' + esc(info.code) + (info.name ? ' — ' + esc(info.name) : '') + '</strong>' + statusBadge + '</div>'
+        + (info.credits ? '<div>Tín chỉ: <strong>' + info.credits + '</strong></div>' : '')
+        + (info.satisfied.length ? '<div>Đã đạt: ' + esc(info.satisfied.join(', ')) + '</div>' : '')
+        + (info.missing.length ? '<div style="color:#dc2626"><strong>Còn thiếu:</strong> ' + esc(info.missing.join(' | ')) + '</div>' : (info.found ? '<div>Không thiếu tiên quyết nào.</div>' : '<div>Không tìm thấy môn này trong chương trình mẫu (đã kiểm tra S.courses).</div>'))
+        + '</div>';
+    }
+
+    existing.innerHTML = ''
+      + '<div class="px-ql-backdrop" onclick="if(event.target===this)PEOS_QUICK_LOOKUP.close()">'
+      + '  <div class="px-ql-modal" role="dialog" aria-modal="true" aria-label="Tra nhanh môn học và tiên quyết">'
+      + '    <div class="px-ql-head"><h3>Tra nhanh Tiên quyết &amp; Môn học</h3><button type="button" class="px-s4b-btn" onclick="PEOS_QUICK_LOOKUP.close()">Đóng (Esc)</button></div>'
+      + '    <input id="px-ql-inp" class="px-ql-input" type="search" placeholder="Gõ mã môn (VD: ECE 100, ECE 305)..." value="' + esc(_qlQuery) + '" oninput="PEOS_QUICK_LOOKUP.setQuery(this.value)">'
+      +      infoHtml
+      + '    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_QUICK_LOOKUP.close();PEOS_UX.jump(\'academy/planner\',\'kh\')">Mở Kế hoạch tốt nghiệp</button>'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_QUICK_LOOKUP.close();PEOS_UX.jump(\'academy/planner?mode=graph\',\'coursemap\')">Xem Course Map</button>'
+      + '    </div>'
+      + '  </div>'
+      + '</div>';
+  }
+
+  var qlApi = {
+    open: function (initialQuery) {
+      _qlOpen = true;
+      if (typeof initialQuery === 'string') _qlQuery = initialQuery;
+      renderQuickLookupDom();
+      if (typeof document !== 'undefined') {
+        setTimeout(function () {
+          var inp = document.getElementById('px-ql-inp');
+          if (inp) inp.focus();
+        }, 15);
+      }
+    },
+    close: function () { _qlOpen = false; renderQuickLookupDom(); },
+    setQuery: function (q) {
+      _qlQuery = String(q || '');
+      renderQuickLookupDom();
+      if (typeof document !== 'undefined') {
+        var inp = document.getElementById('px-ql-inp');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
+      }
+    }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && _qlOpen) {
+        ev.preventDefault();
+        qlApi.close();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 6. Simple Semester Plan Table (isolated key peos_simple_plan_v1)
+   * ------------------------------------------------------------------ */
+  function loadSimplePlan() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        var raw = localStorage.getItem(SIMPLE_PLAN_KEY);
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (Array.isArray(p) && p.length) return p;
+        }
+      }
+    } catch (_) {}
+    return [
+      { term: 'HK2', code: '' },
+      { term: 'HK2', code: '' },
+      { term: 'HK2', code: '' }
+    ];
+  }
+
+  var _simpleRows = loadSimplePlan();
+  function saveSimplePlan() {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(SIMPLE_PLAN_KEY, JSON.stringify(_simpleRows)); } catch (_) {}
+  }
+
+  function renderSimplePlanTable() {
+    var progList = getProgList();
+    var datalistOpts = progList.map(function (c) {
+      return '<option value="' + esc(c.code) + '">' + esc(c.name || '') + '</option>';
+    }).join('');
+
+    var rowsHtml = _simpleRows.map(function (row, idx) {
+      var info = row.code && row.code.trim() ? inspectPrereq(row.code) : null;
+      var preCell = '<span style="color:var(--px-text-muted,#71717a)">Nhập mã môn để xem...</span>';
+      var crCell = '—';
+      if (info) {
+        crCell = info.credits ? String(info.credits) : '—';
+        if (info.done) preCell = '<span class="px-pill-ok">Đã xong</span>';
+        else if (info.missing.length) preCell = '<span class="px-pill-miss">Thiếu</span> ' + esc(info.missing.join(' | '));
+        else if (info.found) preCell = '<span class="px-pill-info">Đủ tiên quyết</span>';
+        else preCell = 'Chưa có trong chương trình';
+      }
+      return '<tr>'
+        + '<td><input class="px-sp-inp" style="max-width:86px" value="' + esc(row.term || '') + '" onchange="PEOS_SIMPLE_PLANNER.update(' + idx + ',\'term\',this.value)" placeholder="HK2"></td>'
+        + '<td><input class="px-sp-inp" list="px-sp-codes" value="' + esc(row.code || '') + '" oninput="PEOS_SIMPLE_PLANNER.update(' + idx + ',\'code\',this.value)" placeholder="VD: ECE 211"></td>'
+        + '<td>' + preCell + '</td>'
+        + '<td style="text-align:center">' + esc(crCell) + '</td>'
+        + '<td style="text-align:center"><button type="button" class="px-s4b-btn" onclick="PEOS_SIMPLE_PLANNER.remove(' + idx + ')">×</button></td>'
+        + '</tr>';
+    }).join('');
+
+    return ''
+      + '<datalist id="px-sp-codes">' + datalistOpts + '</datalist>'
+      + '<section class="px-sp-card" aria-label="Bảng kế hoạch học kỳ giản dị">'
+      + '  <div class="px-sp-head">'
+      + '    <h3>Kế hoạch học kỳ giản dị (Nhập mã môn → xem tiên quyết tức thì)</h3>'
+      + '    <div style="display:flex;gap:6px;flex-wrap:wrap">'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_QUICK_LOOKUP.open()">Tra nhanh popup</button>'
+      + '      <button type="button" class="px-s4b-btn" onclick="PEOS_SIMPLE_PLANNER.add()">+ Thêm dòng</button>'
+      + '    </div>'
+      + '  </div>'
+      + '  <div class="px-guide-table-wrap">'
+      + '    <table class="px-guide-table">'
+      + '      <thead><tr><th>Học kỳ</th><th>Mã môn</th><th>Trạng thái &amp; Tiên quyết (đồng bộ S.prog + S.courses)</th><th style="text-align:center">TC</th><th style="text-align:center">Xóa</th></tr></thead>'
+      + '      <tbody>' + rowsHtml + '</tbody>'
+      + '    </table>'
+      + '  </div>'
+      + '  <div class="px-sp-edge-legend">'
+      + '    <span><strong>Chú giải dây nối Course Map:</strong></span>'
+      + '    <span><span class="px-sp-dot" style="background:#2563eb"></span>Tiên quyết</span>'
+      + '    <span><span class="px-sp-dot" style="background:#059669"></span>Môn mở khóa</span>'
+      + '    <span><span class="px-sp-dot" style="background:#f59e0b"></span>Song hành</span>'
+      + '  </div>'
+      + '</section>';
+  }
+
+  var spApi = {
+    STORAGE_KEY: SIMPLE_PLAN_KEY,
+    render: renderSimplePlanTable,
+    getRows: function () { return _simpleRows.slice(); },
+    add: function () { _simpleRows.push({ term: 'HK2', code: '' }); saveSimplePlan(); if (typeof global.draw === 'function') global.draw(); },
+    remove: function (i) { _simpleRows.splice(i, 1); saveSimplePlan(); if (typeof global.draw === 'function') global.draw(); },
+    update: function (i, field, val) {
+      if (!_simpleRows[i]) return;
+      _simpleRows[i][field] = String(val || '');
+      saveSimplePlan();
+      if (typeof global.draw === 'function') global.draw();
+    }
+  };
+
+  // Replace VW.guide with the new PEOS NEXT Guide!
+  if (global.VW) {
+    global.VW.guide = ['Hướng dẫn & Bản đồ', renderNewGuideView];
+    // Prepend Simple Semester Plan Table on VW.kh when shell enabled
+    if (global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxSimplePlanWrapped) {
+      var _origKh = global.VW.kh[1];
+      var _wrappedKh = function () {
+        var body = _origKh.apply(this, arguments);
+        return renderSimplePlanTable() + body;
+      };
+      _wrappedKh.__pxSimplePlanWrapped = true;
+      global.VW.kh[1] = _wrappedKh;
+    }
+  }
+
+  var uxApi = {
+    FEATURE_MAP: FEATURE_MAP,
+    normCode: normCode,
+    isCourseDoneSynced: isCourseDoneSynced,
+    inspectPrereq: inspectPrereq,
+    renderNewGuideView: renderNewGuideView,
+    jump: function (route, fallbackVw) {
+      if (global.PEOS_ROUTER && typeof global.PEOS_ROUTER.navigate === 'function') {
+        global.PEOS_ROUTER.navigate(route);
+      } else if (typeof global.go === 'function' && fallbackVw) {
+        global.go(fallbackVw);
+      }
+    }
+  };
+
+  global.PEOS_PRE_SYNC = { normCode: normCode, isCourseDoneSynced: isCourseDoneSynced, inspectPrereq: inspectPrereq };
+  global.PEOS_QUICK_LOOKUP = qlApi;
+  global.PEOS_SIMPLE_PLANNER = spApi;
+  global.PEOS_UX = uxApi;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { PEOS_UX: uxApi, PEOS_QUICK_LOOKUP: qlApi, PEOS_SIMPLE_PLANNER: spApi, PEOS_PRE_SYNC: global.PEOS_PRE_SYNC };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script id="peos-px-fab">
+(function (global) {
+  'use strict';
+  function mountFab() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.getElementById('px-fab-search')) return;
+    var btn = document.createElement('button');
+    btn.id = 'px-fab-search';
+    btn.type = 'button';
+    btn.className = 'px-fab-search';
+    btn.setAttribute('aria-label', 'Tìm nhanh (Ctrl+K)');
+    btn.innerHTML = '<span>Tìm nhanh</span><span class="px-fab-kbd">Ctrl+K</span>';
+    btn.onclick = function () {
+      if (global.PEOS_SHELL && global.PEOS_SHELL.getState && global.PEOS_SHELL.getState().enabled && typeof global.PEOS_SHELL.togglePalette === 'function') {
+        global.PEOS_SHELL.togglePalette(true);
+      } else if (global.PEOS_QUICK_LOOKUP && typeof global.PEOS_QUICK_LOOKUP.open === 'function') {
+        global.PEOS_QUICK_LOOKUP.open();
+      }
+    };
+    document.body.appendChild(btn);
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountFab);
+    else mountFab();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="peos-px-gradfix">
+(function (global) {
+  'use strict';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function getConcs() {
+    var list = (typeof global.prog === 'function') ? global.prog() : ((global.S && global.S.prog) || []);
+    var set = {};
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      if (c && c.conc && String(c.conc).trim()) set[String(c.conc).trim()] = true;
+    });
+    return Object.keys(set).sort();
+  }
+
+  function getReqCredits() {
+    return (global.S && global.S.set && Number(global.S.set.req) > 0) ? Number(global.S.set.req) : 186;
+  }
+
+  function renderConcSelectorBar() {
+    var concs = getConcs();
+    var S = global.S || {};
+    var curConc = (S.set && S.set.concSel) ? String(S.set.concSel) : '';
+    var req = getReqCredits();
+
+    var concCtrl = concs.length
+      ? '<select aria-label="Chọn chuyên ngành" onchange="PEOS_GRAD_FIX.setConc(this.value)">'
+        + '<option value="">-- Chọn chuyên ngành trước khi dò --</option>'
+        + concs.map(function (cn) { return '<option value="' + esc(cn) + '"' + (cn === curConc ? ' selected' : '') + '>' + esc(cn) + '</option>'; }).join('')
+        + '</select>'
+      : '<input type="text" style="padding:5px 9px;border-radius:8px;border:1px solid #d4d4d8;font-size:12.5px" placeholder="Nhập chuyên ngành (VD: Điều khiển & TĐH)" value="' + esc(curConc) + '" onchange="PEOS_GRAD_FIX.setConc(this.value)">';
+
+    return ''
+      + '<div class="px-conc-bar" aria-label="Chọn chuyên ngành và định mức tín chỉ">'
+      + '  <div class="px-conc-left"><strong>Bước 1 — Chuyên ngành:</strong> ' + concCtrl + '</div>'
+      + '  <div class="px-conc-left">'
+      + '    <label for="px-req-cr"><strong>Định mức tốt nghiệp:</strong></label>'
+      + '    <input id="px-req-cr" type="number" min="60" max="300" value="' + req + '" style="width:74px" onchange="PEOS_GRAD_FIX.setReq(this.value)">'
+      + '    <span>TC <small style="opacity:.7">(không gộp tự chọn)</small></span>'
+      + '  </div>'
+      + '</div>';
+  }
+
+  function renderCourseMapLegend() {
+    return ''
+      + '<div class="px-cm-legend" aria-label="Chú giải màu trạng thái môn học">'
+      + '  <span style="font-weight:700;margin-right:4px">Trạng thái môn:</span>'
+      + '  <span class="px-cm-swatch"><span class="px-cm-dot" style="background:#dcfce7;border:1.5px solid #16a34a"></span>Đã hoàn thành</span>'
+      + '  <span class="px-cm-swatch"><span class="px-cm-dot" style="background:#dbeafe;border:1.5px solid #2563eb"></span>Đủ điều kiện ĐK</span>'
+      + '  <span class="px-cm-swatch"><span class="px-cm-dot" style="background:#fef3c7;border:1.5px solid #d97706"></span>Đang học</span>'
+      + '  <span class="px-cm-swatch"><span class="px-cm-dot" style="background:#f4f4f5;border:1.5px solid #a1a1aa"></span>Chưa ĐK / Thiếu tiên quyết</span>'
+      + '</div>';
+  }
+
+  if (global.VW) {
+    if (global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxConcWrapped) {
+      var _origKh = global.VW.kh[1];
+      var _wKh = function () { return renderConcSelectorBar() + _origKh.apply(this, arguments); };
+      _wKh.__pxConcWrapped = true;
+      global.VW.kh[1] = _wKh;
+    }
+    if (global.VW.coursemap && typeof global.VW.coursemap[1] === 'function' && !global.VW.coursemap[1].__pxLegendWrapped) {
+      var _origCm = global.VW.coursemap[1];
+      var _wCm = function () { return renderCourseMapLegend() + _origCm.apply(this, arguments); };
+      _wCm.__pxLegendWrapped = true;
+      global.VW.coursemap[1] = _wCm;
+    }
+  }
+
+  global.PEOS_GRAD_FIX = {
+    getConcs: getConcs,
+    getReqCredits: getReqCredits,
+    renderConcSelectorBar: renderConcSelectorBar,
+    renderCourseMapLegend: renderCourseMapLegend,
+    setConc: function (val) {
+      if (!global.S) return;
+      global.S.set = global.S.set || {};
+      global.S.set.concSel = String(val || '').trim();
+      if (typeof global.save === 'function') global.save();
+      if (typeof global.draw === 'function') global.draw();
+    },
+    setReq: function (val) {
+      var n = Number(val);
+      if (!global.S || !isFinite(n) || n <= 0) return;
+      global.S.set = global.S.set || {};
+      global.S.set.req = Math.round(n);
+      if (typeof global.save === 'function') global.save();
+      if (typeof global.draw === 'function') global.draw();
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 </body>
 </html>
