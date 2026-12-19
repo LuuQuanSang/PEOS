@@ -17589,5 +17589,455 @@ var cloudP=cloudInit();
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<style id="peos-px-acad-fix-styles">
+/* ===== Fix Matrix 1-Column Bug: Responsive Multi-Column Grid ===== */
+.px-matrix-scroll{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(225px,1fr))!important;
+  gap:12px!important;
+  overflow-x:visible!important;
+  align-items:start!important;
+}
+.px-term-col{
+  flex:none!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:120px!important;
+}
+.px-term-col.is-wide-grid{
+  grid-column:1 / -1!important;
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;
+  gap:8px!important;
+}
+.px-term-col.is-wide-grid > .px-term-head{
+  grid-column:1 / -1!important;
+}
+
+/* ===== Restored Notification Bell in PEOS_SHELL Topbar ===== */
+.px-topbar-notif{
+  display:inline-flex;align-items:center;gap:4px;
+  border:1px solid rgba(148,163,184,.35);
+  background:rgba(15,23,42,.08);
+  color:inherit;
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:12px;font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease;
+  white-space:nowrap;
+}
+.px-topbar-notif:hover{background:rgba(56,189,248,.18);border-color:#38bdf8}
+.px-topbar-notif .px-nt-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;
+  background:#ef4444;color:#fff;
+  font-size:10px;font-weight:800;line-height:1;
+}
+.px-topbar-notif .px-nt-badge:empty{display:none}
+.px-acad-order-hint{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  padding:7px 12px;margin:0 0 10px;border-radius:10px;
+  background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.25);
+  font-size:12px;
+}
+</style>
+<script id="peos-px-acad-fix">
+(function (global) {
+  'use strict';
+
+  function normCode(c) {
+    return String(c == null ? '' : c).replace(/\s+/g, '').toUpperCase();
+  }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+
+  /* ------------------------------------------------------------------
+   * 1. Global Focus & Caret Restoration Guard around window.draw()
+   *    Fixes input focus-loss / jitter on every keystroke in search boxes
+   * ------------------------------------------------------------------ */
+  function captureFocusState() {
+    if (typeof document === 'undefined') return null;
+    var el = document.activeElement;
+    if (!el) return null;
+    var tag = (el.tagName || '').toUpperCase();
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') return null;
+    var type = (el.type || 'text').toLowerCase();
+    if (type === 'checkbox' || type === 'radio' || type === 'button' || type === 'submit') return null;
+    var start = null, end = null;
+    try { start = el.selectionStart; end = el.selectionEnd; } catch (_) {}
+    return {
+      id: el.id || '',
+      tag: tag,
+      type: type,
+      placeholder: el.getAttribute('placeholder') || '',
+      oninput: el.getAttribute('oninput') || '',
+      ariaLabel: el.getAttribute('aria-label') || '',
+      value: el.value,
+      start: start,
+      end: end
+    };
+  }
+
+  function restoreFocusState(st) {
+    if (!st || typeof document === 'undefined') return false;
+    var target = null;
+    if (st.id) {
+      target = document.getElementById(st.id);
+    }
+    if (!target) {
+      var list = document.querySelectorAll(st.tag.toLowerCase());
+      for (var i = 0; i < list.length; i++) {
+        var cand = list[i];
+        var matchOnInput = st.oninput && cand.getAttribute('oninput') === st.oninput;
+        var matchAria = st.ariaLabel && cand.getAttribute('aria-label') === st.ariaLabel;
+        var matchPh = st.placeholder && cand.getAttribute('placeholder') === st.placeholder;
+        if (matchOnInput || (matchAria && matchPh) || (matchPh && cand.value === st.value)) {
+          target = cand;
+          break;
+        }
+      }
+    }
+    if (!target) return false;
+    try {
+      if (document.activeElement !== target) target.focus({ preventScroll: true });
+      if (st.start !== null && st.end !== null && typeof target.setSelectionRange === 'function') {
+        var len = (target.value || '').length;
+        target.setSelectionRange(Math.min(st.start, len), Math.min(st.end, len));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * 2. Wide-Grid Enhancer for Matrix Columns (>6 tiles or "Chưa xếp kỳ")
+   * ------------------------------------------------------------------ */
+  function enhanceMatrixLayout() {
+    if (typeof document === 'undefined') return 0;
+    var cols = document.querySelectorAll('.px-term-col');
+    var fixed = 0;
+    for (var i = 0; i < cols.length; i++) {
+      var col = cols[i];
+      var tiles = col.querySelectorAll('.px-course-tile').length;
+      var head = col.querySelector('.px-term-head');
+      var headText = head ? (head.textContent || '') : '';
+      if (tiles > 6 || headText.indexOf('Chưa xếp kỳ') !== -1) {
+        if (!col.classList.contains('is-wide-grid')) {
+          col.classList.add('is-wide-grid');
+          fixed++;
+        }
+      }
+    }
+    return fixed;
+  }
+
+  /* ------------------------------------------------------------------
+   * 3. Restore Notification Bell in PEOS_SHELL #px-topbar
+   * ------------------------------------------------------------------ */
+  function getNotifCount() {
+    try {
+      if (typeof global.uwCollectNotifs === 'function') {
+        return arr(global.uwCollectNotifs()).length;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function injectTopbarNotif() {
+    if (typeof document === 'undefined') return false;
+    var topbar = document.getElementById('px-topbar');
+    if (!topbar) return false;
+    var btn = document.getElementById('px-topbar-notif-btn');
+    var cnt = getNotifCount();
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'px-topbar-notif-btn';
+      btn.type = 'button';
+      btn.className = 'px-topbar-notif';
+      btn.setAttribute('aria-label', 'Mở trung tâm thông báo');
+      btn.title = 'Trung tâm Thông báo';
+      btn.onclick = function () {
+        if (typeof global.notifOpen === 'function') {
+          global.notifOpen();
+        } else if (typeof global.toast === 'function') {
+          global.toast('Không tìm thấy hàm notifOpen()');
+        }
+      };
+      btn.innerHTML = '🔔 <span class="px-nt-badge" id="px-nt-badge">' + (cnt > 0 ? cnt : '') + '</span>';
+      topbar.appendChild(btn);
+    } else {
+      var badge = document.getElementById('px-nt-badge');
+      if (badge) badge.textContent = cnt > 0 ? String(cnt) : '';
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------
+   * 4. Synced Prereq & Course Status Wrapper on PEOS_COURSE_MAP
+   *    Fixes: completed prerequisite still flagged as missing
+   * ------------------------------------------------------------------ */
+  function isDoneSynced(code, src) {
+    var norm = normCode(code);
+    if (!norm) return false;
+    if (global.PEOS_PRE_SYNC && typeof global.PEOS_PRE_SYNC.isCourseDoneSynced === 'function') {
+      try {
+        if (global.PEOS_PRE_SYNC.isCourseDoneSynced(code, src)) return true;
+      } catch (_) {}
+    }
+    var S = src || global.S || {};
+    var prog = S.prog || {};
+    var pKeys = Object.keys(prog);
+    for (var i = 0; i < pKeys.length; i++) {
+      if (normCode(pKeys[i]) === norm) {
+        var pv = prog[pKeys[i]];
+        if (pv === 'done' || pv === 'passed' || pv === true || (pv && (pv.status === 'done' || pv.st === 'done' || pv.done === true))) {
+          return true;
+        }
+      }
+    }
+    var courses = arr(S.courses);
+    for (var j = 0; j < courses.length; j++) {
+      var c = courses[j];
+      if (!c) continue;
+      if (normCode(c.code || c.id || c.c) === norm) {
+        if (c.done === true || c.st === 'done' || c.status === 'done' || c.status === 'passed') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function wrapCourseMapSync() {
+    if (!global.PEOS_COURSE_MAP || typeof global.PEOS_COURSE_MAP.buildCourseGraph !== 'function') return false;
+    if (global.PEOS_COURSE_MAP.buildCourseGraph.__pxSyncWrapped) return true;
+    var origBuild = global.PEOS_COURSE_MAP.buildCourseGraph;
+    var wrapped = function (state) {
+      var cg = origBuild.apply(this, arguments);
+      if (!cg || !Array.isArray(cg.nodes)) return cg;
+      var src = state || global.S || {};
+
+      // Build quick map of normalized done courses
+      var doneMap = Object.create(null);
+      cg.nodes.forEach(function (n) {
+        if (!n) return;
+        var nc = normCode(n.code || n.id);
+        if (n.status === 'done' || isDoneSynced(n.code || n.id, src)) {
+          n.status = 'done';
+          doneMap[nc] = true;
+        }
+      });
+
+      // Build term map from PEOS_SIMPLE_PLANNER (merge simple plan into Matrix!)
+      var termMap = Object.create(null);
+      if (global.PEOS_SIMPLE_PLANNER && typeof global.PEOS_SIMPLE_PLANNER.getRows === 'function') {
+        arr(global.PEOS_SIMPLE_PLANNER.getRows()).forEach(function (r) {
+          if (r && r.code && (r.term || r.semester || r.quarter)) {
+            termMap[normCode(r.code)] = String(r.term || r.semester || r.quarter);
+          }
+        });
+      }
+
+      // Build incoming prerequisites per node
+      var incoming = Object.create(null);
+      arr(cg.edges).forEach(function (e) {
+        if (!e || !e.from || !e.to) return;
+        var toN = normCode(e.to);
+        if (!incoming[toN]) incoming[toN] = [];
+        incoming[toN].push(normCode(e.from));
+      });
+
+      // Re-evaluate blocked vs eligible & attach merged term
+      cg.nodes.forEach(function (n) {
+        if (!n) return;
+        var nc = normCode(n.code || n.id);
+        if (!n.term && termMap[nc]) {
+          n.term = termMap[nc];
+        }
+        if (n.status === 'done' || n.status === 'doing') return;
+        var reqs = incoming[nc] || arr(n.prereqs).map(normCode);
+        var missing = reqs.filter(function (rc) { return rc && !doneMap[rc]; });
+        if (missing.length === 0) {
+          n.status = 'eligible';
+          n.missingPrereqs = [];
+        } else {
+          n.status = 'blocked';
+          n.missingPrereqs = missing;
+        }
+      });
+
+      return cg;
+    };
+    wrapped.__pxSyncWrapped = true;
+    global.PEOS_COURSE_MAP.buildCourseGraph = wrapped;
+    return true;
+  }
+
+  /* ------------------------------------------------------------------
+   * 5. Wrap global.draw() with Focus Guard + Matrix Enhancer + Notif Bell
+   * ------------------------------------------------------------------ */
+  function wrapDraw() {
+    if (typeof global.draw !== 'function' || global.draw.__pxAcadFixWrapped) return false;
+    var origDraw = global.draw;
+    var wrappedDraw = function () {
+      var focusSnap = captureFocusState();
+      var res = origDraw.apply(this, arguments);
+      try { enhanceMatrixLayout(); } catch (_) {}
+      try { injectTopbarNotif(); } catch (_) {}
+      if (focusSnap) restoreFocusState(focusSnap);
+      return res;
+    };
+    wrappedDraw.__pxAcadFixWrapped = true;
+    global.draw = wrappedDraw;
+    return true;
+  }
+
+  function init() {
+    wrapCourseMapSync();
+    wrapDraw();
+    enhanceMatrixLayout();
+    injectTopbarNotif();
+  }
+
+  var api = {
+    normCode: normCode,
+    isDoneSynced: isDoneSynced,
+    captureFocusState: captureFocusState,
+    restoreFocusState: restoreFocusState,
+    enhanceMatrixLayout: enhanceMatrixLayout,
+    injectTopbarNotif: injectTopbarNotif,
+    wrapCourseMapSync: wrapCourseMapSync,
+    wrapDraw: wrapDraw,
+    init: init
+  };
+
+  global.PEOS_ACAD_FIX = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      setTimeout(init, 0);
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<style id="peos-px-kh-primary-styles">
+/* Clean collapsible drawer for secondary prereq / vNext tools below main khView */
+.px-acad-drawer{
+  margin-top:16px;
+  border-radius:14px;
+  border:1px solid rgba(148,163,184,.32);
+  background:rgba(15,23,42,.04);
+  overflow:hidden;
+}
+.px-acad-drawer > summary{
+  list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 14px;
+  font-size:13.5px;font-weight:800;
+  cursor:pointer;
+  user-select:none;
+  background:rgba(14,165,233,.07);
+}
+.px-acad-drawer > summary::-webkit-details-marker{display:none}
+.px-acad-drawer > summary:hover{background:rgba(14,165,233,.13)}
+.px-acad-drawer-body{padding:12px}
+/* Hide redundant "Bảng kh gốc / Excel" toggle inside secondary drawer because kh gốc is always visible above */
+.px-acad-drawer-body button[onclick*="toggleLegacyKh"]{display:none!important}
+.px-acad-drawer-badge{
+  font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:999px;
+  background:rgba(100,116,139,.18);color:inherit;
+}
+</style>
+<script id="peos-px-kh-primary">
+(function (global) {
+  'use strict';
+
+  var _drawerOpen = false;
+
+  function renderPrimaryAcademic() {
+    var parts = [];
+
+    // 1. Compact Loadout Credit Bar (if available)
+    if (global.PEOS_GAMEUI && typeof global.PEOS_GAMEUI.renderLoadoutBar === 'function') {
+      try { parts.push(global.PEOS_GAMEUI.renderLoadoutBar()); } catch (_) {}
+    }
+
+    // 2. PRIMARY: Always-visible original khView (Year x Quarter Matrix, GPA projection, add/search courses)
+    var mainHtml = '';
+    if (typeof global.__origKhViewForPlanner === 'function') {
+      try { mainHtml = global.__origKhViewForPlanner(); } catch (e) { console.error(e); }
+    } else if (global.__pxSavedLegacyKhFn) {
+      try { mainHtml = global.__pxSavedLegacyKhFn(); } catch (e) { console.error(e); }
+    }
+    parts.push('<div id="px-kh-primary-main">' + mainHtml + '</div>');
+
+    // 3. SECONDARY (collapsed by default): Advanced Prerequisite Matrix / Graph / Audit (PEOS_PLANNER_V2)
+    var toolsHtml = '';
+    if (global.PEOS_PLANNER_V2 && typeof global.PEOS_PLANNER_V2.renderView === 'function') {
+      try {
+        // Ensure legacy kh isn't duplicated inside the secondary drawer
+        if (typeof global.PEOS_PLANNER_V2.getState === 'function') {
+          var st = global.PEOS_PLANNER_V2.getState();
+          if (st && st.showLegacyKh && typeof global.PEOS_PLANNER_V2.toggleLegacyKh === 'function') {
+            global.PEOS_PLANNER_V2.toggleLegacyKh();
+          }
+        }
+        toolsHtml = global.PEOS_PLANNER_V2.renderView();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (toolsHtml) {
+      parts.push(
+        '<details class="px-acad-drawer" id="px-acad-tools-drawer"' + (_drawerOpen ? ' open' : '')
+        + ' ontoggle="PEOS_KH_PRIMARY.setDrawerOpen(this.open)">'
+        + '<summary><span>🧭 Công cụ phụ: Tra môn tiên quyết · Dependency Map · Audit v2</span>'
+        + '<span class="px-acad-drawer-badge">Thu gọn / Mở rộng</span></summary>'
+        + '<div class="px-acad-drawer-body">' + toolsHtml + '</div>'
+        + '</details>'
+      );
+    }
+
+    return parts.join('\n');
+  }
+
+  function install() {
+    if (!global.VW || !global.VW.kh || typeof global.VW.kh[1] !== 'function') return false;
+    if (global.VW.kh[1].__pxPrimaryInstalled) return true;
+    global.__pxSavedLegacyKhFn = global.VW.kh[1];
+    var wrapped = function () { return renderPrimaryAcademic(); };
+    wrapped.__pxPrimaryInstalled = true;
+    global.VW.kh[1] = wrapped;
+    return true;
+  }
+
+  var api = {
+    install: install,
+    renderPrimaryAcademic: renderPrimaryAcademic,
+    isDrawerOpen: function () { return _drawerOpen; },
+    setDrawerOpen: function (v) { _drawerOpen = !!v; }
+  };
+
+  global.PEOS_KH_PRIMARY = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  install();
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', install);
+    } else {
+      setTimeout(install, 0);
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 </body>
 </html>
