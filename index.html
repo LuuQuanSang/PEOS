@@ -2459,7 +2459,7 @@ function addChore(){const t=val('tc');if(!t)return;S.tasks.push({id:uid(),t,tier
 function choreCard(){
   const L=S.tasks.filter(t=>!t.done&&t.tier===0);
   return `<details class="card" ${SO.chores===false?'':'open'} ontoggle="SO.chores=this.open"><summary>Việc vặt (${L.length})</summary><div class="row" style="margin-top:8px"><input id="tc" class="f1" aria-label="Việc vặt" placeholder="Thêm việc vặt (Enter): giặt đồ, trả sách, mua bút..." onkeydown="if(event.key==='Enter')addChore()"><button class="b" onclick="addChore()">Thêm</button></div>${L.length?L.map(t=>`<div class="item"><label class="ck"><input type="checkbox" onchange="tog('${t.id}')"><span>${esc(t.t)}</span></label><span><button class="l" aria-label="Sửa việc" onclick="edit('tasks','${t.id}')">Sửa</button><button class="l" aria-label="Xóa việc" onclick="delFrom('tasks','${t.id}')">Xóa</button></span></div>`).join(''):'<div class="empty">Không có việc vặt nào.</div>'}</details>`}
-const APP_VER='2026-12-19 (v2.23)';
+const APP_VER='2026-12-20 (v2.24.2)';
 function normalizeS(){
   ['courses','logs','projects','tasks','docs','events','cards','cust','maps','cds','ms','stats','goals','folders','dones','prog','sess','apps','contacts','rlog','tt','ext','gantt','legal','pubs','jobs','tplCustom','bib','budget','reg','rewards'].forEach(k=>{
     if(S[k]===undefined)return;
@@ -18841,6 +18841,7 @@ var cloudP=cloudInit();
           try {
             if (global.PEOS_QUESTBOARD && typeof global.PEOS_QUESTBOARD.recordEvent === 'function') {
               global.PEOS_QUESTBOARD.recordEvent('mit', { id: tasks[i].id, title: tasks[i].title || tasks[i].t || '' });
+              if (global.PEOS_PROJECT_OS && typeof global.PEOS_PROJECT_OS.onMitChanged === 'function') global.PEOS_PROJECT_OS.onMitChanged(tasks[i]);
             }
           } catch (_) {}
         }
@@ -19530,6 +19531,7 @@ var cloudP=cloudInit();
     try {
       if (global.PEOS_QUESTBOARD && typeof global.PEOS_QUESTBOARD.recordEvent === 'function') {
         global.PEOS_QUESTBOARD.recordEvent('session', item);
+        if (global.PEOS_ACTIVE_PROJECT_ID && global.PEOS_PROJECT_OS && typeof global.PEOS_PROJECT_OS.recordSession === 'function') global.PEOS_PROJECT_OS.recordSession(global.PEOS_ACTIVE_PROJECT_ID, item);
       }
     } catch (_) {}
     if (typeof global.toast === 'function') global.toast('Đã lưu báo cáo phiên (' + item.minutes + ' phút).');
@@ -22366,6 +22368,8 @@ var cloudP=cloudInit();
   'use strict';
 
   var ACTIONS = [
+    { id: 'proj_os', label: '🚀 Project OS (Tiến độ · Thought Journal · AI Protocol)', tag: 'v2.24', kw: 'project os wizard milestone deliverable thought journal ai protocol', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('overview'); } },
+    { id: 'proj_ai', label: '🤝 Project OS · AI Context / Response Packet', tag: 'v2.24', kw: 'ai protocol context packet response packet gemini claude chatgpt', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('ai'); } },
     { id: 'kh_sched', label: '📅 So sánh & Xếp lịch ĐK môn', tag: 'Học thuật', kw: 'so sanh xep lich dk mon dang ky mon lop course sched compare', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
     { id: 'kh_plan', label: '🎓 Kế hoạch & ĐK môn (Lộ trình)', tag: 'Học thuật', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
     { id: 'kh_map', label: '🗺️ Đồ thị Tiên quyết môn học', tag: 'Học thuật', kw: 'tien quyet do thi map prerequisite course kh', run: function () { global.khMode = 'map'; if (global.go) global.go('kh'); } },
@@ -22562,6 +22566,1083 @@ var cloudP=cloudInit();
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else setTimeout(boot, 0);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+
+<style id="peos-px-projos-styles">
+.px-po-modal{position:fixed;inset:0;z-index:9997;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+.px-po-card{width:100%;max-width:960px;max-height:92vh;display:flex;flex-direction:column;background:#0f172a;border:1px solid #334155;border-radius:14px;color:#e2e8f0;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.62)}
+.px-po-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:#1e293b;border-bottom:1px solid #334155;flex-wrap:wrap}
+.px-po-tabs{display:flex;gap:6px;padding:8px 14px;background:#111c31;border-bottom:1px solid #243248;flex-wrap:wrap;align-items:center}
+.px-po-body{overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:12.5px}
+.px-po-box{padding:11px;border-radius:10px;background:#111c31;border:1px solid #263449;display:flex;flex-direction:column;gap:8px}
+.px-po-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.px-po-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.px-po-inp,.px-po-area,.px-po-sel{padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1220;color:#e2e8f0;font-size:12px;box-sizing:border-box;width:100%}
+.px-po-area{min-height:86px;font-family:ui-monospace,Consolas,monospace}
+.px-po-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.px-po-bar{height:8px;border-radius:4px;background:#1e293b;overflow:hidden;border:1px solid #334155}
+.px-po-bar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#0284c7)}
+.px-po-bar.g>i{background:linear-gradient(90deg,#4ade80,#16a34a)}
+.px-po-bar.y>i{background:linear-gradient(90deg,#fbbf24,#d97706)}
+.px-po-pill{font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(148,163,184,.18);color:#cbd5e1;font-weight:700}
+.px-po-pill.ok{background:rgba(34,197,94,.2);color:#86efac}
+.px-po-pill.rej{background:rgba(239,68,68,.22);color:#fca5a5}
+.px-po-pill.inv{background:rgba(245,158,11,.2);color:#fde68a}
+.px-po-thought{padding:8px 10px;border-radius:8px;border-left:3px solid #38bdf8;background:#0b1220;display:flex;flex-direction:column;gap:4px}
+.px-po-thought.st-rejected{border-left-color:#ef4444;opacity:.85}
+.px-po-thought.st-supported{border-left-color:#22c55e}
+.px-po-topbtn{background:rgba(14,165,233,.18)!important;border-color:rgba(56,189,248,.5)!important;color:#bae6fd!important;font-weight:700!important}
+@media(max-width:680px){.px-po-grid3,.px-po-grid2{grid-template-columns:1fr}}
+</style>
+<script id="peos-px-projos-script">
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'peos_project_os_v1';
+  var ENTITY_TYPES = ['study', 'project'];
+  var ENTITY_STATUSES = ['active', 'paused', 'completed', 'archived'];
+  var STATUS_LABELS = {
+    active: 'Đang chạy',
+    paused: 'Tạm dừng',
+    completed: 'Hoàn thành',
+    archived: 'Lưu trữ'
+  };
+  var QUICK_MAP = [
+    ['Học hoặc làm dự án', 'Project OS', 'Tạo/chọn ID → Chạy phiên → Ghi kết quả'],
+    ['Làm việc với AI ngoài', 'Project OS', 'Copy Context → Dán phản hồi → Duyệt nhập'],
+    ['Lập lịch và thực thi', 'Time-block', 'Gắn MIT → Bắt đầu → Ghi kết quả'],
+    ['Theo dõi thành tựu', 'Questboard', 'Theo dõi → Hoàn thành → Nhận thưởng'],
+    ['Sử dụng công cụ nhanh', 'Ctrl+K', 'Chọn công cụ → Nhập dữ liệu → Lấy kết quả'],
+    ['Sao lưu', 'Snapshot', 'Xuất file → Lưu bên ngoài']
+  ];
+  var PROTOCOL_VER = '1.0';
+
+  var TEMPLATES = {
+    engineering: {
+      name: 'Mini Project Kỹ thuật',
+      milestones: [
+        { title: 'Nghiên cứu lý thuyết', weight: 15, suggestedMit: 'Tìm hiểu nguyên lý và thông số cốt lõi' },
+        { title: 'Mô hình hóa', weight: 20, suggestedMit: 'Xây dựng mô hình toán học / sơ đồ khối' },
+        { title: 'Mô phỏng', weight: 20, suggestedMit: 'Mô phỏng đáp ứng và kiểm tra biên' },
+        { title: 'Thiết kế mạch / Code', weight: 20, suggestedMit: 'Lắp mạch hoặc viết firmware thử nghiệm' },
+        { title: 'Kiểm thử thực nghiệm', weight: 15, suggestedMit: 'Đo đạc, ghi số liệu và xử lý lỗi' },
+        { title: 'Báo cáo & Tổng kết', weight: 10, suggestedMit: 'Viết báo cáo và đóng gói hồ sơ' }
+      ],
+      deliverables: ['Mô phỏng / Kết quả chạy', 'Mạch hoặc mã nguồn', 'Báo cáo kỹ thuật']
+    },
+    report: {
+      name: 'Báo cáo / Bài tập lớn',
+      milestones: [
+        { title: 'Đọc đề & Dàn ý', weight: 20, suggestedMit: 'Chốt yêu cầu và dàn ý báo cáo' },
+        { title: 'Thu thập nguồn & Số liệu', weight: 30, suggestedMit: 'Tổng hợp tài liệu và trích dẫn BibTeX' },
+        { title: 'Soạn thảo nội dung', weight: 35, suggestedMit: 'Viết nháp các mục chính' },
+        { title: 'Rà soát & Xuất PDF', weight: 15, suggestedMit: 'Kiểm tra văn phong De-AI và định dạng' }
+      ],
+      deliverables: ['Bản nháp đầy đủ', 'File báo cáo PDF']
+    },
+    exam: {
+      name: 'Ôn thi nước rút',
+      milestones: [
+        { title: 'Rà đề cương & Lọc chương yếu', weight: 20, suggestedMit: 'Đánh dấu Đỏ/Vàng/Xanh từng chương' },
+        { title: 'Ôn lại lý thuyết cốt lõi', weight: 30, suggestedMit: 'Active Recall các định lý / công thức' },
+        { title: 'Giải đề & Lỗi sai', weight: 35, suggestedMit: 'Làm đề mẫu và ghi nhận bẫy thường gặp' },
+        { title: 'Tổng duyệt cuối', weight: 15, suggestedMit: 'Rà nhanh cheat-sheet trước giờ thi' }
+      ],
+      deliverables: ['Cheat-sheet công thức', 'Bộ đề đã tự chấm']
+    }
+  };
+
+  var THOUGHT_TYPES = ['Observation', 'Hypothesis', 'Reasoning', 'Counterargument', 'Experiment', 'Conclusion'];
+  var THOUGHT_STATUS = {
+    under_review: 'Đang xét',
+    supported: 'Được ủng hộ',
+    rejected: 'Bị bác bỏ'
+  };
+
+  var TASK_PROMPTS = {
+    init: { label: 'Project Initialization', desc: 'Phân tích đề bài, bóc tách deliverables, milestone, rủi ro và dữ kiện còn thiếu.' },
+    research: { label: 'Technical Research', desc: 'Nghiên cứu lý thuyết, công thức, phương pháp chuẩn và nguồn tham khảo.' },
+    discuss: { label: 'Thought Discussion', desc: 'Thảo luận kỹ thuật và phát triển các giả thuyết kèm cơ sở lập luận.' },
+    critique: { label: 'Critical Review', desc: 'Đóng vai phản biện chủ động: tìm lỗ hổng lập luận, giả định ngầm và thiếu sót bằng chứng.' },
+    experiment: { label: 'Experiment Planning', desc: 'Thiết kế phép thử kiểm chứng từng giả thuyết (biến kiểm soát, tiêu chí bác bỏ).' },
+    progress: { label: 'Progress Review', desc: 'Đánh giá tiến độ hiện tại, nút thắt (blocker) và bước đi ưu tiên tiếp theo.' },
+    report: { label: 'Report Assistant', desc: 'Hỗ trợ cấu trúc hóa kết quả và bằng chứng vào báo cáo.' },
+    closure: { label: 'Project Closure', desc: 'Tổng kết bài học, sai lầm đáng nhớ và gói hồ sơ đóng dự án.' }
+  };
+
+  var MASTER_PROTOCOL = [
+    '# PEOS External Intelligence Protocol v' + PROTOCOL_VER,
+    '1. Identity & Role: Bạn là đối tác nghiên cứu kỹ thuật và phản biện chủ động (không đồng ý máy móc).',
+    '2. Project Context: Bám sát mục tiêu, phạm vi, trạng thái và lịch sử trong Context Packet bên dưới.',
+    '3. Reasoning Standard: Phân biệt rõ Observation, Hypothesis, Reasoning, Counterargument, Experiment và Conclusion.',
+    '4. Discussion Standard: Chủ động tìm điểm yếu trong lập luận của người dùng và giải thích rõ vì sao.',
+    '5. Evidence Standard: Không biến giả thuyết thành kết luận nếu chưa có bằng chứng kiểm chứng.',
+    '6. Disagreement History: Giữ lại cả hướng suy nghĩ sai/bị bác bỏ cùng lý do vì sao đổi hướng.',
+    '7. Continuity Standard: Luôn đề xuất Resume Hook rõ ràng cho phiên kế tiếp.',
+    '8. Safety Standard: Không tự tuyên bố hoàn thành deliverable hay mastery khi người dùng chưa xác nhận.',
+    '9. Output Standard: Cuối câu trả lời, BẮT BUỘC xuất thêm 1 khối JSON chuẩn `PEOS_RESPONSE_PACKET` để PEOS tiếp nhận (sau khi người dùng duyệt).'
+  ].join('\n');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function uid(pfx) {
+    return (pfx || 'po') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+  }
+
+  function normalizeItem(p) {
+    if (!p || typeof p !== 'object') return p;
+    // type is authoritative; never infer solely from id prefix
+    if (ENTITY_TYPES.indexOf(p.type) < 0) p.type = 'project';
+    if (ENTITY_STATUSES.indexOf(p.status) < 0) p.status = 'active';
+    if (!Array.isArray(p.relatedIds)) p.relatedIds = [];
+    if (!p.createdAt) p.createdAt = nowIso();
+    if (!p.updatedAt) p.updatedAt = p.createdAt;
+    if (!Array.isArray(p.milestones)) p.milestones = [];
+    if (!Array.isArray(p.deliverables)) p.deliverables = [];
+    if (!Array.isArray(p.thoughts)) p.thoughts = [];
+    if (!Array.isArray(p.timeline)) p.timeline = [];
+    if (!Array.isArray(p.aiSessions)) p.aiSessions = [];
+    return p;
+  }
+
+  function loadState() {
+    try {
+      var raw = global.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && Array.isArray(o.projects)) {
+          o.projects.forEach(normalizeItem);
+          return { projects: o.projects, activeId: o.activeId || '' };
+        }
+      }
+    } catch (_) {}
+    return { projects: [], activeId: '' };
+  }
+
+  function saveState(st) {
+    try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+
+  // Vòng 1: Independent Progress Engine (Task / Deliverable / Weighted Project)
+  function calcMetrics(proj) {
+    if (!proj) return { taskPct: 0, taskDone: 0, taskTotal: 0, delivPct: 0, delivDone: 0, delivTotal: 0, projectPct: 0 };
+    var S = global.S || {};
+    var tasks = (Array.isArray(S.tasks) ? S.tasks : []).filter(function (t) { return t && (t.projectId === proj.id || t.parentId === proj.id); });
+    var tDone = tasks.filter(function (t) { return !!t.done; }).length;
+    var taskPct = tasks.length ? Math.round((tDone / tasks.length) * 100) : 0;
+
+    var delivs = Array.isArray(proj.deliverables) ? proj.deliverables : [];
+    var dDone = delivs.filter(function (d) { return !!d.confirmed; }).length;
+    var delivPct = delivs.length ? Math.round((dDone / delivs.length) * 100) : 0;
+
+    var ms = Array.isArray(proj.milestones) ? proj.milestones : [];
+    var wSum = 0, wDone = 0;
+    ms.forEach(function (m) {
+      var w = Math.max(0, Number(m.weight) || 0);
+      var p = Math.max(0, Math.min(100, Number(m.progress) || 0));
+      wSum += w;
+      wDone += w * (p / 100);
+    });
+    var projectPct = wSum > 0 ? Math.round((wDone / wSum) * 100) : 0;
+
+    return {
+      taskPct: taskPct, taskDone: tDone, taskTotal: tasks.length,
+      delivPct: delivPct, delivDone: dDone, delivTotal: delivs.length,
+      projectPct: projectPct
+    };
+  }
+
+  function createProject(opts) {
+    var title = String((opts && opts.title) || '').trim();
+    if (!title) return null;
+    var type = (opts && opts.type === 'study') ? 'study' : 'project';
+    var isStudy = type === 'study';
+    var tplKey = isStudy ? 'study' : (TEMPLATES[opts && opts.template] ? opts.template : 'engineering');
+    var tpl = isStudy ? null : TEMPLATES[tplKey];
+    var pid = uid(isStudy ? 'stu' : 'prj');
+    var status = (opts && ENTITY_STATUSES.indexOf(opts.status) >= 0) ? opts.status : 'active';
+    var relatedIds = (opts && Array.isArray(opts.relatedIds))
+      ? opts.relatedIds.map(function (x) { return String(x || '').trim(); }).filter(Boolean)
+      : [];
+    var ts = nowIso();
+    var milestones = isStudy ? [] : (
+      (opts && Array.isArray(opts.milestones) && opts.milestones.length)
+        ? opts.milestones
+        : tpl.milestones.map(function (m) { return { id: uid('ms'), title: m.title, weight: m.weight, progress: 0 }; })
+    );
+    var delivNames = isStudy ? [] : (
+      (opts && Array.isArray(opts.deliverables) && opts.deliverables.length)
+        ? opts.deliverables
+        : tpl.deliverables
+    );
+    var proj = {
+      id: pid,
+      type: type,
+      title: title,
+      objective: String((opts && opts.objective) || '').trim() || title,
+      deadline: isStudy ? '' : String((opts && opts.deadline) || '').trim(),
+      template: tplKey,
+      status: status,
+      relatedIds: relatedIds,
+      createdAt: ts,
+      updatedAt: ts,
+      blocker: String((opts && opts.blocker) || '').trim(),
+      resumeHook: String((opts && opts.resumeHook) || '').trim(),
+      milestones: milestones,
+      deliverables: delivNames.map(function (n) {
+        return typeof n === 'string'
+          ? { id: uid('dlv'), title: n, confirmed: false, evidence: '' }
+          : n;
+      }),
+      thoughts: [],
+      timeline: [],
+      aiSessions: []
+    };
+
+    var st = loadState();
+    st.projects.unshift(proj);
+    st.activeId = pid;
+    saveState(st);
+
+    // Optional approved MIT creation in S.tasks (for project mode only)
+    if (!isStudy && opts && opts.createMits && tpl) {
+      var S = global.S || (global.S = {});
+      if (!Array.isArray(S.tasks)) S.tasks = [];
+      tpl.milestones.forEach(function (m, i) {
+        var msObj = proj.milestones[i];
+        S.tasks.push({
+          id: 't_' + uid('pm'),
+          t: '[' + title + '] ' + (m.suggestedMit || m.title),
+          title: '[' + title + '] ' + (m.suggestedMit || m.title),
+          tier: i === 0 ? 1 : 2,
+          done: false,
+          projectId: pid,
+          milestoneId: msObj ? msObj.id : ''
+        });
+      });
+      try { if (typeof global.save === 'function') global.save(); } catch (_) {}
+    }
+
+    rerender();
+    return proj;
+  }
+
+  function getActiveProject() {
+    var st = loadState();
+    if (!st.projects.length) return null;
+    return st.projects.find(function (p) { return p.id === st.activeId; }) || st.projects[0];
+  }
+
+  function setMilestoneProgress(pid, mid, pct) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    var m = p.milestones.find(function (x) { return x.id === mid; });
+    if (!m) return null;
+    m.progress = Math.max(0, Math.min(100, Number(pct) || 0));
+    p.updatedAt = nowIso();
+    saveState(st);
+    rerender();
+    return calcMetrics(p);
+  }
+
+  function setStatus(pid, status) {
+    if (ENTITY_STATUSES.indexOf(status) < 0) return null;
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    p.status = status;
+    p.updatedAt = nowIso();
+    p.timeline.unshift({ id: uid('tl'), date: todayStr(), type: 'status', text: 'Chuyển trạng thái sang: ' + (STATUS_LABELS[status] || status) });
+    saveState(st);
+    rerender();
+    return p;
+  }
+
+  function addRelatedId(pid, targetId) {
+    var tid = String(targetId || '').trim();
+    if (!tid || tid === pid) return null;
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    if (!Array.isArray(p.relatedIds)) p.relatedIds = [];
+    if (p.relatedIds.indexOf(tid) < 0) {
+      p.relatedIds.push(tid);
+      p.updatedAt = nowIso();
+      saveState(st);
+      rerender();
+    }
+    return p;
+  }
+
+  function removeRelatedId(pid, targetId) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    if (!Array.isArray(p.relatedIds)) p.relatedIds = [];
+    p.relatedIds = p.relatedIds.filter(function (x) { return x !== targetId; });
+    p.updatedAt = nowIso();
+    saveState(st);
+    rerender();
+    return p;
+  }
+
+  function confirmDeliverable(pid, did, confirmed, evidence) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    var d = p.deliverables.find(function (x) { return x.id === did; });
+    if (!d) return null;
+    d.confirmed = !!confirmed;
+    if (typeof evidence === 'string') d.evidence = evidence.trim();
+    saveState(st);
+    rerender();
+    return calcMetrics(p);
+  }
+
+  // Event receiver when MIT linked to a project flips done state
+  function onMitChanged(task) {
+    var linkId = task && (task.parentId || task.projectId);
+    if (!linkId) return null;
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === linkId; });
+    if (!p) return null;
+    var S = global.S || {};
+    // Study mode does not force milestone/weight tracking; MIT only emits event into timeline
+    if (p.type === 'project') {
+      var msTasks = (Array.isArray(S.tasks) ? S.tasks : []).filter(function (t) {
+        return t && (t.parentId === p.id || t.projectId === p.id) && t.milestoneId === task.milestoneId;
+      });
+      if (task.milestoneId && msTasks.length) {
+        var wTot = 0, wDone = 0;
+        msTasks.forEach(function (t) {
+          var tw = Math.max(0.1, Number(t.weight) || 1);
+          wTot += tw;
+          if (t.done) wDone += tw;
+        });
+        var m = p.milestones.find(function (x) { return x.id === task.milestoneId; });
+        if (m) m.progress = wTot > 0 ? Math.round((wDone / wTot) * 100) : 0;
+      }
+    }
+    p.timeline.unshift({
+      id: uid('tl'), date: todayStr(), type: 'mit',
+      text: (task.done ? 'Hoàn thành MIT: ' : 'Mở lại MIT: ') + (task.title || task.t || '')
+    });
+    p.updatedAt = nowIso();
+    saveState(st);
+    rerender();
+    return calcMetrics(p);
+  }
+
+  // Monotonic unique Thought ID independent of p.thoughts.length (safe across deletes/imports)
+  function nextThoughtId(p) {
+    var maxSeq = Number(p.thoughtSeq) || 0;
+    (p.thoughts || []).forEach(function (t) {
+      var m = String((t && t.id) || '').match(/^TH-(\d+)$/);
+      if (m) {
+        var n = parseInt(m[1], 10);
+        if (n > maxSeq) maxSeq = n;
+      }
+    });
+    p.thoughtSeq = maxSeq + 1;
+    return 'TH-' + p.thoughtSeq;
+  }
+
+  function packetFingerprint(packet) {
+    var canonical = JSON.stringify({
+      project_id: packet.project_id || '',
+      resume_hook: packet.resume_hook || '',
+      blocker: packet.blocker || '',
+      items: (packet.items || []).map(function (it) {
+        return { t: it.record_type || '', c: String(it.content || '').trim() };
+      }),
+      mits: (packet.suggested_mits || []).map(function (m) { return String(m || '').trim(); })
+    });
+    var h = 2166136261;
+    for (var i = 0; i < canonical.length; i++) {
+      h ^= canonical.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'pk_' + (h >>> 0).toString(16);
+  }
+
+  // Vòng 2: Thought Process Journal (never deletes rejected thoughts!)
+  function addThought(pid, opts) {
+    var content = String((opts && opts.content) || '').trim();
+    if (!content) return null;
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    var type = THOUGHT_TYPES.indexOf(opts && opts.type) >= 0 ? opts.type : 'Observation';
+    var status = THOUGHT_STATUS[opts && opts.status] ? opts.status : 'under_review';
+    var parentId = String((opts && opts.parentId) || '').trim();
+    var parentValid = !parentId || p.thoughts.some(function (x) { return x && x.id === parentId; });
+    if (!parentValid && typeof global.toast === 'function') {
+      global.toast('Cảnh báo: không tìm thấy bản ghi cha ' + parentId + ' (vẫn lưu kèm cờ cảnh báo).');
+    }
+    var item = {
+      id: nextThoughtId(p),
+      type: type,
+      title: String((opts && opts.title) || content.slice(0, 48)).trim(),
+      content: content,
+      status: status,
+      parentId: parentId,
+      parentValid: parentValid,
+      evidenceRequired: String((opts && opts.evidenceRequired) || '').trim(),
+      source: String((opts && opts.source) || 'user'),
+      provider: String((opts && opts.provider) || ''),
+      aiSessionId: String((opts && opts.aiSessionId) || ''),
+      userConfirmed: opts && typeof opts.userConfirmed === 'boolean' ? opts.userConfirmed : true,
+      date: todayStr()
+    };
+    p.thoughts.unshift(item);
+    saveState(st);
+    rerender();
+    return item;
+  }
+
+  function setThoughtStatus(pid, tid, status) {
+    if (!THOUGHT_STATUS[status]) return false;
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return false;
+    var th = p.thoughts.find(function (x) { return x.id === tid; });
+    if (!th) return false;
+    th.status = status;
+    saveState(st);
+    rerender();
+    return true;
+  }
+
+  // Vòng 3: Session logging, Context Restoration & Project Dossier
+  function recordSession(pid, entry) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    var mins = Number(entry && entry.minutes) || 0;
+    var text = String((entry && (entry.output || entry.intent)) || 'Phiên làm việc');
+    var hook = String((entry && entry.resumeHook) || '').trim();
+    var blocker = String((entry && entry.blocker) || '').trim();
+    p.timeline.unshift({ id: uid('tl'), date: todayStr(), type: 'session', minutes: mins, text: text });
+    if (hook) p.resumeHook = hook;
+    if (entry && entry.clearBlocker === true) p.blocker = '';
+    else if (blocker) p.blocker = blocker;
+    p.updatedAt = nowIso();
+    saveState(st);
+    rerender();
+    return p;
+  }
+
+  function clearBlocker(pid) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return false;
+    p.blocker = '';
+    p.updatedAt = nowIso();
+    p.timeline.unshift({ id: uid('tl'), date: todayStr(), type: 'blocker', text: 'Đã xác nhận giải quyết xong blocker.' });
+    saveState(st);
+    rerender();
+    return true;
+  }
+
+  function startProjectSession(pid) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return false;
+    global.PEOS_ACTIVE_PROJECT_ID = p.id;
+    close();
+    if (global.PEOS_V223 && typeof global.PEOS_V223.startTaskSession === 'function') {
+      global.PEOS_V223.startTaskSession('[PRJ] ' + p.title);
+      return 'timer';
+    }
+    if (global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function') {
+      global.PEOS_SESSION_LOG.open({ tab: 'debrief', minutes: 25, context: '[PRJ] ' + p.title });
+      return 'session_log';
+    }
+    if (typeof global.toast === 'function') global.toast('Không tìm thấy bộ đếm Pomodoro hoặc Session Log.');
+    return false;
+  }
+
+  function getContextRestoration(pid) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return null;
+    var lastSess = p.timeline.find(function (x) { return x.type === 'session'; }) || p.timeline[0] || null;
+    return {
+      lastSession: lastSess ? (lastSess.date + ': ' + lastSess.text) : 'Chưa có phiên nào.',
+      activeHypotheses: p.thoughts.filter(function (t) { return t.type === 'Hypothesis' && t.status !== 'rejected'; }),
+      rejectedThoughts: p.thoughts.filter(function (t) { return t.status === 'rejected'; }),
+      blocker: p.blocker || 'Chưa ghi nhận blocker.',
+      resumeHook: p.resumeHook || 'Chưa có Resume Hook.'
+    };
+  }
+
+  function buildDossierMarkdown(pid) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return '';
+    var m = calcMetrics(p);
+    var lines = [
+      '# Hồ sơ Dự án: ' + p.title,
+      '',
+      '- **Mã Project:** `' + p.id + '`',
+      '- **Mục tiêu:** ' + p.objective,
+      '- **Hạn nộp:** ' + (p.deadline || 'Chưa đặt'),
+      '- **Task Progress:** ' + m.taskPct + '% (' + m.taskDone + '/' + m.taskTotal + ' MIT)',
+      '- **Deliverable Progress:** ' + m.delivPct + '% (' + m.delivDone + '/' + m.delivTotal + ' đã xác nhận)',
+      '- **Project Progress (trọng số):** ' + m.projectPct + '%',
+      '',
+      '## Milestones'
+    ];
+    p.milestones.forEach(function (ms) {
+      lines.push('- ' + ms.title + ' — Trọng số `' + ms.weight + '%` · Tiến độ `' + ms.progress + '%`');
+    });
+    lines.push('', '## Deliverables');
+    p.deliverables.forEach(function (d) {
+      lines.push('- [' + (d.confirmed ? 'x' : ' ') + '] ' + d.title + (d.evidence ? (' — Bằng chứng: ' + d.evidence) : ''));
+    });
+    lines.push('', '## Thought Process & Mistake Repository');
+    if (!p.thoughts.length) lines.push('- (Chưa có bản ghi tư duy)');
+    p.thoughts.forEach(function (t) {
+      lines.push('- **[' + t.id + ' · ' + t.type + ' · ' + (THOUGHT_STATUS[t.status] || t.status) + ' · ' + (t.source === 'external_ai' ? ('AI: ' + (t.provider || 'External AI')) : 'User') + ']** ' + t.content + (t.parentId ? (' *(liên kết: ' + t.parentId + (t.parentValid === false ? ' - thiếu cha' : '') + ')*') : ''));
+    });
+    lines.push('', '## Timeline phiên làm việc');
+    if (!p.timeline.length) lines.push('- (Chưa có hoạt động)');
+    p.timeline.slice(0, 20).forEach(function (tl) {
+      lines.push('- `' + tl.date + '` ' + tl.text + (tl.minutes ? (' (' + tl.minutes + 'p)') : ''));
+    });
+    if (p.aiSessions.length) {
+      lines.push('', '## AI Working Sessions');
+      p.aiSessions.forEach(function (s) {
+        lines.push('- `' + s.date + '` **' + s.provider + '** · ' + s.promptType + ' — Lưu ' + s.importedCount + ' mục' + (s.resumeHook ? (' · Hook: ' + s.resumeHook) : ''));
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function exportDossier(pid) {
+    var md = buildDossierMarkdown(pid);
+    if (!md) return '';
+    try {
+      var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'peos_dossier_' + pid + '.md';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (typeof global.toast === 'function') global.toast('Đã xuất hồ sơ Project (.md)!');
+    } catch (_) {}
+    return md;
+  }
+
+  // Vòng 4: External Intelligence Protocol (Context Packet + Structured Return Packet + AI Working Sessions)
+  function buildContextPacket(pid, taskKey) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p) return '';
+    var m = calcMetrics(p);
+    var tp = TASK_PROMPTS[taskKey] || TASK_PROMPTS.discuss;
+    var activeHyp = p.thoughts.filter(function (t) { return t.type === 'Hypothesis' && t.status !== 'rejected'; }).map(function (t) { return t.id + ': ' + t.content; });
+    var rej = p.thoughts.filter(function (t) { return t.status === 'rejected'; }).map(function (t) { return t.id + ': ' + t.content; });
+
+    var schema = JSON.stringify({
+      project_id: p.id,
+      resume_hook: 'Bước tiếp theo cụ thể',
+      blocker: 'Nếu có',
+      items: [
+        {
+          record_type: 'Hypothesis',
+          title: 'Tiêu đề ngắn',
+          content: 'Lập luận / dữ kiện chi tiết',
+          parent_id: '',
+          status: 'under_review',
+          evidence_required: 'Bằng chứng cần kiểm chứng'
+        }
+      ],
+      suggested_mits: ['Việc hành động cụ thể đề xuất']
+    }, null, 2);
+
+    return [
+      MASTER_PROTOCOL,
+      '',
+      '## Project Context Packet',
+      '- Project ID: ' + p.id,
+      '- Title: ' + p.title,
+      '- Objective: ' + p.objective,
+      '- Deadline: ' + (p.deadline || 'N/A'),
+      '- Progress: Task ' + m.taskPct + '% | Deliverable ' + m.delivPct + '% | Weighted Project ' + m.projectPct + '%',
+      '- Completed milestones: ' + (p.milestones.filter(function (x) { return x.progress >= 100; }).map(function (x) { return x.title; }).join(', ') || 'Chưa có'),
+      '- Active hypotheses: ' + (activeHyp.join(' | ') || 'Chưa có'),
+      '- Rejected paths (preserve!): ' + (rej.join(' | ') || 'Chưa có'),
+      '- Current blocker: ' + (p.blocker || 'Chưa có'),
+      '- Last Resume Hook: ' + (p.resumeHook || 'Chưa có'),
+      '',
+      '## Task Prompt: ' + tp.label,
+      tp.desc,
+      '',
+      '## Structured Return Schema (PEOS_RESPONSE_PACKET JSON)',
+      '```json',
+      schema,
+      '```'
+    ].join('\n');
+  }
+
+  function parseResponsePacket(rawText, expectedProjectId) {
+    var txt = String(rawText || '').trim();
+    if (!txt) return { ok: false, error: 'Chưa dán nội dung JSON.' };
+    var fenced = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    var jsonStr = fenced ? fenced[1].trim() : txt;
+    try {
+      var obj = JSON.parse(jsonStr);
+      if (!obj || typeof obj !== 'object') return { ok: false, error: 'JSON không hợp lệ.' };
+      var pid = String(obj.project_id || '').trim();
+      if (expectedProjectId && pid && pid !== expectedProjectId) {
+        return { ok: false, error: 'project_id trong packet (' + pid + ') không khớp Project đang mở (' + expectedProjectId + ').' };
+      }
+      var pkt = {
+        project_id: pid,
+        resume_hook: String(obj.resume_hook || '').trim(),
+        blocker: String(obj.blocker || '').trim(),
+        items: Array.isArray(obj.items) ? obj.items : [],
+        suggested_mits: Array.isArray(obj.suggested_mits) ? obj.suggested_mits : []
+      };
+      pkt.fingerprint = packetFingerprint(pkt);
+      return { ok: true, packet: pkt };
+    } catch (e) {
+      return { ok: false, error: 'Lỗi phân tích JSON: ' + e.message };
+    }
+  }
+
+  function applyApprovedPacket(pid, packet, opts) {
+    var st = loadState();
+    var p = st.projects.find(function (x) { return x.id === pid; });
+    if (!p || !packet) return { imported: 0, mits: 0, duplicate: false };
+    if (packet.project_id && packet.project_id !== p.id) {
+      return { imported: 0, mits: 0, duplicate: false, error: 'project_id mismatch' };
+    }
+    var fp = packet.fingerprint || packetFingerprint(packet);
+    if (!Array.isArray(p.importedPacketHashes)) p.importedPacketHashes = [];
+    if (p.importedPacketHashes.indexOf(fp) >= 0) {
+      if (typeof global.toast === 'function') global.toast('Packet này đã được duyệt nhập trước đó (đã chặn trùng lặp).');
+      return { imported: 0, mits: 0, duplicate: true };
+    }
+
+    var sessionId = uid('ais');
+    var provider = String((opts && opts.provider) || 'External AI');
+    var imported = 0;
+    (packet.items || []).forEach(function (it) {
+      if (!it || !it.content) return;
+      var t = THOUGHT_TYPES.indexOf(it.record_type) >= 0 ? it.record_type : 'Observation';
+      var s = THOUGHT_STATUS[it.status] ? it.status : 'under_review';
+      var parentId = String(it.parent_id || '').trim();
+      var parentValid = !parentId || p.thoughts.some(function (x) { return x && x.id === parentId; });
+      p.thoughts.unshift({
+        id: nextThoughtId(p),
+        type: t,
+        title: String(it.title || it.content).slice(0, 48),
+        content: String(it.content).trim(),
+        status: s,
+        parentId: parentId,
+        parentValid: parentValid,
+        evidenceRequired: String(it.evidence_required || ''),
+        source: 'external_ai',
+        provider: provider,
+        aiSessionId: sessionId,
+        userConfirmed: true,
+        date: todayStr()
+      });
+      imported++;
+    });
+
+    var mitsAdded = 0;
+    if (opts && opts.includeMits && Array.isArray(packet.suggested_mits)) {
+      var S = global.S || (global.S = {});
+      if (!Array.isArray(S.tasks)) S.tasks = [];
+      packet.suggested_mits.forEach(function (mt) {
+        var clean = String(mt || '').trim();
+        if (!clean) return;
+        S.tasks.push({
+          id: 't_' + uid('ai'),
+          t: '[' + p.title + '] ' + clean,
+          title: '[' + p.title + '] ' + clean,
+          tier: 2,
+          done: false,
+          projectId: p.id,
+          milestoneId: p.milestones[0] ? p.milestones[0].id : '',
+          source: 'external_ai',
+          provider: provider
+        });
+        mitsAdded++;
+      });
+      try { if (typeof global.save === 'function') global.save(); } catch (_) {}
+    }
+
+    if (packet.resume_hook) p.resumeHook = packet.resume_hook;
+    if (packet.blocker) p.blocker = packet.blocker;
+
+    p.importedPacketHashes.push(fp);
+    if (p.importedPacketHashes.length > 100) p.importedPacketHashes = p.importedPacketHashes.slice(-100);
+
+    p.aiSessions.unshift({
+      id: sessionId,
+      date: todayStr(),
+      provider: provider,
+      promptType: String((opts && opts.promptType) || 'Thought Discussion'),
+      importedCount: imported,
+      mitsAdded: mitsAdded,
+      packetHash: fp,
+      resumeHook: packet.resume_hook || ''
+    });
+
+    saveState(st);
+    rerender();
+    return { imported: imported, mits: mitsAdded, duplicate: false, sessionId: sessionId };
+  }
+
+  // UI state
+  var _tab = 'overview';
+  var _promptKey = 'discuss';
+  var _pendingPacket = null;
+  var _typeFilter = 'all';
+
+  function setTab(t) { _tab = t; rerender(); }
+  function setTypeFilter(f) {
+    _typeFilter = (f === 'study' || f === 'project') ? f : 'all';
+    rerender();
+  }
+  function wizardToggleType() {
+    var sel = document.getElementById('px-po-wtype');
+    var box = document.getElementById('px-po-wproj-opts');
+    if (sel && box) box.style.display = sel.value === 'study' ? 'none' : '';
+  }
+  function addRelatedFromForm(pid) {
+    var inp = document.getElementById('px-po-rel-in');
+    if (!inp || !inp.value.trim()) return;
+    addRelatedId(pid, inp.value.trim());
+    inp.value = '';
+  }
+  function selectProject(pid) { var st = loadState(); st.activeId = pid; saveState(st); _pendingPacket = null; rerender(); }
+  function close() { var el = document.getElementById('px-po-modal'); if (el) el.remove(); }
+  function rerender() { if (typeof document !== 'undefined' && document.getElementById('px-po-modal')) renderModal(); }
+
+  function wizardCreate() {
+    var type = (document.getElementById('px-po-wtype') || {}).value === 'study' ? 'study' : 'project';
+    var title = (document.getElementById('px-po-wtitle') || {}).value || '';
+    var tpl = (document.getElementById('px-po-wtpl') || {}).value || 'engineering';
+    var due = (document.getElementById('px-po-wdue') || {}).value || '';
+    var obj = (document.getElementById('px-po-wobj') || {}).value || '';
+    var relRaw = (document.getElementById('px-po-wrel') || {}).value || '';
+    var relatedIds = relRaw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var mkMits = type === 'project' && !!(document.getElementById('px-po-wmits') || {}).checked;
+    if (!title.trim()) { if (typeof global.toast === 'function') global.toast(type === 'study' ? 'Nhập chủ đề học.' : 'Nhập tên Project.'); return; }
+    createProject({ type: type, title: title, template: tpl, deadline: due, objective: obj, relatedIds: relatedIds, createMits: mkMits });
+    _tab = 'overview';
+    rerender();
+  }
+
+  function addThoughtFromForm(pid) {
+    var t = (document.getElementById('px-po-ttype') || {}).value || 'Observation';
+    var st = (document.getElementById('px-po-tstat') || {}).value || 'under_review';
+    var par = (document.getElementById('px-po-tpar') || {}).value || '';
+    var txt = (document.getElementById('px-po-ttxt') || {}).value || '';
+    if (!txt.trim()) return;
+    addThought(pid, { type: t, status: st, parentId: par, content: txt });
+  }
+
+  function copyContextPacket(pid) {
+    var pkEl = document.getElementById('px-po-pkey');
+    if (pkEl) _promptKey = pkEl.value;
+    var text = buildContextPacket(pid, _promptKey);
+    try { if (global.navigator && global.navigator.clipboard) global.navigator.clipboard.writeText(text); } catch (_) {}
+    var out = document.getElementById('px-po-pkt-out');
+    if (out) out.value = text;
+    if (typeof global.toast === 'function') global.toast('Đã copy Context Packet + Master Protocol!');
+  }
+
+  function previewResponsePacket() {
+    var raw = (document.getElementById('px-po-res-in') || {}).value || '';
+    var cur = getActiveProject();
+    var res = parseResponsePacket(raw, cur ? cur.id : '');
+    if (!res.ok) { if (typeof global.toast === 'function') global.toast(res.error); return; }
+    _pendingPacket = res.packet;
+    rerender();
+  }
+
+  function approvePendingPacket(pid) {
+    if (!_pendingPacket) return;
+    var prov = (document.getElementById('px-po-prov') || {}).value || 'Gemini';
+    var incMits = !!(document.getElementById('px-po-incmits') || {}).checked;
+    var res = applyApprovedPacket(pid, _pendingPacket, { provider: prov, promptType: (TASK_PROMPTS[_promptKey] || {}).label || _promptKey, includeMits: incMits });
+    _pendingPacket = null;
+    if (typeof global.toast === 'function') global.toast('Đã duyệt lưu ' + res.imported + ' mục tư duy & ' + res.mits + ' MIT!');
+    rerender();
+  }
+
+  function renderModal() {
+    var st = loadState();
+    var p = getActiveProject();
+    var filtered = _typeFilter === 'all'
+      ? st.projects
+      : st.projects.filter(function (x) { return x.type === _typeFilter; });
+    var pSelect = filtered.length
+      ? '<select class="px-po-sel" style="width:auto;min-width:190px" onchange="PEOS_PROJECT_OS.selectProject(this.value)">'
+        + filtered.map(function (x) {
+            var ico = x.type === 'study' ? '📖 ' : '🚀 ';
+            return '<option value="' + esc(x.id) + '"' + (p && x.id === p.id ? ' selected' : '') + '>' + ico + esc(x.title) + '</option>';
+          }).join('') + '</select>'
+      : '';
+
+    var body = '';
+    if (_tab === 'map') {
+      body = '<div class="px-po-box"><b style="color:#7dd3fc">🗺️ Bản đồ hướng dẫn nhanh (5 giây)</b>'
+        + '<div style="display:grid;gap:6px;margin-top:4px">'
+        + QUICK_MAP.map(function (row) {
+            return '<div class="px-po-row" style="padding:7px 10px;border-radius:8px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18)">'
+              + '<b style="min-width:170px;color:#e2e8f0">' + esc(row[0]) + '</b>'
+              + '<span class="px-po-pill" style="white-space:nowrap">' + esc(row[1]) + '</span>'
+              + '<span style="flex:1;color:#cbd5e1;font-size:12px">' + esc(row[2]) + '</span>'
+              + '</div>';
+          }).join('')
+        + '</div></div>';
+    } else if (!p || _tab === 'wizard') {
+      body = '<div class="px-po-box"><b style="color:#7dd3fc">Tạo mục mới — Dùng chung 1 Shared Execution Core</b>'
+        + '<div class="px-po-grid2">'
+        + '<select id="px-po-wtype" class="px-po-sel" onchange="PEOS_PROJECT_OS.wizardToggleType()">'
+        + '<option value="study">📖 Study (Học nhẹ — không milestone/trọng số)</option>'
+        + '<option value="project" selected>🚀 Project (Dự án đầy đủ milestone/trọng số)</option>'
+        + '</select>'
+        + '<input id="px-po-wtitle" class="px-po-inp" placeholder="Chủ đề học hoặc tên Project">'
+        + '<input id="px-po-wobj" class="px-po-inp" placeholder="Mục tiêu ngắn gọn (vd: hiểu chống windup)">'
+        + '<input id="px-po-wrel" class="px-po-inp" placeholder="relatedIds (cách nhau dấu phẩy, tùy chọn)">'
+        + '</div>'
+        + '<div id="px-po-wproj-opts" style="display:flex;flex-direction:column;gap:8px">'
+        + '<div class="px-po-grid2">'
+        + '<select id="px-po-wtpl" class="px-po-sel"><option value="engineering">Mini Project Kỹ thuật (6 milestones)</option><option value="report">Báo cáo / Bài tập lớn (4 milestones)</option><option value="exam">Ôn thi nước rút (4 milestones)</option></select>'
+        + '<input id="px-po-wdue" class="px-po-inp" type="date">'
+        + '</div>'
+        + '<label style="display:inline-flex;gap:6px;align-items:center"><input id="px-po-wmits" type="checkbox" checked> Tạo luôn các MIT đề xuất vào danh sách việc hôm nay (S.tasks)</label>'
+        + '</div>'
+        + '<div><button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.wizardCreate()">✓ Khởi tạo</button></div></div>';
+    } else if (_tab === 'overview') {
+      var m = calcMetrics(p);
+      var cr = getContextRestoration(p.id);
+      var isStudy = p.type === 'study';
+      var metaBar = '<div class="px-po-box" style="padding:8px 10px"><div class="px-po-row" style="justify-content:flex-start;flex-wrap:wrap">'
+        + '<span class="px-po-pill">' + (isStudy ? '📖 Study' : '🚀 Project') + '</span>'
+        + '<code style="font-size:11px;color:#94a3b8">' + esc(p.id) + '</code>'
+        + '<select class="px-po-sel" style="width:auto;padding:4px 8px;font-size:12px" onchange="PEOS_PROJECT_OS.setStatus(\'' + esc(p.id) + '\',this.value)">'
+        + ENTITY_STATUSES.map(function (stKey) {
+            return '<option value="' + stKey + '"' + (p.status === stKey ? ' selected' : '') + '>' + esc(STATUS_LABELS[stKey] || stKey) + '</option>';
+          }).join('')
+        + '</select>'
+        + '<span style="flex:1"></span>'
+        + '<div style="display:flex;gap:4px;align-items:center">'
+        + '<input id="px-po-rel-in" class="px-po-inp" style="width:140px;padding:4px 8px;font-size:11px" placeholder="+ relatedId">'
+        + '<button type="button" class="px-ch-mini-btn" onclick="PEOS_PROJECT_OS.addRelatedFromForm(\'' + esc(p.id) + '\')">Liên kết</button>'
+        + '</div></div>'
+        + (p.relatedIds.length ? ('<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">' + p.relatedIds.map(function (rid) {
+            return '<span class="px-po-pill">' + esc(rid) + ' <a href="javascript:void(0)" style="color:#fca5a5;margin-left:4px;text-decoration:none" onclick="PEOS_PROJECT_OS.removeRelatedId(\'' + esc(p.id) + '\',\'' + esc(rid) + '\')">×</a></span>';
+          }).join('') + '</div>') : '')
+        + '</div>';
+      if (isStudy) {
+        body = metaBar
+          + '<div class="px-po-box" style="border-color:rgba(56,189,248,.45)">'
+          + '<div class="px-po-row"><b style="color:#7dd3fc">📖 Phiên học nhẹ (không milestone / trọng số)</b>'
+          + '<div style="display:flex;gap:6px"><button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.startProjectSession(\'' + esc(p.id) + '\')">▶ Bắt đầu phiên học</button>'
+          + '<button type="button" class="px-qb-tab" onclick="PEOS_PROJECT_OS.exportDossier(\'' + esc(p.id) + '\')">📦 Xuất ghi chú (.md)</button></div></div>'
+          + '<div>Mục tiêu: <b>' + esc(p.objective) + '</b></div>'
+          + '<div>Phiên gần nhất: <i>' + esc(cr.lastSession) + '</i></div>'
+          + '<div class="px-po-row" style="justify-content:flex-start"><span>Chỗ chưa hiểu / Blocker: <b style="color:#fde68a">' + esc(cr.blocker) + '</b></span>'
+          + (p.blocker ? ('<button type="button" class="px-ch-mini-btn" onclick="PEOS_PROJECT_OS.clearBlocker(\'' + esc(p.id) + '\')">✓ Đã hiểu xong</button>') : '')
+          + '</div>'
+          + '<div>Bước tiếp theo: <b style="color:#86efac">' + esc(cr.resumeHook) + '</b></div>'
+          + '<div>Ghi chú tư duy: <b>' + p.thoughts.length + '</b> mục (chuyển sang tab Thought Journal để ghi).</div>'
+          + '</div>';
+      } else body = metaBar + '<div class="px-po-grid3">'
+        + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">TASK PROGRESS (MIT)</span><b style="font-size:18px;color:#7dd3fc">' + m.taskPct + '%</b><div class="px-po-bar"><i style="width:' + m.taskPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">' + m.taskDone + '/' + m.taskTotal + ' MIT xong</span></div>'
+        + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">DELIVERABLE PROGRESS</span><b style="font-size:18px;color:#86efac">' + m.delivPct + '%</b><div class="px-po-bar g"><i style="width:' + m.delivPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">' + m.delivDone + '/' + m.delivTotal + ' đã xác nhận</span></div>'
+        + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">WEIGHTED PROJECT</span><b style="font-size:18px;color:#fbbf24">' + m.projectPct + '%</b><div class="px-po-bar y"><i style="width:' + m.projectPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">Hạn: ' + esc(p.deadline || 'Chưa đặt') + '</span></div>'
+        + '</div>'
+        + '<div class="px-po-box" style="border-color:rgba(56,189,248,.45)">'
+        + '<div class="px-po-row"><b style="color:#7dd3fc">↪ Context Restoration</b>'
+        + '<div style="display:flex;gap:6px"><button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.startProjectSession(\'' + esc(p.id) + '\')">▶ Làm Project</button>'
+        + '<button type="button" class="px-qb-tab" onclick="PEOS_PROJECT_OS.exportDossier(\'' + esc(p.id) + '\')">📦 Xuất Hồ sơ (.md)</button></div></div>'
+        + '<div>Phiên gần nhất: <i>' + esc(cr.lastSession) + '</i></div>'
+        + '<div>Giả thuyết đang xét: <b>' + cr.activeHypotheses.length + '</b> · Hướng đã bác bỏ (giữ lại): <b style="color:#fca5a5">' + cr.rejectedThoughts.length + '</b></div>'
+        + '<div class="px-po-row" style="justify-content:flex-start"><span>Blocker: <b style="color:#fde68a">' + esc(cr.blocker) + '</b></span>'
+        + (p.blocker ? ('<button type="button" class="px-ch-mini-btn" onclick="PEOS_PROJECT_OS.clearBlocker(\'' + esc(p.id) + '\')">✓ Đã hết blocker</button>') : '')
+        + '</div>'
+        + '<div>Resume Hook: <b style="color:#86efac">' + esc(cr.resumeHook) + '</b></div>'
+        + '</div>'
+        + '<div class="px-po-box"><b>Milestones (theo trọng số)</b>'
+        + p.milestones.map(function (ms) {
+            return '<div class="px-po-row"><span style="min-width:180px">' + esc(ms.title) + ' <span class="px-po-pill">' + ms.weight + '%</span></span>'
+              + '<div style="display:flex;align-items:center;gap:6px;flex:1;max-width:260px">'
+              + '<input type="range" min="0" max="100" step="10" value="' + ms.progress + '" style="flex:1" onchange="PEOS_PROJECT_OS.setMilestoneProgress(\'' + esc(p.id) + '\',\'' + esc(ms.id) + '\',this.value)">'
+              + '<b style="min-width:36px;text-align:right">' + ms.progress + '%</b></div></div>';
+          }).join('') + '</div>'
+        + '<div class="px-po-box"><b>Deliverables (chỉ người dùng xác nhận đạt)</b>'
+        + p.deliverables.map(function (d) {
+            return '<div class="px-po-row"><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer">'
+              + '<input type="checkbox"' + (d.confirmed ? ' checked' : '') + ' onchange="PEOS_PROJECT_OS.confirmDeliverable(\'' + esc(p.id) + '\',\'' + esc(d.id) + '\',this.checked)"> '
+              + '<b>' + esc(d.title) + '</b></label><span class="px-po-pill ' + (d.confirmed ? 'ok' : '') + '">' + (d.confirmed ? 'Đã xác nhận' : 'Chưa xác nhận') + '</span></div>';
+          }).join('') + '</div>';
+    } else if (_tab === 'thought') {
+      body = '<div class="px-po-box"><b>Thought Process Journal (giữ nguyên cả hướng sai!)</b>'
+        + '<div class="px-po-grid3">'
+        + '<select id="px-po-ttype" class="px-po-sel">' + THOUGHT_TYPES.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('') + '</select>'
+        + '<select id="px-po-tstat" class="px-po-sel"><option value="under_review">Đang xét</option><option value="supported">Được ủng hộ</option><option value="rejected">Bị bác bỏ</option></select>'
+        + '<input id="px-po-tpar" class="px-po-inp" placeholder="Liên kết cha (vd: TH-1)">'
+        + '</div>'
+        + '<textarea id="px-po-ttxt" class="px-po-area" style="min-height:62px" placeholder="Ghi quan sát, giả thuyết, phản biện hoặc thí nghiệm kiểm chứng..."></textarea>'
+        + '<div><button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.addThoughtFromForm(\'' + esc(p.id) + '\')">+ Lưu bản ghi tư duy</button></div></div>'
+        + (p.thoughts.length ? p.thoughts.map(function (th) {
+            var pCls = th.status === 'supported' ? 'ok' : (th.status === 'rejected' ? 'rej' : 'inv');
+            return '<div class="px-po-thought st-' + esc(th.status) + '">'
+              + '<div class="px-po-row"><span><b>' + esc(th.id) + ' · ' + esc(th.type) + '</b>'
+              + (th.source === 'external_ai' ? (' <span class="px-po-pill inv">🤖 ' + esc(th.provider || 'AI') + '</span>') : ' <span class="px-po-pill ok">👤 Bạn</span>')
+              + (th.parentId ? (' <span class="px-po-pill' + (th.parentValid === false ? ' rej' : '') + '">↳ ' + esc(th.parentId) + (th.parentValid === false ? ' (thiếu cha!)' : '') + '</span>') : '')
+              + '</span>'
+              + '<select class="px-po-sel" style="width:auto;padding:2px 6px" onchange="PEOS_PROJECT_OS.setThoughtStatus(\'' + esc(p.id) + '\',\'' + esc(th.id) + '\',this.value)">'
+              + Object.keys(THOUGHT_STATUS).map(function (k) { return '<option value="' + k + '"' + (th.status === k ? ' selected' : '') + '>' + THOUGHT_STATUS[k] + '</option>'; }).join('')
+              + '</select></div>'
+              + '<div>' + esc(th.content) + '</div>'
+              + (th.evidenceRequired ? ('<div style="font-size:11px;color:#fde68a">Bằng chứng cần: ' + esc(th.evidenceRequired) + '</div>') : '')
+              + '</div>';
+          }).join('') : '<div style="color:#94a3b8">Chưa có bản ghi tư duy nào.</div>');
+    } else {
+      var prevHtml = '';
+      if (_pendingPacket) {
+        prevHtml = '<div class="px-po-box" style="border-color:#f59e0b;background:rgba(245,158,11,.08)">'
+          + '<b style="color:#fde68a">Xem trước Response Packet (Human Approval Gate)</b>'
+          + '<div>Sẽ lưu <b>' + _pendingPacket.items.length + '</b> bản ghi tư duy' + (_pendingPacket.resume_hook ? (' · Resume Hook: <i>' + esc(_pendingPacket.resume_hook) + '</i>') : '') + '</div>'
+          + '<label style="display:inline-flex;gap:6px;align-items:center"><input id="px-po-incmits" type="checkbox"> Duyệt thêm ' + _pendingPacket.suggested_mits.length + ' MIT đề xuất vào S.tasks</label>'
+          + '<div class="px-po-row" style="justify-content:flex-start">'
+          + '<select id="px-po-prov" class="px-po-sel" style="width:140px"><option>Gemini</option><option>Claude</option><option>ChatGPT</option></select>'
+          + '<button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.approvePendingPacket(\'' + esc(p.id) + '\')">✓ Xác nhận áp dụng</button></div></div>';
+      }
+      body = '<div class="px-po-box"><b>1. Xuất gói ngữ cảnh cho AI ngoài (Master Protocol v' + PROTOCOL_VER + ')</b>'
+        + '<div class="px-po-row">'
+        + '<select id="px-po-pkey" class="px-po-sel" style="flex:1;min-width:200px" onchange="PEOS_PROJECT_OS.copyContextPacket(\'' + esc(p.id) + '\')">'
+        + Object.keys(TASK_PROMPTS).map(function (k) { return '<option value="' + k + '"' + (k === _promptKey ? ' selected' : '') + '>' + esc(TASK_PROMPTS[k].label) + ' — ' + esc(TASK_PROMPTS[k].desc) + '</option>'; }).join('')
+        + '</select>'
+        + '<button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.copyContextPacket(\'' + esc(p.id) + '\')">📤 Copy Context Packet</button></div>'
+        + '<textarea id="px-po-pkt-out" class="px-po-area" readonly placeholder="Bấm Copy Context Packet để tạo gói prompt đầy đủ..."></textarea></div>'
+        + '<div class="px-po-box"><b>2. Nhập Response Packet từ Gemini / Claude / ChatGPT</b>'
+        + '<textarea id="px-po-res-in" class="px-po-area" placeholder="Dán khối JSON AI trả về vào đây..."></textarea>'
+        + '<div><button type="button" class="px-qb-tab is-active" onclick="PEOS_PROJECT_OS.previewResponsePacket()">🔍 Xem trước &amp; Duyệt</button></div></div>'
+        + prevHtml
+        + '<div class="px-po-box"><b>AI Working Sessions (' + p.aiSessions.length + ')</b>'
+        + (p.aiSessions.length ? p.aiSessions.map(function (s) {
+            return '<div style="font-size:12px">`' + esc(s.date) + '` <b>' + esc(s.provider) + '</b> · ' + esc(s.promptType) + ' — Lưu ' + s.importedCount + ' mục tư duy, ' + (s.mitsAdded || 0) + ' MIT</div>';
+          }).join('') : '<div style="color:#94a3b8">Chưa có phiên AI nào.</div>') + '</div>';
+    }
+
+    var el = document.getElementById('px-po-modal');
+    if (!el) { el = document.createElement('div'); el.id = 'px-po-modal'; el.className = 'px-po-modal'; document.body.appendChild(el); }
+    el.innerHTML = '<div class="px-po-card">'
+      + '<div class="px-po-head"><b>🚀 PEOS Project OS <span class="px-po-pill">v2.24.2</span></b>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+      + '<button type="button" class="px-ch-mini-btn' + (_typeFilter === 'all' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTypeFilter(\'all\')">Tất cả</button>'
+      + '<button type="button" class="px-ch-mini-btn' + (_typeFilter === 'study' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTypeFilter(\'study\')">Học</button>'
+      + '<button type="button" class="px-ch-mini-btn' + (_typeFilter === 'project' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTypeFilter(\'project\')">Dự án</button>'
+      + pSelect
+      + '<button type="button" class="px-qb-tab" onclick="PEOS_PROJECT_OS.setTab(\'wizard\')">+ Tạo mới</button>'
+      + '<button type="button" class="px-ch-mini-btn" onclick="PEOS_PROJECT_OS.close()">✕</button></div></div>'
+      + '<div class="px-po-tabs">'
+      + (p ? ('<button type="button" class="px-qb-tab' + (_tab === 'overview' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTab(\'overview\')">📊 ' + (p.type === 'study' ? 'Phiên học &amp; Ngữ cảnh' : 'Tiến độ &amp; Ngữ cảnh') + '</button>'
+          + '<button type="button" class="px-qb-tab' + (_tab === 'thought' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTab(\'thought\')">🧠 Thought Journal (' + p.thoughts.length + ')</button>'
+          + '<button type="button" class="px-qb-tab' + (_tab === 'ai' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTab(\'ai\')">🤝 AI Protocol v' + PROTOCOL_VER + '</button>') : '')
+      + '<button type="button" class="px-qb-tab' + (_tab === 'map' ? ' is-active' : '') + '" onclick="PEOS_PROJECT_OS.setTab(\'map\')">🗺️ Bản đồ nhanh</button>'
+      + '</div>'
+      + '<div class="px-po-body">' + body + '</div></div>';
+  }
+
+  function injectTopbarBtn() {
+    if (typeof document === 'undefined' || document.getElementById('px-po-topbtn')) return;
+    var bar = document.querySelector('.px-topbar');
+    if (!bar) return;
+    var actions = bar.querySelector('.px-topbar-right, .px-topbar-actions') || bar;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'px-po-topbtn';
+    btn.className = 'chip px-po-topbtn';
+    btn.textContent = '🚀 Project OS';
+    btn.onclick = function () { open('overview'); };
+    actions.insertBefore(btn, actions.firstChild);
+  }
+
+  function open(tab) {
+    if (typeof document === 'undefined') return;
+    if (tab) _tab = tab;
+    renderModal();
+  }
+
+  global.PEOS_PROJECT_OS = {
+    STORAGE_KEY: STORAGE_KEY,
+    PROTOCOL_VER: PROTOCOL_VER,
+    ENTITY_TYPES: ENTITY_TYPES,
+    ENTITY_STATUSES: ENTITY_STATUSES,
+    QUICK_MAP: QUICK_MAP,
+    TEMPLATES: TEMPLATES,
+    THOUGHT_TYPES: THOUGHT_TYPES,
+    TASK_PROMPTS: TASK_PROMPTS,
+    MASTER_PROTOCOL: MASTER_PROTOCOL,
+    loadState: loadState,
+    calcMetrics: calcMetrics,
+    createProject: createProject,
+    getActiveProject: getActiveProject,
+    selectProject: selectProject,
+    setMilestoneProgress: setMilestoneProgress,
+    confirmDeliverable: confirmDeliverable,
+    onMitChanged: onMitChanged,
+    addThought: addThought,
+    setThoughtStatus: setThoughtStatus,
+    recordSession: recordSession,
+    clearBlocker: clearBlocker,
+    startProjectSession: startProjectSession,
+    getContextRestoration: getContextRestoration,
+    buildDossierMarkdown: buildDossierMarkdown,
+    exportDossier: exportDossier,
+    buildContextPacket: buildContextPacket,
+    parseResponsePacket: parseResponsePacket,
+    applyApprovedPacket: applyApprovedPacket,
+    wizardCreate: wizardCreate,
+    addThoughtFromForm: addThoughtFromForm,
+    copyContextPacket: copyContextPacket,
+    previewResponsePacket: previewResponsePacket,
+    approvePendingPacket: approvePendingPacket,
+    createItem: createProject,
+    setStatus: setStatus,
+    addRelatedId: addRelatedId,
+    removeRelatedId: removeRelatedId,
+    addRelatedFromForm: addRelatedFromForm,
+    setTypeFilter: setTypeFilter,
+    wizardToggleType: wizardToggleType,
+    setTab: setTab,
+    open: open,
+    close: close
+  };
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectTopbarBtn);
+    else setTimeout(injectTopbarBtn, 0);
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
