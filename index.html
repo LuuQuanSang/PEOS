@@ -1752,7 +1752,7 @@ function lang(){
   h+=`<div class="card"><h2>Gần đây</h2>`+(r.length?r.map(l=>`<div class="item"><span>${l.d} · ${esc(l.lang)} · ${l.m} phút</span><button class="l" onclick="delFrom('logs','${l.id}')">Xóa</button></div>`).join(''):`<div class="empty">Chưa có lần học nào. Ghi 15 phút đầu tiên.</div>`)+`</div>`;
   return h}
 function proj(){
-  let h=`<div class="card"><h2>Thêm dự án</h2><div class="row"><input id="pn" class="f1" placeholder="Tên dự án"><input id="pt" class="f1" placeholder="Công nghệ (PLC, STM32...)"></div><div class="row"><input id="pr" class="f1" placeholder="Vai trò của bạn"><input id="pl" class="f1" placeholder="Link repo (https://...)"></div><div class="row"><input id="pe" class="f1" placeholder="Kết quả đo được (số liệu cụ thể)"><select id="ps"><option>Ý tưởng</option><option>Đang làm</option><option>Hoàn thành</option></select><button class="b" onclick="addProj()">Thêm dự án</button></div></div>`;
+  let h=`<div class="card" style="border:1px solid rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><div><b>🚀 Project OS (Shared Execution Core · v2.24.2)</b><div class="mut" style="font-size:12px">Dùng cho Study nhẹ &amp; Project theo milestone (lưu riêng trong <code>peos_project_os_v1</code>, không ghi đè danh sách dự án cũ bên dưới).</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin:0"><button type="button" class="b" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')">🚀 Mở Project OS</button><button type="button" class="chip" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')">+ Tạo Study / Project</button><button type="button" class="chip" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')">🗺️ Bản đồ nhanh</button></div></div></div><div class="card"><h2>Thêm dự án</h2><div class="row"><input id="pn" class="f1" placeholder="Tên dự án"><input id="pt" class="f1" placeholder="Công nghệ (PLC, STM32...)"></div><div class="row"><input id="pr" class="f1" placeholder="Vai trò của bạn"><input id="pl" class="f1" placeholder="Link repo (https://...)"></div><div class="row"><input id="pe" class="f1" placeholder="Kết quả đo được (số liệu cụ thể)"><select id="ps"><option>Ý tưởng</option><option>Đang làm</option><option>Hoàn thành</option></select><button class="b" onclick="addProj()">Thêm dự án</button></div></div>`;
   h+=S.projects.length?S.projects.map(p=>`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(p.n)}</b><span><select aria-label="Trạng thái" onchange="setSt('${p.id}',this.value)">${['Ý tưởng','Đang làm','Hoàn thành'].map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><button class="l" onclick="edit('projects','${p.id}')">Sửa</button><button class="l" onclick="delFrom('projects','${p.id}')">Xóa</button></span></div>
   <div class="mut">${esc(p.tech)}${p.role?' · Vai trò: '+esc(p.role):''}</div>${p.res?`<div>Kết quả: ${esc(p.res)}</div>`:''}${/^https:\/\//.test(p.repo)?`<a href="${esc(p.repo)}" target="_blank" rel="noopener noreferrer">${esc(p.repo)}</a>`:esc(p.repo)}
   <details style="margin-top:6px"><summary class="mut">Hai cách kể</summary><p><b>Bản học thuật:</b> mục tiêu, phương pháp (${esc(p.tech)||'chưa ghi'}), kết quả đo được: ${esc(p.res)||'chưa ghi'}.</p><p><b>Bản nghề nghiệp:</b> hệ thống chạy được, vai trò "${esc(p.role)||'chưa ghi'}", công nghệ ${esc(p.tech)||'chưa ghi'}, repo ${esc(p.repo)||'chưa có'}.</p></details></div>`).join(''):`<div class="empty">Chưa có dự án. Mục tiêu: 2-3 dự án chạy được thật.</div>`;
@@ -1786,7 +1786,10 @@ function gsRun(raw){
       ['+ Mở Universal Inbox',`gsClose();go('inbox')`],
       ['🎯 Bật/Tắt Focus Mode',`gsClose();focusToggle()`],
       ['⏱ Bắt đầu Pomodoro 25p',`gsClose();quickPomo('Tập trung 25p')`],
-      ['🔌 Integration Hub (API/Sync)',`gsClose();go('integ')`]
+      ['🔌 Integration Hub (API/Sync)',`gsClose();go('integ')`],
+      ['🚀 Project OS (Học & Dự án)',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')`],
+      ['📖 Project OS · Tạo Study nhẹ',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')`],
+      ['🗺️ Bản đồ nhanh 5 giây',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')`]
     ];
     el.innerHTML=`<div class="mut" style="margin-bottom:6px">Lệnh nhanh (Command Palette):</div><div class="row" style="flex-wrap:wrap;gap:6px">${cmds.map(([l,a])=>`<button class="chip" onclick="${a}">${l}</button>`).join('')}</div>`;
     return;
@@ -1808,6 +1811,9 @@ function gsRun(raw){
   if(hit('undo')||hit('hoan tac'))out.push({k:'Lệnh',t:'↩ Hoàn tác thao tác gần nhất',s:'Ctrl+Z',act:`peosUndo()`});
   if(hit('redo')||hit('lam lai'))out.push({k:'Lệnh',t:'↪ Làm lại thao tác',s:'Ctrl+Y',act:`peosRedo()`});
   if(hit('focus')||hit('tap trung'))out.push({k:'Lệnh',t:'🎯 Bật/Tắt Focus Mode',s:'Tập trung',act:`focusToggle()`});
+  if(hit('project os')||hit('project')||hit('du an')||hit('study')||hit('thought')||hit('ai protocol')||hit('hoc nhe'))out.push({k:'Project OS',t:'🚀 Project OS (Học & Dự án)',s:'Shared Execution Core · v2.24.2',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')`});
+  if(hit('project os')||hit('ban do')||hit('huong dan')||hit('map'))out.push({k:'Project OS',t:'🗺️ Bản đồ hướng dẫn nhanh (5 giây)',s:'6 tuyến thao tác',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')`});
+  if(hit('study')||hit('tao moi')||hit('project os')||hit('ai protocol'))out.push({k:'Project OS',t:'🤝 Project OS · AI Context / Response Packet',s:'Protocol v1.0',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('ai')`});
   prog().filter(c=>hit(c.code+' '+c.name)).slice(0,8).forEach(c=>out.push({k:'Môn học',t:c.code+' · '+c.name,s:c.cr+' TC · '+ST3[c.st],act:`go('acad');pickP('${c.code}')`}));
   S.events.filter(e=>hit(e.t+' '+e.d)).slice(0,6).forEach(e=>out.push({k:'Lịch',t:e.t,s:e.d+(e.h?' '+e.h:''),act:`go('plan')`}));
   S.docs.filter(d=>hit(d.t+' '+(d.body||'')+' '+(d.tags||[]).join(' '))).slice(0,8).forEach(d=>out.push({k:'Tài liệu',t:d.t,s:fpath(d.fid)||'Kho',act:`go('kho');openD('${d.id}')`}));
@@ -14534,6 +14540,8 @@ var cloudP=cloudInit();
   ];
 
   var ACTIONS = [
+    { id: 'u_proj_os', col: 'focus', icon: '🚀', label: 'Project OS (Học & Dự án)', kw: 'project os study hoc du an thought journal ai protocol v2.24', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('overview'); } },
+    { id: 'u_proj_map', col: 'quick', icon: '🗺️', label: 'Bản đồ hướng dẫn nhanh (5 giây)', kw: 'ban do nhanh huong dan project os map 5s', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('map'); } },
     { id: 'u_kh_sched', col: 'academic', icon: '📅', label: 'So sánh & Xếp lịch ĐK môn', kw: 'so sanh xep lich dk mon dang ky mon lop course sched', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
     { id: 'u_kh_plan', col: 'academic', icon: '🎓', label: 'Kế hoạch & ĐK môn', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
     { id: 'u_kh_map', col: 'academic', icon: '🗺️', label: 'Đồ thị Tiên quyết môn học', kw: 'tien quyet do thi map prerequisite kh', run: function () { global.khMode = 'map'; if (global.go) global.go('kh'); } },
@@ -23640,9 +23648,20 @@ var cloudP=cloudInit();
     close: close
   };
 
+  function ensureTopbarObserver() {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    var bar = document.getElementById('px-topbar') || document.querySelector('.px-topbar');
+    if (!bar || bar.__pxPoObs) return;
+    bar.__pxPoObs = new MutationObserver(function () {
+      if (!document.getElementById('px-po-topbtn')) injectTopbarBtn();
+    });
+    bar.__pxPoObs.observe(bar, { childList: true });
+  }
+
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectTopbarBtn);
-    else setTimeout(injectTopbarBtn, 0);
+    var initPoBtn = function () { injectTopbarBtn(); ensureTopbarObserver(); setTimeout(function () { injectTopbarBtn(); ensureTopbarObserver(); }, 400); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPoBtn);
+    else setTimeout(initPoBtn, 0);
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
