@@ -14534,6 +14534,9 @@ var cloudP=cloudInit();
   ];
 
   var ACTIONS = [
+    { id: 'u_kh_sched', col: 'academic', icon: '📅', label: 'So sánh & Xếp lịch ĐK môn', kw: 'so sanh xep lich dk mon dang ky mon lop course sched', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
+    { id: 'u_kh_plan', col: 'academic', icon: '🎓', label: 'Kế hoạch & ĐK môn', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
+    { id: 'u_kh_map', col: 'academic', icon: '🗺️', label: 'Đồ thị Tiên quyết môn học', kw: 'tien quyet do thi map prerequisite kh', run: function () { global.khMode = 'map'; if (global.go) global.go('kh'); } },
     { id: 'u_session_log', col: 'focus', icon: '📋', label: 'Báo cáo phiên học (30s)', kw: 'bao cao phien session debrief log tong hop tuan', run: function () { if (global.PEOS_SESSION_LOG) global.PEOS_SESSION_LOG.open(); } },
     { id: 'u_trans', col: 'quick', icon: '🌐', label: 'Dịch nhanh & Lịch sử', kw: 'dich nhanh translate anh nhat viet', run: function () { if (global.PEOS_V223) global.PEOS_V223.open('trans'); } },
     { id: 'u_unit',  col: 'quick', icon: '⚖️', label: 'Chuyển đổi đơn vị', kw: 'doi don vi unit converter si bar pa rpm', run: function () { if (global.PEOS_V223) global.PEOS_V223.open('unit'); } },
@@ -22363,6 +22366,14 @@ var cloudP=cloudInit();
   'use strict';
 
   var ACTIONS = [
+    { id: 'kh_sched', label: '📅 So sánh & Xếp lịch ĐK môn', tag: 'Học thuật', kw: 'so sanh xep lich dk mon dang ky mon lop course sched compare', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
+    { id: 'kh_plan', label: '🎓 Kế hoạch & ĐK môn (Lộ trình)', tag: 'Học thuật', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
+    { id: 'kh_map', label: '🗺️ Đồ thị Tiên quyết môn học', tag: 'Học thuật', kw: 'tien quyet do thi map prerequisite course kh', run: function () { global.khMode = 'map'; if (global.go) global.go('kh'); } },
+    { id: 'acad', label: '📘 Học thuật & GPA', tag: 'Học thuật', kw: 'hoc thuat gpa diem tin chi academy', run: function () { if (global.go) global.go('acad'); } },
+    { id: 'voc', label: '🇯🇵 Từ vựng & Nhật ngữ (SRS / Kana)', tag: 'Ngoại ngữ', kw: 'tu vung nhat ngu voc srs kana kanji', run: function () { if (global.go) global.go('voc'); } },
+    { id: 'kho', label: '📚 Kho & Sơ đồ', tag: 'Tri thức', kw: 'kho so do kien thuc map', run: function () { if (global.go) global.go('kho'); } },
+    { id: 'proj', label: '🛠️ Dự án (Project Workshop)', tag: 'Dự án', kw: 'du an project workshop', run: function () { if (global.go) global.go('proj'); } },
+    { id: 'hab', label: '✅ Thói quen (Habits)', tag: 'Đời sống', kw: 'thoi quen habit check in', run: function () { if (global.go) global.go('hab'); } },
     { id: 'home', label: '🏠 Command Home (Trang chủ)', tag: 'Điều hướng', kw: 'home trang chu mit dashboard', run: function () { if (global.go) global.go('home'); } },
     { id: 'qb', label: '⚔️ Questboard · Level & Đổi thưởng', tag: 'RPG', kw: 'quest questboard rpg level xp thuong', run: function () { if (global.go) global.go('rpg'); } },
     { id: 'qhome', label: '🏠 Trang chủ linh động (Popup)', tag: 'Tiện ích', kw: 'quick home popup linh dong daily', run: function () { if (global.PEOS_QHOME) global.PEOS_QHOME.toggle(true); } },
@@ -22400,14 +22411,50 @@ var cloudP=cloudInit();
   }
 
   function norm(s) {
-    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  }
+
+  function getAllActions() {
+    var merged = ACTIONS.slice();
+    var seenRoutes = { home: true, rpg: true, kh: true, acad: true, voc: true, kho: true, proj: true, hab: true, data: true };
+    if (global.VW && typeof global.VW === 'object') {
+      Object.keys(global.VW).forEach(function (k) {
+        if (seenRoutes[k]) return;
+        var entry = global.VW[k];
+        var label = (Array.isArray(entry) && entry[0]) ? String(entry[0]) : k;
+        seenRoutes[k] = true;
+        merged.push({
+          id: 'vw_' + k,
+          label: '📄 ' + label,
+          tag: 'Mục PEOS',
+          kw: k + ' ' + label,
+          run: function () { if (typeof global.go === 'function') global.go(k); }
+        });
+      });
+    }
+    var S = global.S || {};
+    var customs = Array.isArray(S.custom) ? S.custom : [];
+    customs.forEach(function (c) {
+      if (!c || !c.id) return;
+      var ck = 'c:' + c.id;
+      var cname = String(c.name || c.t || c.id);
+      merged.push({
+        id: 'cust_' + c.id,
+        label: '📁 ' + cname,
+        tag: 'Mục tự tạo',
+        kw: cname + ' custom ' + c.id,
+        run: function () { if (typeof global.go === 'function') global.go(ck); }
+      });
+    });
+    return merged;
   }
 
   function filterActions(q) {
+    var all = getAllActions();
     var nq = norm(q).trim();
-    if (!nq) return ACTIONS.slice();
+    if (!nq) return all;
     var terms = nq.split(/\s+/).filter(Boolean);
-    return ACTIONS.filter(function (a) {
+    return all.filter(function (a) {
       var hay = norm(a.label + ' ' + a.tag + ' ' + a.kw);
       return terms.every(function (t) { return hay.indexOf(t) >= 0; });
     });
@@ -22504,6 +22551,7 @@ var cloudP=cloudInit();
 
   global.PEOS_CMD_PALETTE = {
     ACTIONS: ACTIONS,
+    getAllActions: getAllActions,
     filterActions: filterActions,
     execIndex: execIndex,
     open: open,
