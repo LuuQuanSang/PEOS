@@ -1763,7 +1763,8 @@ function habits(){
   h+=`<div class="card"><h2>7 ngày qua</h2>${H.map(x=>`<div class="item"><span>${x[1]}</span><span class="dots">${[6,5,4,3,2,1,0].map(i=>`<b class="${(S.habits[back(i)]||{})[x[0]]?'y':''}" title="${back(i)}"></b>`).join('')}</span></div>`).join('')}</div>`;
   return h}
 function data(){
-  return `<div class="card"><h2>Sao lưu</h2><p class="mut">Dữ liệu lưu trong trình duyệt này. Sao chép đoạn dưới và cất vào file riêng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.</p><textarea readonly aria-label="Dữ liệu JSON" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea></div>
+  const lsHtml=(typeof window!=='undefined'&&window.PEOS_POLISH&&PEOS_POLISH.renderStorageMeter)?PEOS_POLISH.renderStorageMeter():'';
+  return lsHtml+`<div class="card"><h2>Sao lưu</h2><p class="mut">Dữ liệu lưu trong trình duyệt này. Sao chép đoạn dưới và cất vào file riêng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.</p><textarea readonly aria-label="Dữ liệu JSON" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea></div>
   <div class="card"><h2>Khôi phục</h2><textarea id="imp" aria-label="Dán JSON" placeholder="Dán JSON đã sao lưu vào đây"></textarea><div class="row" style="margin-top:8px"><button class="b" onclick="doImport()">Nhập dữ liệu</button></div></div>
   <div class="card"><h2>Xóa toàn bộ</h2><div class="row"><label class="ck"><input id="rs" type="checkbox"><span>Tôi đã sao lưu và muốn xóa hết</span></label><button class="b" style="background:var(--bad)" onclick="doReset()">Xóa dữ liệu</button></div></div>`}
 /* ---- Kho tài liệu ---- */
@@ -1811,6 +1812,7 @@ function gsRun(raw){
   if(hit('undo')||hit('hoan tac'))out.push({k:'Lệnh',t:'↩ Hoàn tác thao tác gần nhất',s:'Ctrl+Z',act:`peosUndo()`});
   if(hit('redo')||hit('lam lai'))out.push({k:'Lệnh',t:'↪ Làm lại thao tác',s:'Ctrl+Y',act:`peosRedo()`});
   if(hit('focus')||hit('tap trung'))out.push({k:'Lệnh',t:'🎯 Bật/Tắt Focus Mode',s:'Tập trung',act:`focusToggle()`});
+  if(window.PEOS_CMD_PALETTE&&typeof PEOS_CMD_PALETTE.filterActions==='function'){window._gsDynActs=PEOS_CMD_PALETTE.filterActions(rawTrim).slice(0,8);window._gsDynActs.forEach((a,idx)=>out.push({k:a.tag||'Công cụ',t:a.label,s:'Chạy nhanh',act:`window._gsDynActs[${idx}]&&window._gsDynActs[${idx}].run()`}));}
   if(hit('project os')||hit('project')||hit('du an')||hit('study')||hit('thought')||hit('ai protocol')||hit('hoc nhe'))out.push({k:'Project OS',t:'🚀 Project OS (Học & Dự án)',s:'Shared Execution Core · v2.24.2',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')`});
   if(hit('project os')||hit('ban do')||hit('huong dan')||hit('map'))out.push({k:'Project OS',t:'🗺️ Bản đồ hướng dẫn nhanh (5 giây)',s:'6 tuyến thao tác',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')`});
   if(hit('study')||hit('tao moi')||hit('project os')||hit('ai protocol'))out.push({k:'Project OS',t:'🤝 Project OS · AI Context / Response Packet',s:'Protocol v1.0',act:`window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('ai')`});
@@ -14541,6 +14543,7 @@ var cloudP=cloudInit();
 
   var ACTIONS = [
     { id: 'u_proj_os', col: 'focus', icon: '🚀', label: 'Project OS (Học & Dự án)', kw: 'project os study hoc du an thought journal ai protocol v2.24', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('overview'); } },
+    { id: 'u_rev_srs', col: 'focus', icon: '🧠', label: 'Ôn bài / Ôn tập SRS hôm nay', kw: 'on bai on tap srs review the tu vung', run: function () { if (typeof global.quickVocStart === 'function') global.quickVocStart(); else if (global.go) global.go('rev'); } },
     { id: 'u_proj_map', col: 'quick', icon: '🗺️', label: 'Bản đồ hướng dẫn nhanh (5 giây)', kw: 'ban do nhanh huong dan project os map 5s', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('map'); } },
     { id: 'u_kh_sched', col: 'academic', icon: '📅', label: 'So sánh & Xếp lịch ĐK môn', kw: 'so sanh xep lich dk mon dang ky mon lop course sched', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
     { id: 'u_kh_plan', col: 'academic', icon: '🎓', label: 'Kế hoạch & ĐK môn', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
@@ -22376,13 +22379,14 @@ var cloudP=cloudInit();
   'use strict';
 
   var ACTIONS = [
-    { id: 'proj_os', label: '🚀 Project OS (Tiến độ · Thought Journal · AI Protocol)', tag: 'v2.24', kw: 'project os wizard milestone deliverable thought journal ai protocol', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('overview'); } },
-    { id: 'proj_ai', label: '🤝 Project OS · AI Context / Response Packet', tag: 'v2.24', kw: 'ai protocol context packet response packet gemini claude chatgpt', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('ai'); } },
+    { id: 'proj_os', label: '🚀 Project OS (Tiến độ · Thought Journal · AI Protocol)', tag: 'v2.24.2', kw: 'project os wizard milestone deliverable thought journal ai protocol', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('overview'); } },
+    { id: 'proj_ai', label: '🤝 Project OS · AI Context / Response Packet', tag: 'v2.24.2', kw: 'ai protocol context packet response packet gemini claude chatgpt', run: function () { if (global.PEOS_PROJECT_OS) global.PEOS_PROJECT_OS.open('ai'); } },
     { id: 'kh_sched', label: '📅 So sánh & Xếp lịch ĐK môn', tag: 'Học thuật', kw: 'so sanh xep lich dk mon dang ky mon lop course sched compare', run: function () { global.khMode = 'sched'; if (global.go) global.go('kh'); } },
     { id: 'kh_plan', label: '🎓 Kế hoạch & ĐK môn (Lộ trình)', tag: 'Học thuật', kw: 'ke hoach dk mon dang ky mon lo trinh course plan', run: function () { global.khMode = 'plan'; if (global.go) global.go('kh'); } },
     { id: 'kh_map', label: '🗺️ Đồ thị Tiên quyết môn học', tag: 'Học thuật', kw: 'tien quyet do thi map prerequisite course kh', run: function () { global.khMode = 'map'; if (global.go) global.go('kh'); } },
     { id: 'acad', label: '📘 Học thuật & GPA', tag: 'Học thuật', kw: 'hoc thuat gpa diem tin chi academy', run: function () { if (global.go) global.go('acad'); } },
     { id: 'voc', label: '🇯🇵 Từ vựng & Nhật ngữ (SRS / Kana)', tag: 'Ngoại ngữ', kw: 'tu vung nhat ngu voc srs kana kanji', run: function () { if (global.go) global.go('voc'); } },
+    { id: 'rev_srs', label: '🧠 Ôn bài / Ôn tập SRS hôm nay', tag: 'Ôn tập', kw: 'on bai on tap srs the tu vung review quickvoc', run: function () { if (typeof global.quickVocStart === 'function') global.quickVocStart(); else if (global.go) global.go('rev'); } },
     { id: 'kho', label: '📚 Kho & Sơ đồ', tag: 'Tri thức', kw: 'kho so do kien thuc map', run: function () { if (global.go) global.go('kho'); } },
     { id: 'proj', label: '🛠️ Dự án (Project Workshop)', tag: 'Dự án', kw: 'du an project workshop', run: function () { if (global.go) global.go('proj'); } },
     { id: 'hab', label: '✅ Thói quen (Habits)', tag: 'Đời sống', kw: 'thoi quen habit check in', run: function () { if (global.go) global.go('hab'); } },
@@ -23666,5 +23670,258 @@ var cloudP=cloudInit();
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
+<script id="peos-px-polish-script">
+(function (global) {
+  'use strict';
+
+  var MODAL_IDS = [
+    'px-qv-overlay', 'px-cp-modal', 'px-po-modal', 'px-tb-modal',
+    'px-er-modal', 'px-lp-modal', 'px-pt-modal', 'px-wr-modal',
+    'px-bl-modal', 'px-hm-modal', 'px-tk-modal'
+  ];
+
+  // FIX 3: Single global Escape handler closing the topmost visible px-*-modal / overlay
+  function onEscClose(e) {
+    if (!e || e.key !== 'Escape') return;
+    if (typeof document === 'undefined') return;
+    for (var i = 0; i < MODAL_IDS.length; i++) {
+      var el = document.getElementById(MODAL_IDS[i]);
+      if (el && el.style.display !== 'none') {
+        if (MODAL_IDS[i] === 'px-qv-overlay') {
+          closeQuickVocOverlay();
+        } else {
+          el.remove();
+        }
+        return;
+      }
+    }
+  }
+
+  // FIX 4: Live localStorage usage meter (~5 MB browser quota)
+  function getStorageStats() {
+    var totalBytes = 0;
+    var entries = [];
+    try {
+      var ls = global.localStorage;
+      if (ls) {
+        for (var i = 0; i < ls.length; i++) {
+          var k = ls.key(i);
+          var v = ls.getItem(k) || '';
+          var bytes = (k.length + v.length) * 2;
+          totalBytes += bytes;
+          entries.push({ key: k, bytes: bytes });
+        }
+      }
+    } catch (_) {}
+    entries.sort(function (a, b) { return b.bytes - a.bytes; });
+    var quota = 5 * 1024 * 1024;
+    return {
+      totalBytes: totalBytes,
+      totalKB: Math.round(totalBytes / 1024),
+      quotaBytes: quota,
+      pct: Math.min(100, Math.round((totalBytes / quota) * 1000) / 10),
+      top: entries.slice(0, 3)
+    };
+  }
+
+  function renderStorageMeter() {
+    var st = getStorageStats();
+    var color = st.pct >= 80 ? '#f87171' : (st.pct >= 60 ? '#fbbf24' : '#34d399');
+    var warn = st.pct >= 60 ? ' · <b style="color:' + color + '">Nên xuất snapshot &amp; dọn bớt dữ liệu cũ</b>' : '';
+    var topHtml = st.top.map(function (e) {
+      return '<code>' + e.key + '</code> (' + Math.round(e.bytes / 1024) + ' KB)';
+    }).join(' · ');
+    return '<div class="card" style="border-left:4px solid ' + color + '">'
+      + '<div class="row" style="justify-content:space-between;flex-wrap:wrap;margin:0">'
+      + '<b>💾 Dung lượng localStorage</b>'
+      + '<span><b style="color:' + color + '">' + st.totalKB + ' KB / ~5,120 KB (' + st.pct + '%)</b>' + warn + '</span></div>'
+      + '<div style="height:6px;background:rgba(148,163,184,.2);border-radius:999px;margin:8px 0 6px;overflow:hidden">'
+      + '<div style="height:100%;width:' + Math.min(100, Math.max(1, st.pct)) + '%;background:' + color + '"></div></div>'
+      + (topHtml ? '<div class="mut" style="font-size:12px">Nặng nhất: ' + topHtml + '</div>' : '')
+      + '</div>';
+  }
+
+  // FIX 2: Keep ALL module topbar buttons persistent across #px-topbar innerHTML re-renders
+  function ensureAllTopbarBtns() {
+    if (typeof document === 'undefined') return;
+    var bar = document.getElementById('px-topbar') || document.querySelector('.px-topbar');
+    if (!bar) return;
+    var actions = bar.querySelector('.px-topbar-right, .px-topbar-actions') || bar;
+
+    if (!document.getElementById('px-qb-topbtn') && global.PEOS_QUESTBOARD) {
+      var qb = document.createElement('button');
+      qb.type = 'button';
+      qb.id = 'px-qb-topbtn';
+      qb.className = 'chip px-qb-topbtn';
+      qb.textContent = '⚔️ Questboard';
+      qb.onclick = function () { if (typeof global.go === 'function') global.go('rpg'); };
+      actions.insertBefore(qb, actions.firstChild);
+    }
+    if (!document.getElementById('px-cp-topbtn') && global.PEOS_CMD_PALETTE) {
+      var cp = document.createElement('button');
+      cp.type = 'button';
+      cp.id = 'px-cp-topbtn';
+      cp.className = 'chip';
+      cp.title = 'Tìm nhanh (Ctrl+K)';
+      cp.textContent = '🔍 Ctrl+K';
+      cp.onclick = function () { global.PEOS_CMD_PALETTE.open(); };
+      actions.insertBefore(cp, actions.firstChild);
+    }
+    if (!document.getElementById('px-po-topbtn') && global.PEOS_PROJECT_OS) {
+      var po = document.createElement('button');
+      po.type = 'button';
+      po.id = 'px-po-topbtn';
+      po.className = 'chip px-po-topbtn';
+      po.textContent = '🚀 Project OS';
+      po.onclick = function () { global.PEOS_PROJECT_OS.open('overview'); };
+      actions.insertBefore(po, actions.firstChild);
+    }
+  }
+
+  function observeTopbar() {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    var bar = document.getElementById('px-topbar') || document.querySelector('.px-topbar');
+    if (!bar || bar.__pxPolishObs) return;
+    bar.__pxPolishObs = new MutationObserver(function () {
+      ensureAllTopbarBtns();
+    });
+    bar.__pxPolishObs.observe(bar, { childList: true });
+  }
+
+  // FIX 6: Standalone Quick Vocab / SRS Review Overlay (works from ANY page/shell)
+  var _qv = { open: false, idx: 0, flip: false, ids: [] };
+
+  function closeQuickVocOverlay() {
+    _qv.open = false;
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('px-qv-overlay');
+    if (el) el.remove();
+  }
+
+  function renderQuickVocOverlay() {
+    if (typeof document === 'undefined') return;
+    if (!_qv.open || !_qv.ids.length) { closeQuickVocOverlay(); return; }
+    var S = global.S || {};
+    var cards = Array.isArray(S.cards) ? S.cards : [];
+    var c = cards.find(function (x) { return x && x.id === _qv.ids[_qv.idx]; });
+    if (!c) { closeQuickVocOverlay(); return; }
+
+    var esc = function (s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    };
+
+    var el = document.getElementById('px-qv-overlay');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'px-qv-overlay';
+      el.style.cssText = 'position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:16px';
+      el.onclick = function (ev) { if (ev.target === el) closeQuickVocOverlay(); };
+      document.body.appendChild(el);
+    }
+
+    var meaning = c.vi || c.b || '(Chưa có nghĩa)';
+    el.innerHTML = '<div style="width:100%;max-width:460px;background:#0f172a;color:#e2e8f0;border:1px solid #38bdf8;border-radius:14px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">'
+      + '<b>🧠 Ôn nhanh SRS (' + (_qv.idx + 1) + '/' + _qv.ids.length + ')</b>'
+      + '<div style="display:flex;gap:6px">'
+      + '<button type="button" class="chip" onclick="PEOS_POLISH.openFullReview()">📚 Trang ôn tập</button>'
+      + '<button type="button" class="chip" onclick="PEOS_POLISH.closeQuickVoc()">✕</button>'
+      + '</div></div>'
+      + '<div style="text-align:center;padding:20px 10px;background:#111c31;border-radius:10px;margin-bottom:12px">'
+      + '<div style="font-size:26px;font-weight:700;color:#f8fafc">' + esc(c.f) + '</div>'
+      + (c.rd ? '<div style="color:#94a3b8;margin-top:4px">' + esc(c.rd) + '</div>' : '')
+      + (_qv.flip ? '<div style="margin-top:12px;font-size:16px;color:#7dd3fc;font-weight:600">' + esc(meaning) + '</div>' : '')
+      + '</div>'
+      + '<div style="display:flex;justify-content:center;gap:8px">'
+      + (_qv.flip
+        ? '<button type="button" class="chip" onclick="PEOS_POLISH.rateQuickVoc(false)">Quên (ôn lại sớm)</button>'
+          + '<button type="button" class="b" onclick="PEOS_POLISH.rateQuickVoc(true)">Nhớ tốt</button>'
+        : '<button type="button" class="b" onclick="PEOS_POLISH.flipQuickVoc()">Hiện nghĩa</button>')
+      + '</div></div>';
+  }
+
+  function startQuickVocOverlay() {
+    var S = global.S || {};
+    var cards = Array.isArray(S.cards) ? S.cards : [];
+    var td = typeof global.today === 'function' ? global.today() : new Date().toISOString().slice(0, 10);
+    var due = cards.filter(function (c) { return c && (!c.due || c.due <= td); });
+    var pool = due.length ? due : cards;
+    if (!pool.length) {
+      if (typeof global.toast === 'function') global.toast('Chưa có thẻ từ vựng nào để ôn.');
+      if (typeof global.go === 'function') global.go('voc');
+      return false;
+    }
+    _qv.ids = pool.slice(0, 10).map(function (c) { return c.id; });
+    _qv.idx = 0;
+    _qv.flip = false;
+    _qv.open = true;
+    renderQuickVocOverlay();
+    return true;
+  }
+
+  function flipQuickVoc() { _qv.flip = true; renderQuickVocOverlay(); }
+
+  function rateQuickVoc(ok) {
+    var S = global.S || {};
+    var cards = Array.isArray(S.cards) ? S.cards : [];
+    var c = cards.find(function (x) { return x && x.id === _qv.ids[_qv.idx]; });
+    if (c) {
+      var iv = ok ? Math.max(1, (c.iv || 1) * 2) : 1;
+      c.iv = iv;
+      var d = new Date();
+      d.setDate(d.getDate() + iv);
+      c.due = d.toISOString().slice(0, 10);
+      try { if (typeof global.save === 'function') global.save(); } catch (_) {}
+    }
+    _qv.idx++;
+    _qv.flip = false;
+    if (_qv.idx >= _qv.ids.length) {
+      var count = _qv.ids.length;
+      closeQuickVocOverlay();
+      if (typeof global.toast === 'function') global.toast('Hoàn thành ôn nhanh ' + count + ' thẻ!');
+      try { if (typeof global.draw === 'function') global.draw(); } catch (_) {}
+      return;
+    }
+    renderQuickVocOverlay();
+  }
+
+  function openFullReview() {
+    closeQuickVocOverlay();
+    if (typeof global.go === 'function') {
+      if (global.VW && global.VW.rev) global.go('rev');
+      else global.go('voc');
+    }
+  }
+
+  // Wrap global quickVocStart so notification center & quick search ALWAYS show visible overlay
+  global.quickVocStart = function () {
+    return startQuickVocOverlay();
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', onEscClose);
+    var initPolish = function () {
+      ensureAllTopbarBtns();
+      observeTopbar();
+      setTimeout(function () { ensureAllTopbarBtns(); observeTopbar(); }, 450);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPolish);
+    else setTimeout(initPolish, 0);
+  }
+
+  global.PEOS_POLISH = {
+    getStorageStats: getStorageStats,
+    renderStorageMeter: renderStorageMeter,
+    ensureAllTopbarBtns: ensureAllTopbarBtns,
+    startQuickVocOverlay: startQuickVocOverlay,
+    flipQuickVoc: flipQuickVoc,
+    rateQuickVoc: rateQuickVoc,
+    closeQuickVoc: closeQuickVocOverlay,
+    openFullReview: openFullReview
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 </body>
 </html>
