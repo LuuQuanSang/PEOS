@@ -337,6 +337,11 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
   --px-bg-surface:#ffffff;
   --px-bg-elevated:#ffffff;
   --px-bg-subtle:#eef1f6;
+  /* Surface/radius/text aliases (sync light, auto-dark & dark) */
+  --px-surface-1:var(--px-bg-surface);
+  --px-surface-2:var(--px-bg-subtle);
+  --px-radius-lg:var(--px-r-lg);
+  --px-text:var(--px-text-primary);
   /* Text */
   --px-text-primary:#1a2233;
   --px-text-secondary:#3b465c;
@@ -655,6 +660,10 @@ body.px-shell-active[data-shell="workbench"].px-insp-open .px-shell-insp{display
 @media(max-width:1199px){
   body.px-shell-active[data-shell="workbench"].px-insp-open{--px-insp-w:0px}
   .px-shell-insp{box-shadow:var(--px-shadow-overlay);width:min(360px,92vw)}
+}
+@media(min-width:768px){
+  .px-mobile-bar,body.px-shell-active .px-mobile-bar{display:none!important}
+  body.px-shell-active #uw_shell{padding-bottom:72px!important}
 }
 @media(max-width:767px){
   body.px-shell-active{--px-rail-w:0px!important;--px-insp-w:0px!important}
@@ -1234,6 +1243,7 @@ function applyTheme(){
 function toggleTheme(){
   const cur=(S.set&&S.set.theme)||'auto',nx={auto:'dark',dark:'light',light:'auto'}[cur]||'dark';
   S.set.theme=nx;applyTheme();save();
+  if(typeof toast==='function')toast('Giao diện: '+(nx==='dark'?'Tối':nx==='light'?'Sáng':'Tự động'));
 }
 
 /* ---- tính toán ---- */
@@ -1791,7 +1801,8 @@ function gsRun(raw){
       ['🔌 Integration Hub (API/Sync)',`gsClose();go('integ')`],
       ['🚀 Project OS (Học & Dự án)',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')`],
       ['📖 Project OS · Tạo Study nhẹ',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')`],
-      ['🗺️ Bản đồ nhanh 5 giây',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')`]
+      ['🗺️ Bản đồ nhanh 5 giây',`gsClose();window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')`],
+      ['◐ Đổi giao diện (Tự động / Tối / Sáng)',`gsClose();toggleTheme()`]
     ];
     el.innerHTML=`<div class="mut" style="margin-bottom:6px">Lệnh nhanh (Command Palette):</div><div class="row" style="flex-wrap:wrap;gap:6px">${cmds.map(([l,a])=>`<button class="chip" onclick="${a}">${l}</button>`).join('')}</div>`;
     return;
@@ -1835,7 +1846,7 @@ function gsRun(raw){
   el.innerHTML=out.length?out.map(x=>`<div class="item"><div style="min-width:0;overflow-wrap:anywhere"><span class="tag">${esc(x.k)}</span> <b>${esc(x.t)}</b><div class="mut">${esc(x.s)}</div></div><button class="chip" onclick="gsClose();${x.act}">Mở</button></div>`).join(''):'<div class="empty">Không tìm thấy kết quả nào.</div>';
 }
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();gsOpen();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){if(window.PEOS_CMD_PALETTE)return;e.preventDefault();gsOpen();return}
   if(e.key==='Escape'){gsClose();return}
   if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();gsOpen()}
 });
@@ -11950,12 +11961,17 @@ var cloudP=cloudInit();
   }
 
   function toggleTheme() {
-    var root = document.documentElement;
-    var cur = root.getAttribute('data-theme');
-    var next = cur === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    if (global.S && global.S.set) {
-      global.S.set.theme = next;
+    if (typeof global.toggleTheme === 'function') {
+      global.toggleTheme();
+    } else {
+      var root = document.documentElement;
+      var cur = root.getAttribute('data-theme') || 'auto';
+      var next = { auto: 'dark', dark: 'light', light: 'auto' }[cur] || 'dark';
+      if (next === 'auto') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', next);
+      if (global.S && global.S.set) {
+        global.S.set.theme = next;
+      }
     }
     syncUI();
   }
@@ -12183,6 +12199,7 @@ var cloudP=cloudInit();
       if (!_state.enabled) return;
       var k = (ev.key || '').toLowerCase();
       if ((ev.ctrlKey || ev.metaKey) && k === 'k') {
+        if (global.PEOS_CMD_PALETTE) return;
         ev.preventDefault();
         togglePalette();
         return;
@@ -14665,7 +14682,7 @@ var cloudP=cloudInit();
     // 06. Navigation & System
     { id: 'ns_palette',  cat: 'navsys',    ico: '⌘', label: 'Command Palette',       run: function () { if (global.PEOS_SHELL && global.PEOS_SHELL.togglePalette) global.PEOS_SHELL.togglePalette(true); } },
     { id: 'ns_back',     cat: 'navsys',    ico: '↩', label: 'Quay lại trang trước',  run: function () { if (_prevRoute) jumpRoute(_prevRoute, 'home'); else jumpRoute('home', 'home'); } },
-    { id: 'ns_theme',    cat: 'navsys',    ico: '◐', label: 'Đổi Light / Dark',      run: function () { if (global.PEOS_SHELL && global.PEOS_SHELL.toggleTheme) global.PEOS_SHELL.toggleTheme(); } },
+    { id: 'ns_theme',    cat: 'navsys',    ico: '◐', label: 'Đổi Tự động / Tối / Sáng', run: function () { if (typeof global.toggleTheme === 'function') global.toggleTheme(); else if (global.PEOS_SHELL && global.PEOS_SHELL.toggleTheme) global.PEOS_SHELL.toggleTheme(); } },
     { id: 'ns_guide',    cat: 'navsys',    ico: '?', label: 'Bản đồ hướng dẫn',      run: function () { jumpRoute('system/settings?mode=guide', 'guide'); } },
     { id: 'ns_data',     cat: 'navsys',    ico: '⛁', label: 'Dữ liệu & Sao lưu',     run: function () { jumpRoute('system/data', 'data'); } }
   ];
@@ -17263,13 +17280,13 @@ var cloudP=cloudInit();
           if (p && typeof p === 'object') {
             return {
               homeMode: p.homeMode || 'map',
-              mmState: p.mmState || 'compact'
+              mmState: p.mmState || 'minimized'
             };
           }
         }
       }
     } catch (_) {}
-    return { homeMode: 'map', mmState: 'compact' };
+    return { homeMode: 'map', mmState: 'minimized' };
   }
   var _pref = loadPref();
   function savePref() {
@@ -22483,6 +22500,7 @@ var cloudP=cloudInit();
     { id: 'pt_deai', label: '🧹 Pro Tools · De-AI / Clarity Checker', tag: 'Pro Tools', kw: 'deai de-ai clarity van phong buzzword bao cao', run: function () { if (global.PEOS_PRO_TOOLS) global.PEOS_PRO_TOOLS.open('deai'); } },
     { id: 'pt_jobs', label: '💼 Pro Tools · Job / Intern Tracker', tag: 'Pro Tools', kw: 'job intern ung tuyen thuc tap', run: function () { if (global.PEOS_PRO_TOOLS) global.PEOS_PRO_TOOLS.open('jobs'); } },
     { id: 'pt_pins', label: '📌 Pro Tools · Clipboard Pinboard', tag: 'Pro Tools', kw: 'pin pinboard clipboard snippet ghim', run: function () { if (global.PEOS_PRO_TOOLS) global.PEOS_PRO_TOOLS.open('pins'); } },
+    { id: 'theme_toggle', label: '◐ Đổi giao diện (Tự động / Tối / Sáng)', tag: 'Giao diện', kw: 'theme auto dark light sang toi tu dong giao dien mau nen', run: function () { if (typeof global.toggleTheme === 'function') global.toggleTheme(); } },
     { id: 'data', label: '💾 System & Data / Full Snapshot Backup', tag: 'Hệ thống', kw: 'data backup snapshot json restore', run: function () { if (global.go) global.go('data'); } }
   ];
 
