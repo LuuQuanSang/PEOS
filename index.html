@@ -428,6 +428,8 @@ body{overflow-wrap:break-word;-webkit-text-size-adjust:100%}img,svg,video{max-wi
     --px-spec-soft:rgba(196,166,255,.16);
   }
 }
+:root[data-theme="dark"] .chip.on{background:#2563eb!important;border-color:#60a5fa!important;color:#fff!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.on{background:#2563eb!important;border-color:#60a5fa!important;color:#fff!important}}
 :root[data-theme="dark"]{
   --px-bg-canvas:#141a26;
   --px-bg-surface:#1d2536;
@@ -1250,8 +1252,10 @@ function toggleTheme(){
 const gpaScale=()=>+(S.set&&S.set.gpaScale)||4;
 const pts=x=>{if(gpaScale()===10)return x<=4&&x>0?x*2.5:x;return x>4?(x>=8.5?4:x>=8?3.5:x>=7?3:x>=6.5?2.5:x>=5.5?2:x>=5?1.5:x>=4?1:0):x};
 const __dfixNormCode=s=>{const m=String(s||'').match(/([A-Z]{1,6})\s*[- ]?\s*(\d{2,4}[A-Z]?)/i);return m?(m[1]+' '+m[2]).toUpperCase():'';};
-const gpa=l=>{const v=(l||[]).filter(x=>x&&typeof x.sc==='number'&&!isNaN(x.sc)&&Number(x.cr)>0);const c=v.reduce((a,x)=>a+Number(x.cr),0);return c?v.reduce((a,x)=>a+pts(x.sc)*Number(x.cr),0)/c:0};
-const allC=()=>{const seenC=new Set(),seenN=new Set(),out=[];(S.courses||[]).forEach(x=>{if(!x)return;const cd=__dfixNormCode(x.code||x.n),nm=norm(x.n||'');if(cd)seenC.add(cd);if(nm)seenN.add(nm);out.push(x);});(S.prog||[]).filter(c=>c&&c.st==='done'&&typeof c.sc==='number'&&!isNaN(c.sc)&&Number(c.cr)>0).forEach(c=>{const cd=__dfixNormCode(c.code||c.name),nm=norm(c.name||'');if((cd&&seenC.has(cd))||(nm&&seenN.has(nm)))return;if(cd)seenC.add(cd);if(nm)seenN.add(nm);out.push({cr:Number(c.cr),sc:c.sc,found:/^(MATH|PHYS|STAT|ECE|ACE|EE) /.test(cd||c.code)});});return out;};
+const NON_GPA_LG=new Set(['I','X','P','NP','W','R','PASS','FAIL']);
+const isNonGpaCourse=x=>{if(!x)return true;if(x.noGpa)return true;const lg=String(x.lg||'').toUpperCase().trim();if(lg&&NON_GPA_LG.has(lg))return true;const cd=String(x.code||x.n||'').toUpperCase().trim();return /^(IELP|IEOK|PED)\b/.test(cd);};
+const gpa=l=>{const v=(l||[]).filter(x=>x&&!isNonGpaCourse(x)&&typeof x.sc==='number'&&!isNaN(x.sc)&&Number(x.cr)>0);const c=v.reduce((a,x)=>a+Number(x.cr),0);return c?v.reduce((a,x)=>a+pts(x.sc)*Number(x.cr),0)/c:0};
+const allC=()=>{const seenC=new Set(),seenN=new Set(),out=[];(S.courses||[]).forEach(x=>{if(!x||isNonGpaCourse(x))return;const cd=__dfixNormCode(x.code||x.n),nm=norm(x.n||'');if(cd)seenC.add(cd);if(nm)seenN.add(nm);out.push(x);});(S.prog||[]).filter(c=>c&&!isNonGpaCourse(c)&&c.st==='done'&&typeof c.sc==='number'&&!isNaN(c.sc)&&Number(c.cr)>0).forEach(c=>{const cd=__dfixNormCode(c.code||c.name),nm=norm(c.name||'');if((cd&&seenC.has(cd))||(nm&&seenN.has(nm)))return;if(cd)seenC.add(cd);if(nm)seenN.add(nm);out.push({cr:Number(c.cr),sc:c.sc,lg:c.lg||'',noGpa:!!c.noGpa,found:/^(MATH|PHYS|STAT|ECE|ACE|EE) /.test(cd||c.code)});});return out;};
 const gAll=()=>gpa(allC()),gFound=()=>gpa(allC().filter(c=>c.found));
 const doneProj=()=>S.projects.filter(p=>p.st==='Hoàn thành').length;
 const minsOn=d=>S.logs.filter(l=>l.d===d).reduce((a,l)=>a+l.m,0)+(S.sess||[]).filter(l=>l.d===d&&!l.lg).reduce((a,l)=>a+l.m,0);
@@ -1329,7 +1333,7 @@ function peosFeedHtml(){
 }
 /* ---- Đồng bộ hai chiều Học thuật (S.courses) <-> CTĐT (S.prog) ---- */
 function syncProgToAcad(p){
-  if(!p||p.st!=='done')return;
+  if(!p||p.st!=='done'||isNonGpaCourse(p))return;
   const codeU=String(p.code||'').toUpperCase(),codeKey=__dfixNormCode(codeU),nameN=norm(p.name||'');
   let hit=S.courses.find(c=>{const ck=__dfixNormCode(c.code||c.n);return (codeKey&&ck&&ck===codeKey)||(codeU&&norm(c.n).includes(norm(codeU)))||(nameN&&norm(c.n)===nameN);});
   const hasScore=p.sc!==''&&p.sc!==undefined&&p.sc!==null&&!isNaN(Number(p.sc));
@@ -2349,7 +2353,9 @@ function depTree(code,path,d){
   if(path.has(code)||d>4)return'';const p=new Set(path).add(code),ds=deps(code);if(!ds.length)return'';
   return '<ul class="tr">'+ds.map(x=>`<li><div>${pbtn(x)}${parsePre(x.pre).some(g=>g.some(a=>a.c===code&&a.sh))?' <span class="tag">song hành</span>':''}</div>${depTree(x.code,p,d+1)}</li>`).join('')+'</ul>'}
 function pickP(code){pSel=code;draw();const e=document.getElementById('pd');if(e)e.scrollIntoView()}
-function cyc(code){const x=pget(code);if(!x)return;const nxt={todo:'doing',doing:'done',done:'todo'}[x.st];x.st=nxt;if(nxt==='done'){syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}upd()}
+function cyc(code){const x=pget(code);if(!x)return;const nxt={todo:'doing',doing:'done',done:'todo'}[x.st];progSetSt(code,nxt)}
+function progSetSt(code,st){const x=pget(code);if(!x)return;const sy=window.scrollY;x.st=st;if(st==='done'){syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}save();draw();requestAnimationFrame(()=>window.scrollTo(0,sy));toast('Đã cập nhật '+code+' → '+(ST3[st]||st))}
+function progSetSc(code,v){const x=pget(code);if(!x)return;const raw=String(v==null?'':v).trim();if(raw===''){x.sc='';save();return}const n=Number(raw);if(isNaN(n)||n<0||n>4)return;x.sc=Math.round(n*100)/100;if(x.st!=='done'){x.st='done';syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}else syncProgToAcad(x);save()}
 const PROG_VER='k13-2026-09';
 function syncProg(quiet){
   let add=0,up=0;
@@ -2385,7 +2391,7 @@ function progCard(){
 const nextCard=()=>{const L=prog().filter(x=>x.st==='todo'&&ready(x)).sort((a,b)=>allDeps(b.code).size-allDeps(a.code).size).slice(0,8);
   return `<div class="card"><h2>Có thể đăng ký học tiếp</h2>`+(L.length?L.map(x=>`<div class="item"><span>${pbtn(x)} <span class="mut">${x.cr} TC</span></span><span class="mut">mở ${allDeps(x.code).size} môn</span></div>`).join('')+'<div class="mut">Xếp theo số môn được mở khóa: môn đầu danh sách là điểm nghẽn nên học sớm.</div>':'<div class="empty">Chưa có môn nào đủ điều kiện, hoặc đã học hết.</div>')+`</div>`};
 const NOTE={'Hướng chuyên sâu (tự chọn)':'Điều kiện chọn hướng: hoàn thành ACE 303 và ACE 306. Hướng Tự động hóa công nghiệp bắt buộc ACE 406 và ACE 404 (8 TC), hướng Hệ thống điều khiển bắt buộc ACE 408 và ACE 409 (8 TC), mỗi hướng cộng thêm 8 TC tự chọn. Chỉ được đổi hướng một lần.','Giao tiếp, ngôn ngữ và nghệ thuật (tự chọn)':'Môn có dấu (*) phải học đủ các môn trong nhóm (ví dụ Tiếng Nhật 1, 2, 3) thì mới được tính tín chỉ tích lũy.'};
-const progList=()=>grpStat().map(s=>{const L=prog().filter(x=>x.type===s.t);return `<details class="card"><summary>${esc(s.t)} · ${s.d}/${s.R} TC</summary>${NOTE[s.t]?`<div class="mut" style="margin:6px 0">${NOTE[s.t]}</div>`:''}`+L.map(x=>`<div class="item"><span>${pbtn(x)} <span class="mut">${x.cr} TC${typeof x.sc==='number'?' · '+x.sc:''}</span>${x.cn?`<div class="mut">${cnLabel(x)}</div>`:''}</span><span style="white-space:nowrap"><button class="chip" onclick="cyc('${x.code}')">${ST3[x.st]}</button><button class="l" onclick="edit('prog','${x.code}')">Sửa</button></span></div>`).join('')+`</details>`}).join('');
+const progList=()=>grpStat().map(s=>{const L=prog().filter(x=>x.type===s.t);const ok='pl_'+s.t;return `<details class="card" ${SO[ok]?'open':''} ontoggle="SO[${esc(JSON.stringify(ok))}]=this.open"><summary><b>${esc(s.t)}</b> · ${s.d}/${s.R} TC</summary>${NOTE[s.t]?`<div class="mut" style="margin:6px 0">${NOTE[s.t]}</div>`:''}`+L.map(x=>`<div class="item" style="gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:180px">${pbtn(x)} <span class="mut">${x.cr} TC</span>${x.cn?`<div class="mut">${cnLabel(x)}</div>`:''}</span><span class="row" style="margin:0;gap:6px;flex-wrap:nowrap;align-items:center"><select aria-label="Trạng thái ${esc(x.code)}" onchange="progSetSt('${x.code}',this.value)" style="padding:4px 6px;border-radius:7px;font-size:12px"><option value="todo" ${x.st==='todo'?'selected':''}>Chưa học</option><option value="doing" ${x.st==='doing'?'selected':''}>Đang học</option><option value="done" ${x.st==='done'?'selected':''}>Đã học</option></select><input type="number" min="0" max="4" step="0.1" value="${typeof x.sc==='number'?x.sc:''}" placeholder="Điểm" aria-label="Điểm ${esc(x.code)}" onchange="progSetSc('${x.code}',this.value)" style="width:62px;padding:4px 6px;border-radius:7px;font-size:12px" title="Điểm thang 4.0 (tự lưu & chuyển Đã học)"><button class="l" onclick="edit('prog','${x.code}')">Sửa</button></span></div>`).join('')+`</details>`}).join('');
 function addProgBulk(){
   const raw=val('pbulk');if(!raw){toast('Dán danh sách môn học trước.');return}
   let added=0;
@@ -2411,7 +2417,7 @@ function acadX(){
   </div>`;
   if(!prog().length)return addBox+`<details class="card"><summary style="cursor:pointer" class="mut">Tùy chọn: Nạp mẫu ngành có sẵn (nếu bạn học ngành Kỹ thuật Điều khiển &amp; Tự động hóa)</summary><p class="mut" style="margin:6px 0">Bộ mẫu gồm ${PROG0.length} môn kèm tín chỉ và điều kiện tiên quyết (không chứa điểm cá nhân).</p><button class="chip" onclick="seedProg()">Nạp mẫu CTĐT Tự động hóa (${PROG0.length} môn)</button></details>`+acad();
   setTimeout(pres,0);
-  return progCard()+`<div class="card"><h2>Tra cứu môn học</h2><input id="pq" type="search" aria-label="Tra cứu môn" style="width:100%" placeholder="Mã môn hoặc tên môn (gõ không dấu cũng được)" value="${esc(pQ)}" oninput="pQ=this.value;pres()"><div id="pr"></div></div><div id="pd">${pSel?pdetail(pSel):''}</div>`+nextCard()+progList()+`<details class="card"><summary>Thêm môn &amp; Nhập danh sách chương trình</summary>${addBox}<div class="row" style="margin-top:8px"><button class="chip" onclick="syncProg(false)">Nạp/Đồng bộ mẫu CTĐT Tự động hóa (186 TC)</button></div></details><div class="row" style="margin:8px 0"><button class="chip" onclick="exportCurriculum()">Xuất riêng Khung CTĐT (.json, không kèm điểm cá nhân)</button></div><details class="card"><summary>GPA, mục tiêu GPA và môn ngoài chương trình</summary>${acad()}</details>`}
+  return progCard()+progList()+`<details class="card" ${SO.acadFind?'open':''} ontoggle="SO.acadFind=this.open"><summary>🔍 Tra cứu nhanh &amp; môn có thể đăng ký tiếp</summary><div style="margin-top:8px"><input id="pq" type="search" aria-label="Tra cứu môn" style="width:100%" placeholder="Mã môn hoặc tên môn (gõ không dấu cũng được)" value="${esc(pQ)}" oninput="pQ=this.value;pres()"><div id="pr"></div><div id="pd">${pSel?pdetail(pSel):''}</div>${nextCard()}</div></details><details class="card" ${SO.acadAdd?'open':''} ontoggle="SO.acadAdd=this.open"><summary>➕ Thêm môn, nhập CTĐT &amp; xuất khung môn</summary><div style="margin-top:8px">${addBox}<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="chip" onclick="syncProg(false)">Nạp/Đồng bộ mẫu CTĐT Tự động hóa (186 TC)</button><button class="chip" onclick="exportCurriculum()">Xuất riêng Khung CTĐT (.json, không kèm điểm)</button></div></div></details><details class="card" ${SO.acadExtra?'open':''} ontoggle="SO.acadExtra=this.open"><summary>🎯 Mục tiêu GPA &amp; môn ngoài chương trình</summary><div style="margin-top:8px">${acad()}</div></details>`}
 
 /* ---- Dữ liệu có sẵn (bản sao lưu) ---- */
 function mergeData(o){
@@ -2464,7 +2470,7 @@ function gpaConvCard(){
   const rank=g4>=3.6?'Xuất sắc':g4>=3.2?'Giỏi':g4>=2.5?'Khá':'Trung bình';
   return `<div class="card" style="border-color:var(--ac)"><div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0">Quy đổi nhanh thang điểm GPA</h2><button class="l" onclick="showGpaConv=false;draw()">Đóng</button></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><div><div class="mut">Thang 4.0</div><input type="number" step="0.01" min="0" max="4" value="${g4}" oninput="gpa4In=this.value;draw()" style="width:100px"></div><div><div class="mut">Thang 10.0</div><input type="number" step="0.1" min="0" max="10" value="${g10}" oninput="gpa4In=(Number(this.value)/2.5).toFixed(2);draw()" style="width:100px"></div><div><div class="mut">Thang 4.3 (Nhật/Đài)</div><input type="number" step="0.01" min="0" max="4.3" value="${g43}" oninput="gpa4In=(Number(this.value)*4/4.3).toFixed(2);draw()" style="width:120px"></div><div style="align-self:flex-end"><span class="tag">Xếp loại: ${rank}</span></div></div></div>`;
 }
-VW.acad=['Học thuật',()=>`<div class="card" style="border:1px solid rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><div><b>⚡ Nhập nhanh điểm &amp; trạng thái môn học</b><div class="mut" style="font-size:12px">Sửa trực tiếp trên bảng 1 dòng (trạng thái · điểm thang 4 · yêu cầu tiếng Anh) — tự lưu ngay.</div></div><button type="button" class="b" onclick="window.PEOS_FAST_GRADE&&PEOS_FAST_GRADE.open()">⚡ Mở bảng nhập nhanh</button></div></div>`+dupNotice()+(showCV?cvCard():'')+(showGpaConv?gpaConvCard():'')+`<div class="row" style="justify-content:flex-end;margin-bottom:8px;gap:6px"><button class="chip ${showGpaConv?'on':''}" onclick="showGpaConv=!showGpaConv;draw()">Quy đổi GPA</button><button class="chip ${showCV?'on':''}" onclick="showCV=!showCV;draw()">Xuất tóm tắt CV / Gửi GS</button></div>`+acadX()];
+VW.acad=['Học thuật',()=>`<div class="card" style="border:1px solid rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><div><b>⚡ Nhập nhanh điểm &amp; trạng thái môn học</b><div class="mut" style="font-size:12px">Sửa trực tiếp trên bảng 1 dòng (trạng thái · điểm thang 4 · yêu cầu tiếng Anh) — tự lưu ngay.</div></div><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><button type="button" class="b" onclick="window.PEOS_FAST_GRADE&&PEOS_FAST_GRADE.open()">⚡ Mở bảng nhập nhanh</button><button type="button" class="chip" onclick="window.PEOS_FAST_GRADE&&PEOS_FAST_GRADE.openPaste()">📋 Dán bảng điểm web trường</button></div></div></div>`+dupNotice()+(showCV?cvCard():'')+(showGpaConv?gpaConvCard():'')+`<div class="row" style="justify-content:flex-end;margin-bottom:8px;gap:6px"><button class="chip ${showGpaConv?'on':''}" onclick="showGpaConv=!showGpaConv;draw()">Quy đổi GPA</button><button class="chip ${showCV?'on':''}" onclick="showCV=!showCV;draw()">Xuất tóm tắt CV / Gửi GS</button></div>`+acadX()];
 /* ---- Tầng 0: việc vặt ---- */
 EF.tasks=[['t','Việc'],['tier','Tầng','sel',[[0,'Tầng 0 – việc vặt']].concat(O3)]];
 GT.tasks=['Hoàn thành ≥ N việc (không tính việc vặt)',()=>dn().filter(x=>x.src!=='quest'&&x.tier!==0).length];
@@ -4224,7 +4230,7 @@ function courseDepGraphHtml(){
   </div>`;
 }
 function khView(){
-  const modeBar=`<div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap"><button class="chip ${khMode==='plan'?'on':''}" onclick="khMode='plan';draw()">Kế hoạch theo kỳ</button><button class="chip ${khMode==='map'?'on':''}" onclick="khMode='map';draw()">Bản đồ Đăng ký &amp; Tiên quyết</button><button class="chip ${khMode==='sched'?'on':''}" onclick="khMode='sched';draw()">So sánh &amp; Xếp lịch ĐK</button></div>`;
+  const modeBar=`<div class="card" style="margin-bottom:8px;border:1px solid rgba(56,189,248,.4);padding:10px 12px"><div class="row" style="margin:0;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><button type="button" class="b" onclick="window.PEOS_FAST_GRADE&&PEOS_FAST_GRADE.open()">⚡ Nhập điểm nhanh</button><button type="button" class="chip" onclick="window.PEOS_FAST_GRADE&&PEOS_FAST_GRADE.openPaste()">📋 Dán bảng điểm web trường</button><button type="button" class="chip" onclick="go('acad')">📘 Danh sách môn</button></div><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><button class="chip ${khMode==='plan'?'on':''}" onclick="khMode='plan';draw()">Kế hoạch theo kỳ</button><button class="chip ${khMode==='map'?'on':''}" onclick="khMode='map';draw()">Bản đồ Tiên quyết</button><button class="chip ${khMode==='sched'?'on':''}" onclick="khMode='sched';draw()">Xếp lịch ĐK</button></div></div></div>`;
   if(khMode==='map')return dupNotice()+modeBar+khMapView();
   if(khMode==='sched')return dupNotice()+modeBar+khSchedView();
   const P=plS(),AT=activeTerms();
@@ -6611,7 +6617,7 @@ function vxView(){
   if(vxQ)return vxQuizView();
   if(qz)return qzView();
   const tabs=[['w','Từ vựng (SRS)'],['sets','Chủ đề & Set'],['gram','Ngữ pháp N5–N3'],['write','Luyện viết nét'],['en','Tiếng Anh Học thuật'],['drill','Luyện tập (Anh/Nhật)'],['n3','Lộ trình & KPI N3'],['k','Chữ cái Nhật'],['r','Bộ thủ']].map(([k,l])=>`<button class="chip ${vxT===k?'on':''}" onclick="vxT='${k}';msg='';draw()">${l}</button>`).join(' ');
-  const hd=`<div class="row" style="flex-wrap:wrap;justify-content:space-between;gap:6px"><div class="row" style="margin:0;flex-wrap:wrap">${tabs}</div><button class="chip ${jpKbOpen?'on':''}" onclick="jpKbToggle()">⌨ Bàn phím Nhật</button></div>`;
+  const hd=`<div class="row" style="flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px"><div class="row" style="margin:0;flex-wrap:wrap;gap:4px">${tabs}</div><button class="chip ${jpKbOpen?'on':''}" onclick="jpKbToggle()">⌨ Bàn phím Nhật</button></div>`;
   if(vxT==='sets')return hd+jpSetsView();
   if(vxT==='gram')return hd+jpGramView();
   if(vxT==='write')return hd+jpWriteView();
@@ -7728,7 +7734,7 @@ VW.hub=['Hồ sơ & Sự nghiệp',hubView];
 /* ---- Điều hướng nhóm mục (10 trụ cột), Bảng điều hành sáng, Âm thanh tập trung & Phần thưởng RPG ---- */
 const PILLARS=[
   [['strat','Chiến lược & Tầm nhìn (FR-01)'],['comp','Quản trị Năng lực 0–5 (FR-02)']],
-  [['voc','Thẻ từ vựng SRS'],['jp','Kana & 214 Bộ thủ']],
+  [['voc','Ngoại ngữ & SRS'],['jp','Du học Nhật']],
   [['kho','Kho tài liệu (FR-06)'],['map','Sơ đồ tư duy']],
   [['plan','Lịch & Lập lịch thích ứng (FR-03)'],['gantt','Gantt Chart'],['ms','Cột mốc Plan A/B']],
   [['hab','Thói quen'],['rpg','Level, Nhiệm vụ & Đổi thưởng'],['rev','Đánh giá & Decision Log (FR-04)']],
@@ -9942,14 +9948,14 @@ var cloudP=cloudInit();
     var _origHome = global.home;
     global.home = function () {
       var origHtml = _origHome.apply(this, arguments);
-      try { return renderDashboardHero() + origHtml; } catch (e) { console.error(e); return origHtml; }
+      try { return origHtml + renderDashboardHero(); } catch (e) { console.error(e); return origHtml; }
     };
   }
   if (typeof global.khView === 'function') {
     var _origKhView = global.khView;
     global.khView = function () {
       var origHtml = _origKhView.apply(this, arguments);
-      try { return renderGradV2Panel() + origHtml; } catch (e) { console.error(e); return origHtml; }
+      try { return origHtml + renderGradV2Panel(); } catch (e) { console.error(e); return origHtml; }
     };
     if (global.VW && global.VW.kh) global.VW.kh[1] = global.khView;
   }
@@ -10986,21 +10992,23 @@ var cloudP=cloudInit();
     }).join('');
 
     return '<div class="vds-shell">'
-      + '<div class="vds-header"><div><h2>Skill Tree Canvas <span class="vds-badge ac">VDS-002</span> <span class="vds-badge ok">Isolated Storage</span></h2>'
-      + '<p class="vds-sub">Mẫu Engineering có thể chỉnh sửa hoàn toàn. Lưu riêng tại <code>peos_vds_skilltree_v1</code> — không chạm vào <code>peos-v1</code>.</p></div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      + '<div class="vds-summary-slim" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 12px;border-radius:10px;border:1px solid var(--line);font-size:12px;opacity:.92">'
+      +   '<span><b>Engineering Lab</b></span>'
+      +   '<span>· <b>' + total + '</b> kỹ năng</span>'
+      +   '<span>· <b style="color:var(--ok)">' + masteredCnt + '</b> thành thạo</span>'
+      +   '<span>· <b style="color:var(--ac)">' + learningCnt + '</b> đang học</span>'
+      +   '<span>· <b>' + verifiedEv + '</b> evidence xác minh</span>'
+      +   '<span>· <b>' + totalXp + '</b> XP</span>'
+      + '</div>'
+      + '<div class="vds-header" style="align-items:center"><div><h2 style="margin:0">Skill Tree Canvas <span class="vds-badge ok">Lưu tự động · Isolated</span></h2>'
+      + '<p class="vds-sub" style="margin:2px 0 0">Lưu riêng tại <code>peos_vds_skilltree_v1</code> — không chạm vào <code>peos-v1</code>.</p></div>'
+      + '<details style="position:relative"><summary class="vds-btn" style="list-style:none;cursor:pointer">⚙️ Quản trị &amp; Dữ liệu</summary>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;justify-content:flex-end">'
       +   '<button class="vds-btn" onclick="if(typeof go===\'function\')go(\'coursemap\')">Mở Course Map</button>'
       +   '<button class="vds-btn" onclick="PEOS_SKILL_TREE.exportJson()">Xuất JSON</button>'
       +   '<button class="vds-btn" onclick="var r=prompt(\'Dán JSON Skill Tree vào đây:\');if(r)PEOS_SKILL_TREE.importJson(r)">Nhập JSON</button>'
       +   '<button class="vds-btn danger" onclick="if(confirm(\'Khôi phục mẫu Engineering mặc định?\'))PEOS_SKILL_TREE.resetTemplate()">Đặt lại mẫu</button>'
-      + '</div></div>'
-      + '<div class="vds-kpi-strip">'
-      +   '<div class="vds-kpi"><div class="k-lbl">Tổng kỹ năng</div><div class="k-val">' + total + '</div></div>'
-      +   '<div class="vds-kpi"><div class="k-lbl">Thành thạo / Chuyên sâu</div><div class="k-val" style="color:var(--ok)">' + masteredCnt + '</div></div>'
-      +   '<div class="vds-kpi"><div class="k-lbl">Đang học / luyện</div><div class="k-val" style="color:var(--ac)">' + learningCnt + '</div></div>'
-      +   '<div class="vds-kpi"><div class="k-lbl">XP hoạt động</div><div class="k-val">' + totalXp + '</div></div>'
-      +   '<div class="vds-kpi"><div class="k-lbl">Evidence đã xác minh</div><div class="k-val">' + verifiedEv + '</div></div>'
-      + '</div>'
+      + '</div></details></div>'
       + (_skUi.toast ? '<div class="vds-toast' + (_skUi.toastErr ? ' err' : '') + '">' + esc(_skUi.toast) + '</div>' : '')
       + (cycles.length ? '<div class="vds-toast err">Phát hiện ' + cycles.length + ' vòng lặp điều kiện cứng trong đồ thị.</div>' : '')
       + '<div class="vds-toolbar">'
@@ -11418,14 +11426,14 @@ var cloudP=cloudInit();
     var _vdsPrevHome = global.home;
     global.home = function () {
       var orig = _vdsPrevHome.apply(this, arguments);
-      try { return renderLaunchBar('home') + orig; } catch (e) { console.error(e); return orig; }
+      try { return orig + renderLaunchBar('home'); } catch (e) { console.error(e); return orig; }
     };
   }
   if (typeof global.khView === 'function') {
     var _vdsPrevKh = global.khView;
     global.khView = function () {
       var orig = _vdsPrevKh.apply(this, arguments);
-      try { return renderLaunchBar('kh') + orig; } catch (e) { console.error(e); return orig; }
+      try { return orig + renderLaunchBar('kh'); } catch (e) { console.error(e); return orig; }
     };
     if (global.VW && global.VW.kh) global.VW.kh[1] = global.khView;
   }
@@ -13138,13 +13146,14 @@ var cloudP=cloudInit();
       + '      <button type="button" class="px-s4b-btn" onclick="PEOS_KNOWLEDGE_V2.goRoute(\'knowledge/graph\')">Đồ thị</button>'
       + '    </div>'
       + '  </div>'
-      + '  <div class="px-s4b-stats">'
+      +    recentHtml
+      + '  <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;opacity:.8">📊 Thống kê kho: ' + k.docCount + ' tài liệu · ' + k.cardCount + ' thẻ · ' + k.mapCount + ' sơ đồ · ' + k.texCount + ' LaTeX</summary>'
+      + '  <div class="px-s4b-stats" style="margin-top:8px">'
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Tài liệu</span><span class="px-s4b-stat-v">' + k.docCount + '</span><span class="px-s4b-stat-h">Trong kho</span></div>'
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Thẻ ghi nhớ</span><span class="px-s4b-stat-v">' + k.cardCount + '</span><span class="px-s4b-stat-h">Ghi chú &amp; Flashcard</span></div>'
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Sơ đồ</span><span class="px-s4b-stat-v">' + k.mapCount + '</span><span class="px-s4b-stat-h">Bản đồ tri thức</span></div>'
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Bản nháp LaTeX</span><span class="px-s4b-stat-v">' + k.texCount + '</span><span class="px-s4b-stat-h">Trong Xưởng soạn thảo</span></div>'
-      + '  </div>'
-      +    recentHtml
+      + '  </div></details>'
       + '</section>';
   }
 
@@ -14368,7 +14377,7 @@ var cloudP=cloudInit();
       var _origKh = global.VW.kh[1];
       var _wrappedKh = function () {
         var body = _origKh.apply(this, arguments);
-        return renderSimplePlanTable() + body;
+        return body + renderSimplePlanTable();
       };
       _wrappedKh.__pxSimplePlanWrapped = true;
       global.VW.kh[1] = _wrappedKh;
@@ -14487,7 +14496,7 @@ var cloudP=cloudInit();
   if (global.VW) {
     if (global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxConcWrapped) {
       var _origKh = global.VW.kh[1];
-      var _wKh = function () { return renderConcSelectorBar() + _origKh.apply(this, arguments); };
+      var _wKh = function () { return _origKh.apply(this, arguments) + renderConcSelectorBar(); };
       _wKh.__pxConcWrapped = true;
       global.VW.kh[1] = _wKh;
     }
@@ -15649,7 +15658,7 @@ var cloudP=cloudInit();
       var _origData = global.VW.data[1];
       var _wData = function () {
         var b = _origData.apply(this, arguments);
-        return renderChangelogCard() + b;
+        return b + renderChangelogCard();
       };
       _wData.__pxClWrapped = true;
       global.VW.data[1] = _wData;
@@ -16109,7 +16118,7 @@ var cloudP=cloudInit();
       // Replace older 3-item card with full v0.1 -> v2.22 card if present
       var reOld = /<section class="px-s3-card" id="px-changelog"[\s\S]*?<\/section>/;
       if (reOld.test(out)) return out.replace(reOld, renderFullChangelogCard());
-      return renderFullChangelogCard() + out;
+      return out + renderFullChangelogCard();
     };
   }
 
@@ -16883,13 +16892,13 @@ var cloudP=cloudInit();
   if (global.VW) {
     if (global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxLoadoutWrapped) {
       var _origKh = global.VW.kh[1];
-      var _wKh = function () { return renderLoadoutBar() + _origKh.apply(this, arguments); };
+      var _wKh = function () { return _origKh.apply(this, arguments) + renderLoadoutBar(); };
       _wKh.__pxLoadoutWrapped = true;
       global.VW.kh[1] = _wKh;
     }
     if (global.VW.rpg && typeof global.VW.rpg[1] === 'function' && !global.VW.rpg[1].__pxGhostWrapped) {
       var _origRpg = global.VW.rpg[1];
-      var _wRpg = function () { return renderTargetGhostCard() + _origRpg.apply(this, arguments); };
+      var _wRpg = function () { return _origRpg.apply(this, arguments) + renderTargetGhostCard(); };
       _wRpg.__pxGhostWrapped = true;
       global.VW.rpg[1] = _wRpg;
     }
@@ -17072,7 +17081,7 @@ var cloudP=cloudInit();
 /* ===== Persistent Floating Minimap (Bottom-Left, opposite Hub) ===== */
 .px-minimap{
   position:fixed;
-  left:16px;bottom:18px;
+  left:calc(var(--px-rail-w,0px) + 16px);bottom:18px;
   z-index:9980;
   border-radius:14px;
   overflow:hidden;
@@ -17082,11 +17091,12 @@ var cloudP=cloudInit();
   box-shadow:0 10px 26px rgba(15,23,42,.38);
   color:#f8fafc;
   font-family:inherit;
-  transition:width .18s ease, border-radius .18s ease;
+  transition:left .18s ease, width .18s ease, border-radius .18s ease;
   width:186px;
 }
 .px-minimap.is-expanded{width:336px;max-width:calc(100vw - 90px)}
-.px-minimap.is-minimized{width:auto;border-radius:999px}
+.px-minimap.is-minimized{width:auto;border-radius:999px;overflow:hidden;border:1px solid rgba(125,211,252,.45);box-shadow:0 4px 14px rgba(15,23,42,.38)}
+.px-minimap.is-minimized .px-mm-btns,.px-minimap.is-minimized .px-mm-dot{display:none!important}
 .px-mm-head{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   padding:5px 8px;
@@ -18605,7 +18615,7 @@ var cloudP=cloudInit();
             + '<span><strong>🔁 Mẫu nhiệm vụ lặp lại</strong> (lưu cô lập, bỏ qua không phạt streak)</span>'
             + '<button type="button" class="px-qt-btn primary" onclick="go(\'quest\')">Mở →</button>'
             + '</div>';
-          return bar + origRpg.apply(this, arguments);
+          return origRpg.apply(this, arguments) + bar;
         };
         wRpg.__pxQtLinkWrapped = true;
         global.VW.rpg[1] = wRpg;
@@ -18680,7 +18690,7 @@ var cloudP=cloudInit();
 .px-ch-add-btn:hover{background:#0369a1}
 .px-ch-list{display:grid;gap:6px}
 .px-ch-row{
-  display:flex;align-items:center;gap:8px;
+  display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;
   padding:7px 9px;border-radius:9px;
   border:1px solid rgba(148,163,184,.2);background:rgba(148,163,184,.06);
 }
@@ -18932,6 +18942,18 @@ var cloudP=cloudInit();
     for (var i = 0; i < tasks.length; i++) {
       if (String(tasks[i].id) === String(id)) {
         tasks[i].done = !tasks[i].done;
+        try {
+          if (typeof global.dn === 'function') {
+            var dArr = global.dn();
+            if (tasks[i].done) {
+              if (!dArr.some(function (y) { return y && y.ref === tasks[i].id; })) {
+                dArr.push({ id: (typeof global.uid === 'function' ? global.uid() : String(Date.now())), d: (typeof global.today === 'function' ? global.today() : ''), t: tasks[i].t || tasks[i].title || 'Việc ưu tiên', tier: tasks[i].tier, src: 'task', ref: tasks[i].id });
+              }
+            } else if (global.S && Array.isArray(global.S.dones)) {
+              global.S.dones = dArr.filter(function (y) { return y && y.ref !== tasks[i].id; });
+            }
+          }
+        } catch (_) {}
         try { if (typeof global.save === 'function') global.save(); } catch (_) {}
         if (tasks[i].done) {
           try {
@@ -19448,7 +19470,7 @@ var cloudP=cloudInit();
   function install() {
     if (global.VW && global.VW.data && typeof global.VW.data[1] === 'function' && !global.VW.data[1].__pxSnapWrapped) {
       var origData = global.VW.data[1];
-      var wData = function () { return renderCard() + origData.apply(this, arguments); };
+      var wData = function () { return origData.apply(this, arguments) + renderCard(); };
       wData.__pxSnapWrapped = true;
       global.VW.data[1] = wData;
       return true;
@@ -24144,6 +24166,157 @@ var cloudP=cloudInit();
     if (el) el.remove();
   }
 
+  var _pasteOpen = false;
+
+  function normCodeKey(c) {
+    return String(c || '').toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  }
+
+  function parseTranscript(raw) {
+    var lines = String(raw || '').split(/\r?\n/);
+    var curSem = '';
+    var items = [];
+    var skipped = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\u00a0/g, ' ').trim();
+      if (!line) continue;
+      if (/^(học kỳ|hoc ky|semester|năm học|nam hoc)/i.test(line)) {
+        curSem = line;
+        continue;
+      }
+      if (/^(stt\b|mã mh\b|ma mh\b|tên môn\b|điểm trung bình)/i.test(line)) continue;
+      var cols = line.indexOf('\t') >= 0 ? line.split('\t') : line.split(/\s{2,}/);
+      cols = cols.map(function (c) { return c.trim(); });
+      if (cols.length < 2) { skipped++; continue; }
+      var code = '', name = '', cr = 0, sc = null, letter = '';
+      if (/^\d+$/.test(cols[0]) && cols.length >= 4) {
+        // Portal format: Stt | Mã MH | Nhóm | Tên môn | TC | Điểm(4) | Điểm(C)
+        code = cols[1].toUpperCase();
+        var hasGrp = cols.length >= 5 && /^\d{1,3}[A-Z]?$/.test(cols[2]);
+        name = hasGrp ? cols[3] : cols[2];
+        var crIdx = hasGrp ? 4 : 3;
+        var scIdx = crIdx + 1;
+        var ltIdx = crIdx + 2;
+        cr = parseFloat(String(cols[crIdx] || '0').replace(',', '.'));
+        if (isNaN(cr) || cr < 0) cr = 0;
+        var scRaw = String(cols[scIdx] || '').replace(',', '.').trim();
+        if (scRaw !== '' && !isNaN(Number(scRaw))) {
+          var n = Number(scRaw);
+          if (n >= 0 && n <= 4) sc = Math.round(n * 100) / 100;
+        }
+        letter = String(cols[ltIdx] || '').trim().toUpperCase();
+      } else {
+        // Fallback: CODE | NAME | CR | SCORE
+        code = cols[0].toUpperCase();
+        name = cols[1] || code;
+        if (cols[2] !== undefined) {
+          var c2 = parseFloat(String(cols[2]).replace(',', '.'));
+          if (!isNaN(c2) && c2 >= 0) cr = c2;
+        }
+        if (cols[3] !== undefined) {
+          var s3 = String(cols[3]).replace(',', '.').trim();
+          if (s3 !== '' && !isNaN(Number(s3))) {
+            var n3 = Number(s3);
+            if (n3 >= 0 && n3 <= 4) sc = Math.round(n3 * 100) / 100;
+          }
+        }
+      }
+      if (!code || !/[A-Z]{2,}/.test(code)) { skipped++; continue; }
+      var isEnPe = /^(IELP|IEOK|PED)\b/.test(code);
+      var specialSet = { I: 1, X: 1, P: 1, PASS: 1, NP: 1, FAIL: 1, W: 1, R: 1 };
+      var isSpecial = !!specialSet[letter];
+      var noGpa = isEnPe || isSpecial;
+      var st = 'doing';
+      if (letter === 'P' || letter === 'PASS' || letter === 'R') {
+        st = 'done';
+      } else if (letter === 'I' || letter === 'X') {
+        st = 'doing';
+        sc = null;
+      } else if (letter === 'NP' || letter === 'FAIL' || letter === 'W') {
+        st = 'todo';
+        sc = null;
+      } else if (sc !== null) {
+        st = 'done';
+      }
+      items.push({ code: code, name: name || code, cr: cr, sc: sc, letter: letter, noGpa: noGpa, st: st, sem: curSem });
+    }
+    return { items: items, skipped: skipped };
+  }
+
+  function applyPasteTranscript(raw) {
+    var S = global.S || {};
+    if (!Array.isArray(S.prog)) S.prog = [];
+    var parsed = parseTranscript(raw);
+    if (!parsed.items.length) {
+      if (typeof global.toast === 'function') global.toast('Không nhận diện được dòng môn học nào. Hãy copy nguyên bảng từ web trường.');
+      return { updated: 0, added: 0, skipped: parsed.skipped };
+    }
+    var updated = 0, added = 0;
+    parsed.items.forEach(function (it) {
+      var key = normCodeKey(it.code);
+      var hit = null;
+      for (var i = 0; i < S.prog.length; i++) {
+        if (S.prog[i] && normCodeKey(S.prog[i].code) === key) { hit = S.prog[i]; break; }
+      }
+      if (hit) {
+        hit.st = it.st;
+        hit.noGpa = !!it.noGpa;
+        if (it.letter) hit.lg = it.letter;
+        else if (it.sc !== null && !it.noGpa) hit.lg = '';
+        if (it.sc !== null) hit.sc = it.sc;
+        else if (it.letter === 'I' || it.letter === 'X' || it.letter === 'NP' || it.letter === 'W') hit.sc = '';
+        if (it.sem) hit.sem = it.sem;
+        if (!hit.cr && it.cr) hit.cr = it.cr;
+        if (hit.st === 'done' && !hit.noGpa && typeof global.syncProgToAcad === 'function') global.syncProgToAcad(hit);
+        updated++;
+      } else {
+        var obj = {
+          id: it.code,
+          code: it.code,
+          name: it.name,
+          cr: it.cr,
+          pre: '',
+          type: 'Chung',
+          st: it.st,
+          sc: it.sc !== null ? it.sc : '',
+          lg: it.letter || '',
+          noGpa: !!it.noGpa,
+          sem: it.sem || ''
+        };
+        S.prog.push(obj);
+        if (obj.st === 'done' && typeof global.syncProgToAcad === 'function') global.syncProgToAcad(obj);
+        added++;
+      }
+    });
+    try { if (typeof global.save === 'function') global.save(); } catch (_) {}
+    try { if (typeof global.draw === 'function') global.draw(); } catch (_) {}
+    var msgEl = typeof document !== 'undefined' ? document.getElementById('px-fg-paste-msg') : null;
+    var summary = 'Đã nhập xong: cập nhật ' + updated + ' môn · thêm mới ' + added + ' môn' + (parsed.skipped ? ' · bỏ qua ' + parsed.skipped + ' dòng' : '') + '.';
+    if (msgEl) msgEl.textContent = '✅ ' + summary;
+    if (typeof global.toast === 'function') global.toast('✅ ' + summary);
+    renderRows();
+    return { updated: updated, added: added, skipped: parsed.skipped };
+  }
+
+  function togglePaste(force) {
+    _pasteOpen = typeof force === 'boolean' ? force : !_pasteOpen;
+    if (typeof document === 'undefined') return;
+    var box = document.getElementById('px-fg-paste-box');
+    var btn = document.getElementById('px-fg-paste-btn');
+    if (box) box.style.display = _pasteOpen ? 'block' : 'none';
+    if (btn) btn.className = 'chip' + (_pasteOpen ? ' on' : '');
+    if (_pasteOpen) {
+      var ta = document.getElementById('px-fg-paste-ta');
+      if (ta) setTimeout(function () { ta.focus(); }, 20);
+    }
+  }
+
+  function openPaste() {
+    _pasteOpen = true;
+    open();
+    togglePaste(true);
+  }
+
   function open() {
     if (typeof document === 'undefined') return;
     var el = document.getElementById('px-fg-modal');
@@ -24164,18 +24337,31 @@ var cloudP=cloudInit();
       + '<button type="button" id="px-fg-f-todo" class="chip' + (_stFilter === 'todo' ? ' on' : '') + '" onclick="PEOS_FAST_GRADE.setFilter(\'todo\')">Chưa học</button>'
       + '<button type="button" id="px-fg-f-doing" class="chip' + (_stFilter === 'doing' ? ' on' : '') + '" onclick="PEOS_FAST_GRADE.setFilter(\'doing\')">Đang học</button>'
       + '<button type="button" id="px-fg-f-done" class="chip' + (_stFilter === 'done' ? ' on' : '') + '" onclick="PEOS_FAST_GRADE.setFilter(\'done\')">Đã học</button>'
+      + '<button type="button" id="px-fg-paste-btn" class="chip' + (_pasteOpen ? ' on' : '') + '" onclick="PEOS_FAST_GRADE.togglePaste()">📋 Dán bảng điểm</button>'
       + '</div>'
+      + '<div id="px-fg-paste-box" style="display:' + (_pasteOpen ? 'block' : 'none') + ';padding:10px 16px;border-bottom:1px solid #243248;background:#0b1220">'
+      + '<div style="font-size:12px;color:#cbd5e1;margin-bottom:6px">Copy nguyên bảng điểm từ web trường (có dòng <i>Học kỳ ...</i> và cột <code>Stt | Mã MH | Nhóm | Tên môn | TC | Điểm(4) | Điểm(C)</code>) rồi dán vào đây:</div>'
+      + '<textarea id="px-fg-paste-ta" rows="5" placeholder="Học kỳ 2 - Năm học 2025 - 2026&#10;1&#9;IELP 3&#9;05&#9;Level 3 General English&#9;0&#10;2&#9;LAWS 122&#9;01&#9;General Theory of Law and State&#9;4&#9;3.7&#9;A-&#10;3&#9;PED 122&#9;01&#9;Aerobic 1&#9;1&#9;4.0&#9;P" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,monospace;font-size:12px"></textarea>'
+      + '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">'
+      + '<button type="button" class="b" onclick="PEOS_FAST_GRADE.applyPaste(document.getElementById(\'px-fg-paste-ta\').value)">Nhập hàng loạt vào hệ thống</button>'
+      + '<button type="button" class="chip" onclick="PEOS_FAST_GRADE.togglePaste(false)">Ẩn khung dán</button>'
+      + '<span id="px-fg-paste-msg" style="font-size:12px;color:#4ade80"></span>'
+      + '</div></div>'
       + '<div style="overflow:auto;flex:1"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
       + '<thead><tr style="position:sticky;top:0;background:#1e293b;text-align:left;color:#cbd5e1">'
       + '<th style="padding:7px 8px">Mã môn</th><th style="padding:7px 8px">Tên môn</th><th style="padding:7px 6px;text-align:center">TC</th><th style="padding:7px 6px">Trạng thái</th><th style="padding:7px 6px">Điểm (0–4)</th><th style="padding:7px 6px">Tiếng Anh</th>'
       + '</tr></thead><tbody id="px-fg-tbody"></tbody></table></div>'
-      + '<div style="padding:7px 16px;border-top:1px solid #243248;font-size:11.5px;color:#94a3b8;background:#111c31">Mọi thay đổi tự lưu ngay. Gõ điểm cho môn đang "Chưa học" sẽ tự chuyển sang "Đã học". Bấm <b>Esc</b> để đóng.</div>'
+      + '<div style="padding:7px 16px;border-top:1px solid #243248;font-size:11.5px;color:#94a3b8;background:#111c31">Tự loại khỏi GPA: <b>IELP/IEOK</b>, <b>PED</b> (thể chất), và điểm chữ <b>P, R, I, X, NP, W</b> (<b>P/R</b> vẫn tính đã học; <b>I/X</b> chờ trả điểm; <b>NP/W</b> chưa đạt/rút môn). Bấm <b>Esc</b> để đóng.</div>'
       + '</div>';
     renderRows();
   }
 
   global.PEOS_FAST_GRADE = {
     open: open,
+    openPaste: openPaste,
+    togglePaste: togglePaste,
+    parseTranscript: parseTranscript,
+    applyPaste: applyPasteTranscript,
     close: close,
     setQuery: setQuery,
     setFilter: setFilter,
