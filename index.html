@@ -880,7 +880,8 @@ body.px-shell-active[data-shell="workbench"].px-insp-open .px-shell-insp{display
 </style>
 <style id="peos-px-gradfix-styles">
 /* Guarantee crisp visible SVG connecting lines on Course Dependency Map & tree */
-.vds-svg-layer{position:absolute!important;top:0!important;left:0!important;pointer-events:none!important;z-index:1!important;overflow:visible!important}
+.vds-svg-layer{max-width:none!important;max-height:none!important;position:absolute!important;top:0!important;left:0!important;pointer-events:none!important;z-index:1!important;overflow:visible!important}
+.vds-node-layer{position:relative!important;z-index:2!important}
 .vds-svg-layer path{fill:none!important;stroke:#475569!important;stroke-width:2px!important;opacity:.92!important}
 .vds-svg-layer path.is-up,.vds-svg-layer path.vds-edge-up{stroke:#2563eb!important;stroke-width:2.5px!important;opacity:1!important}
 .vds-svg-layer path.is-down,.vds-svg-layer path.vds-edge-down{stroke:#059669!important;stroke-width:2.5px!important;opacity:1!important}
@@ -1363,7 +1364,7 @@ function syncAcadProgAll(){
 function addCourse(){const n=val('cn'),cr=+val('cc'),sc=+val('cs');if(!n||!(cr>0)||!(sc>=0&&sc<=4)||val('cs')===''){msg='Nhập đủ tên môn, tín chỉ (>0) và điểm thang 4 (0-4).';return draw()}
   const nc={id:uid(),n,cr,sc,sem:val('cm'),found:document.getElementById('cf').checked};S.courses.push(nc);syncAcadToProg(nc);msg='';upd()}
 function setGoal(){const g=+val('sg');if(g>0&&g<=10)S.set.gpa=g;upd()}
-function setLang(){S.set.jlpt=val('sj');const i=+val('si');S.set.ielts=i>=0&&i<=9?i:0;upd()}
+function setLang(){S.set.jlpt=val('sj');const i=+val('si');const v=i>=0&&i<=9?i:0;S.set.ielts=v;S.set.ieltsScore=v;upd()}
 function addLog(){const m=+val('lm');if(!(m>0)){msg='Nhập số phút lớn hơn 0.';return draw()}S.logs.push({id:uid(),d:today(),lang:val('ll'),m});msg='';upd()}
 function addProj(){const n=val('pn');if(!n){msg='Nhập tên dự án.';return draw()}
   S.projects.push({id:uid(),n,tech:val('pt'),role:val('pr'),res:val('pe'),repo:val('pl'),st:val('ps')});msg='';upd()}
@@ -1819,6 +1820,7 @@ function gsRun(raw){
   prog().filter(c=>hit(c.code+' '+c.name)).slice(0,8).forEach(c=>out.push({k:'Môn học',t:c.code+' · '+c.name,s:c.cr+' TC · '+ST3[c.st],act:`go('acad');pickP('${c.code}')`}));
   S.events.filter(e=>hit(e.t+' '+e.d)).slice(0,6).forEach(e=>out.push({k:'Lịch',t:e.t,s:e.d+(e.h?' '+e.h:''),act:`go('plan')`}));
   S.docs.filter(d=>hit(d.t+' '+(d.body||'')+' '+(d.tags||[]).join(' '))).slice(0,8).forEach(d=>out.push({k:'Tài liệu',t:d.t,s:fpath(d.fid)||'Kho',act:`go('kho');openD('${d.id}')`}));
+  (S.inboxArch||[]).filter(x=>hit((x.t||'')+' '+(x.b||''))).slice(0,6).forEach(x=>out.push({k:'Inbox lưu trữ',t:x.t,s:'Lưu trữ '+(x.archivedAt||x.d||''),act:`go('inbox')`}));
   S.cards.filter(c=>hit(c.f+' '+c.b+' '+(c.vi||'')+' '+(c.rd||''))).slice(0,8).forEach(c=>out.push({k:c.lang||'Thẻ',t:c.f,s:c.vi||c.b||'',act:c.kind?`go('kho')`:`go('voc')`}));
   mapsA().filter(m=>hit(m.name+' '+(m.notes||''))).slice(0,5).forEach(m=>out.push({k:'Sơ đồ',t:m.name,s:m.nodes.length+' khối',act:`curMap='${m.id}';curNode=null;go('map')`}));
   S.projects.filter(p=>hit(p.n+' '+p.tech+' '+p.res)).slice(0,5).forEach(p=>out.push({k:'Dự án',t:p.n,s:p.st,act:`go('proj')`}));
@@ -2301,36 +2303,28 @@ function parseEngReq(ieStr){
   const ielp=lm?parseInt(lm[1],10):(ielts>=6?6:ielts>=5.5?5:ielts>=5?4:0);
   return{ielts,ielp};
 }
+function getEngState(){
+  const s=S.set||{};
+  const pickNum=(...vals)=>{for(const x of vals){if(x!==undefined&&x!==null&&x!==''&&!isNaN(Number(x))&&Number(x)>0)return Number(x);}return 0;};
+  return { mode:s.engMode||'ielts', ielts:pickNum(s.ieltsScore,s.ielts), ielp:pickNum(s.ielpLv,s.ielp) };
+}
 function engReadyNow(c){
   const req=parseEngReq(c&&(c.ie||c.engReq));
   if(!req.ielts&&!req.ielp)return true;
-  const mode=(S.set&&S.set.engMode)||'ielts';
-  if(mode==='ielts'){
-    const rawSc=S.set?S.set.ieltsScore:undefined;
-    if(rawSc===undefined||rawSc===null||rawSc===''||isNaN(Number(rawSc))||Number(rawSc)<=0)return false;
-    const sc=Number(rawSc);
-    return req.ielts?sc>=req.ielts:(req.ielp<=5?sc>=5.5:sc>=6.0);
-  }
-  const rawLv=S.set?S.set.ielpLv:undefined;
-  if(rawLv===undefined||rawLv===null||rawLv===''||isNaN(Number(rawLv))||Number(rawLv)<=0)return false;
-  const lv=Number(rawLv); // 1..5 = đang học Lv 1..5, 6 = đã xong Lv 5
-  return lv>=(req.ielp||6);
+  const es=getEngState();
+  const ieltsOk=es.ielts>0&&(req.ielts?es.ielts>=req.ielts:(req.ielp<=5?es.ielts>=5.5:es.ielts>=6.0));
+  const ielpOk=es.ielp>0&&es.ielp>=(req.ielp||6);
+  if(es.mode==='ielts')return ieltsOk||ielpOk;
+  return ielpOk||ieltsOk;
 }
 function engMinTerm(c,cur){
   const req=parseEngReq(c&&(c.ie||c.engReq));
   if(!req.ielts&&!req.ielp)return cur;
-  const mode=(S.set&&S.set.engMode)||'ielts';
-  if(mode==='ielts'){
-    const rawSc=S.set?S.set.ieltsScore:undefined;
-    if(rawSc===undefined||rawSc===null||rawSc===''||isNaN(Number(rawSc))||Number(rawSc)<=0)return cur+1;
-    const sc=Number(rawSc);
-    if(req.ielts?sc>=req.ielts:(req.ielp<=5?sc>=5.5:sc>=6.0))return cur;
-    return cur+1;
-  }
-  const rawLv=S.set?S.set.ielpLv:undefined;
-  const lv=(rawLv!==undefined&&rawLv!==null&&rawLv!==''&&!isNaN(Number(rawLv))&&Number(rawLv)>0)?Number(rawLv):0;
+  if(engReadyNow(c))return cur;
+  const es=getEngState();
+  if(es.mode==='ielts')return cur+1;
   const needLv=req.ielp||(req.ielts>=6?6:5);
-  return cur+Math.max(0,needLv-lv);
+  return cur+Math.max(0,needLv-es.ielp);
 }
 const ready=c=>parsePre(c.pre).every(gOk)&&engReadyNow(c);
 const deps=code=>prog().filter(x=>parsePre(x.pre).some(g=>g.some(a=>a.c===code)));
@@ -2743,7 +2737,7 @@ function klPanel(){
   const opts=activeTerms().map((t,i)=>({t,i})).filter(x=>x.i>=w.e&&x.i<=w.l&&x.i!==ti).slice(0,10);
   return `<div id="kl" class="card" style="border-color:var(--ac)"><div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0">Kẹt lịch: ${esc(c.code)} · ${esc(c.name)}</h2><button class="l" onclick="klSel=null;draw()">Đóng</button></div><div class="mut">Đang xếp: ${ti===null?'chưa xếp':((activeTerms()[ti]||{}).label||'')} · ${c.cr} TC</div>
   <div style="margin:8px 0"><b>Có thể chuyển sang kỳ nào mà không làm vỡ điều kiện?</b></div>${w.e>=99?'<div class="mut">Một môn học trước của môn này chưa được xếp vào kế hoạch. Hãy xếp môn đó trước.</div>':w.e>w.l?'<div class="mut">Không có kỳ nào hợp lệ: các môn phụ thuộc đang đòi môn này xong sớm hơn mức môn học trước cho phép. Dùng "Đề xuất sửa tự động" ở trên để dời cả chuỗi.</div>':opts.length?`<div class="row">${opts.map(x=>`<button class="chip" onclick="mvPlan('${c.code}',${x.i})">${x.t.label}</button>`).join('')}</div><div class="mut">Khoảng hợp lệ: ${((activeTerms()[w.e]||{}).label||'')} đến ${((activeTerms()[w.l]||{}).label||'')}.</div>`:'<div class="mut">Môn này đang ở đúng khoảng duy nhất hợp lệ, không dời được.</div>'}
-  <div style="margin-top:8px"><b>Cần xong trước</b></div>${pre.length?pre.map(a=>`<div>${mk(pget(a.c).st)} ${esc(a.c)} ${esc(pget(a.c).name)}${a.sh?' <span class="tag">song hành</span>':''} <span class="mut">${placedIdx(a.c)===null?(pget(a.c).st==='done'?'đã học':'chưa xếp'):TERMS[placedIdx(a.c)].label}</span></div>`).join(''):'<div class="mut">Không có.</div>'}
+  <div style="margin-top:8px"><b>Cần xong trước / song hành (SH)</b></div>${pre.length?pre.map(a=>`<div>${mk(pget(a.c).st)} ${esc(a.c)} ${esc(pget(a.c).name)}${a.sh?' <span class="tag">song hành</span>':''} <span class="mut">${placedIdx(a.c)===null?(pget(a.c).st==='done'?'đã học':'chưa xếp'):TERMS[placedIdx(a.c)].label}</span></div>`).join(''):'<div class="mut">Không có.</div>'}
   <div style="margin-top:8px"><b>Môn phụ thuộc vào môn này (chưa học)</b></div>${ds.length?ds.map(d=>`<div>${mk(d.st)} ${esc(d.code)} ${esc(d.name)} <span class="mut">${placedIdx(d.code)===null?'chưa xếp':TERMS[placedIdx(d.code)].label}</span></div>`).join(''):'<div class="mut">Không có.</div>'}</div>`}
 let khMode='plan',khSel='',khQ='',khFlt='ready';
 function khSetSt(code,st){
@@ -2930,7 +2924,7 @@ function khMapView(){
     gr.filter(a=>pget(a.c)).forEach(a=>{const x=pget(a.c);h+=`<div class="dep-item" onclick="khPick('${x.code}')"><span><b>${esc(x.code)}</b>${a.sh?' (SH)':''} · ${esc(x.name)}</span>${stBadge(x.st)}</div>`});
   });
   h+=`</div>`;
-  h+=`<div class="dep-box" style="border-color:var(--ac)"><b>2. Môn đang chọn</b><div style="margin-top:8px;font-size:13px"><b>${esc(cur.code)}</b> — ${esc(cur.name)}</div><div class="mut" style="margin-top:4px">Điều kiện gốc: ${esc(cur.pre||'Không có')}</div><div class="mut" style="margin-top:4px">Trạng thái ĐK: ${ready(cur)?'<b style="color:#16a34a">Đủ điều kiện học</b>':'<b style="color:#dc2626">Chưa đủ môn trước</b>'}</div><div class="mut" style="margin-top:6px">Mẹo: Thử đổi trạng thái ở góc phải sang <b>"Đã học"</b> để xem danh sách môn mở khóa bên cạnh cập nhật ngay!</div></div>`;
+  const _preOk=parsePre(cur.pre).every(gOk),_engOk=engReadyNow(cur),_es=getEngState(),_engNow=_es.ielts?('IELTS '+_es.ielts):(_es.ielp?('IELP Lv'+_es.ielp):'Chưa nhập');const _stTxt=(_preOk&&_engOk)?'<b style="color:#16a34a">Đủ điều kiện học</b>':(!_preOk&&!_engOk)?'<b style="color:#dc2626">Thiếu cả môn trước &amp; tiếng Anh</b>':!_preOk?'<b style="color:#dc2626">Chưa đủ môn trước</b>':'<b style="color:#d97706">Đủ môn trước — chưa đạt tiếng Anh</b>';h+=`<div class="dep-box" style="border-color:var(--ac)"><b>2. Môn đang chọn</b><div style="margin-top:8px;font-size:13px"><b>${esc(cur.code)}</b> — ${esc(cur.name)}</div><div class="mut" style="margin-top:4px">Điều kiện môn trước: ${esc(cur.pre||'Không có')}</div><div class="mut" style="margin-top:4px">Điều kiện tiếng Anh: ${esc(cur.ie||cur.engReq||'Không có')} <span class="tag">Hiện tại: ${esc(_engNow)}</span></div><div class="mut" style="margin-top:4px">Trạng thái ĐK: ${_stTxt}</div><div class="mut" style="margin-top:6px">Mẹo: Thử đổi trạng thái ở góc phải sang <b>"Đã học"</b> để xem danh sách môn mở khóa bên cạnh cập nhật ngay!</div></div>`;
   h+=`<div class="dep-box"><b>3. Mở được sau môn này (${dir.length} trực tiếp · ${ind.length} dây chuyền)</b>`;
   if(!dir.length)h+=`<div class="mut" style="margin-top:6px">Đây là môn cuối nhánh (không mở thêm môn nào khác).</div>`;
   else{
@@ -3766,7 +3760,7 @@ function runBackwardGradCheck(){
     });
   };
   capstones.forEach(c=>pushBack(c.code,lastStudyIdx,new Set()));
-  interns.forEach(c=>pushBack(c.code,Math.max(cur,lastStudyIdx-1),new Set()));
+  interns.forEach(c=>pushBack(c.code,lastStudyIdx,new Set()));
 
   const topAnchor=allC.filter(c=>c.st!=='done').sort((a,b)=>(depthMemo[b.code]||0)-(depthMemo[a.code]||0))[0];
   const chain=[];
@@ -3788,7 +3782,7 @@ function runBackwardGradCheck(){
   const hasCtqp=allC.some(c=>/CTQP|quốc phòng|quân sự|military/i.test(c.code+' '+c.name)&&(c.st==='done'||placedIdx(c.code)!==null))||/CTQP|quốc phòng|quân sự|military/i.test(noteAll);
   const pedDoneCnt=allC.filter(c=>/PED|thể chất/i.test(c.code+' '+c.name)&&(c.st==='done'||placedIdx(c.code)!==null)).length+(noteAll.match(/PED\s*\d*|thể chất/gi)||[]).length;
   const internItem=interns[0]||allC.find(c=>/393|thực tập tốt nghiệp|internship/i.test(c.code+' '+c.name));
-  const internLatest=Math.max(cur,lastStudyIdx-1);
+  const internLatest=lastStudyIdx;
   const sim22=planBackwardSim(AT,cur,lastStudyIdx,22,latestMap,gradBackY1Cap);
   const sim25=planBackwardSim(AT,cur,lastStudyIdx,25,latestMap,gradBackY1Cap);
   gradBackPrev={concSel:(S.set&&S.set.concSel)||'',targetLabel:AT[tIdxGoal].label,lastStudyLabel:AT[lastStudyIdx].label,isSummerGrad,tIdxGoal,lastStudyIdx,cur,chain,lateMiss,sim22,sim25,AT,remTotalCr,studyTermsCnt,hasCtqp,pedCnt:Math.min(3,pedDoneCnt),internItem,internLatest};
@@ -3893,6 +3887,53 @@ function horizontalScheduleGraphHtml(gb){
     <div style="overflow:auto;max-height:420px"><div style="width:${Math.round(W*gbSchedZoom)}px;height:${Math.round(H*gbSchedZoom)}px"><div style="transform:scale(${gbSchedZoom});transform-origin:top left;width:${W}px;height:${H}px">${svg}</div></div></div>
   </div>`;
 }
+function backwardSpineMatrixHtml(gb){
+  if(!gb||!gb.latestMap||!gb.chain||!gb.chain.length||!gb.AT||!gb.AT.length)return '';
+  const spineSet=new Set(gb.chain.map(x=>x.code));
+  const entries=Object.entries(gb.latestMap).filter(([code])=>!!pget(code));
+  if(!entries.length)return '';
+  const minIdx=Math.min(gb.cur,...entries.map(([,ti])=>ti));
+  const maxIdx=gb.lastStudyIdx;
+  const lvlOf=code=>{const m=String(code||'').match(/\b([1-4])\d{2}\b/);return m?('N'+m[1]):'';};
+  const chipOf=(code,isSpine)=>{
+    const c=pget(code);if(!c)return '';
+    const lv=lvlOf(code);
+    const hasSh=/\(sh\)|\bsh\b|song\s*hành/i.test(c.pre||'');
+    const isIntern=/393|thực tập tốt nghiệp/i.test(code+' '+(c.name||''));
+    const stCol=c.st==='done'?'#16a34a':c.st==='doing'?'#2563eb':isSpine?'#7c3aed':'var(--ink)';
+    const bg=isSpine?'rgba(124,58,237,.16)':c.st==='done'?'rgba(22,163,74,.14)':c.st==='doing'?'rgba(37,99,235,.14)':'var(--card)';
+    const br=isSpine?'#7c3aed':c.st==='done'?'#16a34a':'var(--ln)';
+    const extra=isIntern?' <span style="color:#d97706;font-size:10px">(ĐK trước 1 kỳ)</span>':(hasSh?' <span style="color:#d97706;font-size:10px">(SH)</span>':'');
+    return `<button type="button" class="chip" onclick="khPick('${esc(code)}')" title="${esc(c.name||code)}" style="margin:2px;background:${bg};border-color:${br};color:${stCol};font-weight:${isSpine?700:500}">${esc(code)}${lv?` <span style="opacity:.7;font-size:10px">[${lv}]</span>`:''}${extra}</button>`;
+  };
+  let rows='';
+  for(let ti=minIdx;ti<=maxIdx;ti++){
+    const term=(gb.AT[ti]||{label:'Kỳ '+(ti+1)}).label;
+    const here=entries.filter(([,li])=>li===ti).map(([code])=>code).sort((a,b)=>(lvlOf(a)||'N9').localeCompare(lvlOf(b)||'N9')||a.localeCompare(b));
+    if(!here.length)continue;
+    const spine=here.filter(code=>spineSet.has(code));
+    const roots=here.filter(code=>!spineSet.has(code));
+    const isLate=ti<gb.cur;
+    const isPeak=here.length>=5;
+    const trBg=isLate?'rgba(220,38,38,.08)':isPeak?'rgba(217,119,6,.08)':'transparent';
+    rows+=`<tr style="background:${trBg};border-top:1px solid var(--ln)">
+      <td style="padding:7px 8px;white-space:nowrap;vertical-align:top"><b>${esc(term)}</b><div class="mut" style="font-size:10.5px">${here.length} môn${isPeak?' · <b style="color:#d97706">Cao điểm</b>':''}${isLate?' · <b style="color:#dc2626">Đã trễ</b>':''}</div></td>
+      <td style="padding:7px 8px;vertical-align:top;min-width:130px;border-left:2px solid #7c3aed">${spine.length?spine.map(c=>chipOf(c,true)).join(''):'<span class="mut">—</span>'}</td>
+      <td style="padding:7px 8px;vertical-align:top">${roots.length?roots.map(c=>chipOf(c,false)).join(''):'<span class="mut">Không có môn đồng cấp/tiên quyết khác</span>'}</td>
+    </tr>`;
+  }
+  return `<div class="card" style="margin-top:10px;border-color:rgba(124,58,237,.4)">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin:0 0 6px">
+      <b style="font-size:13px">🧭 Ma trận Trục cố định &amp; Rễ cây Dò ngược (giữ nguyên độ khẩn cấp thật)</b>
+      <span class="mut" style="font-size:11px">Trục chính: ${gb.chain.map(x=>esc(x.code)).join(' → ')}</span>
+    </div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="text-align:left;color:var(--mut)"><th style="padding:4px 8px">Học kỳ muộn nhất</th><th style="padding:4px 8px;border-left:2px solid #7c3aed">Trục cố định (dài nhất)</th><th style="padding:4px 8px">Rễ cây đồng cấp &amp; môn học trước</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="mut" style="font-size:11px;margin-top:6px">Mẹo cố vấn: khi kẹt lịch, ưu tiên giữ đầu mã nhỏ hơn (<code>[N1]</code> → <code>[N2]</code> → <code>[N3]</code> → <code>[N4]</code>). Không tự làm phẳng kỳ cao điểm (5–6 môn) để bạn thấy đúng độ khẩn cấp và tự chọn giãn lịch.</div>
+  </div>`;
+}
 function backwardFlowchartHtml(gb,rawOnly){
   const start=Math.max(0,Math.min(gb.cur,...gb.chain.map(x=>x.latest>=0?x.latest:gb.cur)));
   const end=gb.tIdxGoal;
@@ -3936,13 +3977,13 @@ function backwardFlowchartHtml(gb,rawOnly){
   svg+=`<rect x="${goalNode.x}" y="${goalNode.y}" width="${boxW}" height="${boxH}" rx="7" fill="rgba(124,58,237,.16)" stroke="#7c3aed" stroke-width="2"/>`;
   svg+=`<text x="${goalNode.x+boxW/2}" y="${goalNode.y+18}" text-anchor="middle" font-size="11" font-weight="800" fill="#7c3aed">🎓 TỐT NGHIỆP</text>`;
   svg+=`<text x="${goalNode.x+boxW/2}" y="${goalNode.y+31}" text-anchor="middle" font-size="9.5" fill="var(--mut)">${esc(gb.targetLabel)}</text>`;
-  // Internship track (early >= 2 terms)
+  // Internship track (register 1 term prior; may run alongside capstone 3)
   if(hasIntern){
     const ici=Math.max(0,gb.internLatest-start),ix=padX+ici*colW,iy=132;
     svg+=`<path d="${PEOS_GRAPH.bezierPath(ix+boxW,iy+18,goalNode.x,goalNode.y+boxH/2)}" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3"/>`;
     svg+=`<rect x="${ix}" y="${iy}" width="${boxW}" height="36" rx="7" fill="rgba(217,119,6,.12)" stroke="#d97706" stroke-width="1.5"/>`;
     svg+=`<text x="${ix+boxW/2}" y="${iy+15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">💼 ${esc(gb.internItem.code)}</text>`;
-    svg+=`<text x="${ix+boxW/2}" y="${iy+28}" text-anchor="middle" font-size="9.5" fill="#b45309">Thực tập (≥2 kỳ)</text>`;
+    svg+=`<text x="${ix+boxW/2}" y="${iy+28}" text-anchor="middle" font-size="9.5" fill="#b45309">Thực tập (ĐK trước 1 kỳ)</text>`;
   }
   svg+=`</svg>`;
   if(rawOnly)return svg;
@@ -4259,6 +4300,7 @@ function khView(){
         ${gb.internItem?`<span class="tag" style="background:#fef3c7;color:#92400e">💼 ${esc(gb.internItem.code)} (Thực tập): muộn nhất ${esc((gb.AT[gb.internLatest]||{}).label||'—')}</span>`:''}
       </div>
       ${backwardFlowchartHtml(gb)}
+    ${backwardSpineMatrixHtml(gb)}
       ${horizontalScheduleGraphHtml(gb)}
       ${gb.chain.length?`<div style="font-size:12px;margin-bottom:8px;line-height:1.7"><b>Chuỗi dài nhất (${gb.chain.length} bước):</b> ${gb.chain.map(x=>{const lb=x.latest<0?'TRỄ':((gb.AT[x.latest]||{}).label||'—');const bad=x.latest<gb.cur;return `<span class="tag" style="${bad?'background:#fee2e2;color:#b91c1c':''}">${esc(x.code)} <small>(muộn nhất: ${esc(lb)})</small></span>`;}).join(' → ')}</div>`:''}
       <div class="g2" style="gap:8px">${renderSimCard('GPA < 3.2 (Tối đa 22 TC/kỳ)',gb.sim22,22)}${renderSimCard('GPA ≥ 3.6 (Tối đa 25 TC/kỳ)',gb.sim25,25)}</div>
@@ -8140,10 +8182,31 @@ function ibRoute(id,dest){
   if(dest==='task')S.tasks.unshift({id:uid(),t:x.t,tier:1,done:false});
   else if(dest==='doc')S.docs.unshift({id:uid(),t:x.t,b:x.b||x.t,tags:['inbox'],d:today(),fid:''});
   else if(dest==='proj')S.projects.unshift({id:uid(),n:x.t,st:'todo',tech:'',res:x.b||''});
-  save();draw();toast('Đã phân loại sang '+dest);
+  else if(dest==='arch')(S.inboxArch||(S.inboxArch=[])).unshift({...x,archivedAt:today()});
+  const lbl={task:'Việc Tầng 1',doc:'Kho tri thức',proj:'Dự án',arch:'Đã lưu trữ (mục Đã lưu trữ bên dưới)'};
+  save();draw();toast('Đã chuyển sang '+(lbl[dest]||dest));
+}
+function ibRestore(id){
+  const arr=S.inboxArch||[],idx=arr.findIndex(x=>x.id===id);if(idx===-1)return;
+  const [x]=arr.splice(idx,1);
+  const {archivedAt,...rest}=x;
+  (S.inbox||(S.inbox=[])).unshift(rest);
+  save();draw();toast('Đã khôi phục về Inbox');
+}
+function ibArchToDoc(id){
+  const arr=S.inboxArch||[],idx=arr.findIndex(x=>x.id===id);if(idx===-1)return;
+  const [x]=arr.splice(idx,1);
+  (S.docs||(S.docs=[])).unshift({id:uid(),t:x.t,b:x.b||x.t,tags:['inbox','archive'],d:today(),fid:''});
+  save();draw();toast('Đã chuyển sang Kho tri thức');
+}
+function ibArchDelete(id){
+  const arr=S.inboxArch||[],idx=arr.findIndex(x=>x.id===id);if(idx===-1)return;
+  arr.splice(idx,1);
+  save();draw();toast('Đã xóa hẳn khỏi Lưu trữ');
 }
 function inboxView(){
   const L=S.inbox||(S.inbox=[]);
+  const A=S.inboxArch||(S.inboxArch=[]);
   let h=`<div class="card" ondragover="event.preventDefault()" ondrop="ibDrop(event)"><h2>Universal Inbox – Hộp tiếp nhận tập trung (UX-03)</h2><p class="mut">Dán ý tưởng, link web/video, email hoặc <b>kéo thả file (.txt, .md, .csv, ảnh...)</b> trực tiếp vào khung này để phân loại sau.</p>`;
   h+=`<div class="row"><input id="ib_t" class="f1" placeholder="Tiêu đề / Link URL / Ý tưởng nhanh"><button class="b" onclick="ibAdd()">Đưa vào Inbox</button></div>`;
   h+=`<textarea id="ib_b" rows="2" style="width:100%;margin-top:6px" placeholder="Nội dung chi tiết (tùy chọn)..."></textarea></div>`;
@@ -8151,6 +8214,10 @@ function inboxView(){
   if(!L.length)h+=`<div class="empty">Inbox sạch sẽ! Mọi thông tin đã được xử lý.</div>`;
   else h+=L.map(x=>`<div class="item" style="align-items:flex-start"><div style="flex:1;min-width:0"><div><span class="tag">${esc(x.tp)}</span> <b>${mth(x.t)}</b> <span class="mut">${x.d}</span></div>${x.b?`<div class="mut" style="margin-top:3px;white-space:pre-wrap;max-height:90px;overflow:auto">${mth(x.b,1)}</div>`:''}</div><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button class="chip" onclick="ibRoute('${x.id}','task')">→ Việc Tầng 1</button><button class="chip" onclick="ibRoute('${x.id}','doc')">→ Kho tri thức</button><button class="chip" onclick="ibRoute('${x.id}','proj')">→ Dự án</button><button class="l" onclick="ibRoute('${x.id}','arch')">Lưu trữ</button></div></div>`).join('');
   h+=`</div>`;
+  h+=`<div class="card"><details${A.length?'':' open'}><summary style="cursor:pointer"><b>📦 Đã lưu trữ (${A.length})</b></summary>`;
+  if(!A.length)h+=`<div class="mut" style="margin-top:8px">Chưa có mục nào được lưu trữ.</div>`;
+  else h+=`<div style="margin-top:8px">`+A.map(x=>`<div class="item" style="align-items:flex-start"><div style="flex:1;min-width:0"><div><span class="tag">${esc(x.tp||'Ghi chú')}</span> <b>${mth(x.t)}</b> <span class="mut">${x.archivedAt||x.d||''}</span></div>${x.b?`<div class="mut" style="margin-top:3px;white-space:pre-wrap;max-height:90px;overflow:auto">${mth(x.b,1)}</div>`:''}</div><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button class="chip" onclick="ibRestore('${x.id}')">↩ Khôi phục</button><button class="chip" onclick="ibArchToDoc('${x.id}')">→ Kho tri thức</button><button class="l" onclick="ibArchDelete('${x.id}')">Xóa hẳn</button></div></div>`).join('')+`</div>`;
+  h+=`</details></div>`;
   return h;
 }
 VW.inbox=['Universal Inbox',inboxView];
@@ -13955,7 +14022,7 @@ var cloudP=cloudInit();
       rawPre.split(',').forEach(function (part) {
         var orItems = part.split(/\/|\bor\b/i).map(function (x) {
           var m = x.match(/[A-Za-z]{2,5}\s*\d{2,4}[A-Za-z]?/);
-          return m ? { c: m[0].replace(/\s+/g, ' ').trim(), sh: /song\s*hành|coreq/i.test(x) } : null;
+          return m ? { c: m[0].replace(/\s+/g, ' ').trim(), sh: /\(sh\)|\bsh\b|song\s*hành|coreq/i.test(x) } : null;
         }).filter(Boolean);
         if (orItems.length) groups.push(orItems);
       });
