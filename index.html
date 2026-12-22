@@ -16389,7 +16389,9 @@ var cloudP=cloudInit();
 
   // Timer / Stopwatch state
   var _tmMode = 'pomo'; // pomo | sw
+  var _tmTotalSec = 25 * 60;
   var _tmSec = 25 * 60;
+  var _tmEndAt = 0;
   var _tmRunning = false;
   var _tmInterval = null;
   var _swMs = 0;
@@ -16551,9 +16553,49 @@ var cloudP=cloudInit();
     return (min < 10 ? '0' : '') + min + ':' + (sec < 10 ? '0' : '') + sec + '.' + ds;
   }
 
+  function syncClockNow() {
+    if (!_tmRunning) return;
+    var now = Date.now();
+    if (_tmMode === 'pomo') {
+      if (_tmEndAt > 0) _tmSec = Math.max(0, Math.ceil((_tmEndAt - now) / 1000));
+    } else {
+      if (_swLastTick > 0) { _swMs += Math.max(0, now - _swLastTick); _swLastTick = now; }
+    }
+  }
+  function updateMiniPill() {
+    if (typeof document === 'undefined') return;
+    var id = 'px-v23-mini-pill';
+    var pill = document.getElementById(id);
+    if (!_tmRunning || _open) {
+      if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = id;
+      pill.type = 'button';
+      pill.title = 'Đồng hồ đang chạy — bấm để mở lại';
+      pill.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:9990;background:#0f172a;color:#38bdf8;border:1.5px solid #38bdf8;border-radius:999px;padding:7px 14px;font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;align-items:center;gap:6px';
+      pill.onclick = function () { api.open('timer'); };
+      document.body.appendChild(pill);
+    }
+    pill.textContent = (_tmMode === 'pomo' ? '⏲ ' + fmtClock(_tmSec) : '⏱ ' + fmtSw(_swMs));
+  }
   function stopInterval() {
+    syncClockNow();
     if (_tmInterval) { clearInterval(_tmInterval); _tmInterval = null; }
     _tmRunning = false;
+    _tmEndAt = 0;
+    updateMiniPill();
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', function () {
+      if (!_tmRunning) return;
+      syncClockNow();
+      var el = document.getElementById('px-v23-clock');
+      if (el) el.textContent = _tmMode === 'pomo' ? fmtClock(_tmSec) : fmtSw(_swMs);
+      updateMiniPill();
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -16779,8 +16821,8 @@ var cloudP=cloudInit();
     textMetrics: textMetrics,
     simpleLineDiff: simpleLineDiff,
     runFormatCheck: runFormatCheck,
-    open: function (t) { _open = true; if (t) _tab = t; renderModal(); },
-    close: function () { _open = false; renderModal(); },
+    open: function (t) { syncClockNow(); _open = true; if (t) _tab = t; renderModal(); updateMiniPill(); },
+    close: function () { syncClockNow(); _open = false; renderModal(); updateMiniPill(); },
     tab: function (t) { _tab = t; renderModal(); },
     setUnitCat: function (c) { _uCat = c; renderModal(); },
     setUnitVal: function (v) { _uVal = v; renderModal(); },
@@ -16805,28 +16847,39 @@ var cloudP=cloudInit();
     swapTr: function () { if (_trSrc !== 'auto') { var t = _trSrc; _trSrc = _trDst; _trDst = t; renderModal(); } },
     saveTr: function () { saveTrHist(_trText, _trSrc, _trDst); },
     setTmMode: function (m) { stopInterval(); _tmMode = m; renderModal(); },
-    setPreset: function (min) { stopInterval(); _tmSec = min * 60; renderModal(); },
-    resetTm: function () { stopInterval(); if (_tmMode === 'pomo') _tmSec = 25 * 60; else { _swMs = 0; _swLaps = []; } renderModal(); },
+    setPreset: function (min) { stopInterval(); _tmTotalSec = min * 60; _tmSec = min * 60; renderModal(); },
+    resetTm: function () { stopInterval(); if (_tmMode === 'pomo') _tmSec = _tmTotalSec || 25 * 60; else { _swMs = 0; _swLaps = []; } renderModal(); },
     lapSw: function () { if (_tmMode === 'sw') { _swLaps.push(_swMs); renderModal(); } },
     startTaskSession: function (title) { var clean = String(title || '').trim(); global.PEOS_ACTIVE_SESSION_TITLE = clean || 'Phiên học'; _tmMode = 'pomo'; _open = true; _tab = 'timer'; renderModal(); if (global.toast && clean) { try { global.toast('🎯 Bắt đầu phiên: ' + clean); } catch (_) {} } return global.PEOS_ACTIVE_SESSION_TITLE; },
-    finishSession: function () { var elapsedMin = _tmMode === 'pomo' ? Math.max(1, Math.round((1500 - Math.min(1500, _tmSec)) / 60) || 25) : Math.max(1, Math.round(_swMs / 60000) || 1); var ctxName = String(global.PEOS_ACTIVE_SESSION_TITLE || '').trim() || 'Phiên học'; stopInterval(); _open = false; renderModal(); if (global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function') { global.PEOS_SESSION_LOG.open({ tab: 'debrief', minutes: elapsedMin, context: ctxName }); } return elapsedMin; },
+    finishSession: function () { syncClockNow(); var base = _tmTotalSec || 1500; var elapsedMin = _tmMode === 'pomo' ? Math.max(1, Math.round((base - Math.min(base, _tmSec)) / 60) || Math.round(base / 60)) : Math.max(1, Math.round(_swMs / 60000) || 1); var ctxName = String(global.PEOS_ACTIVE_SESSION_TITLE || '').trim() || 'Phiên học'; stopInterval(); _open = false; renderModal(); updateMiniPill(); if (global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function') { global.PEOS_SESSION_LOG.open({ tab: 'debrief', minutes: elapsedMin, context: ctxName }); } return elapsedMin; },
     toggleTm: function () {
       if (_tmRunning) { stopInterval(); renderModal(); return; }
       _tmRunning = true;
-      _swLastTick = Date.now();
+      var now = Date.now();
+      if (_tmMode === 'pomo') {
+        if (_tmSec <= 0) _tmSec = _tmTotalSec || 25 * 60;
+        _tmEndAt = now + _tmSec * 1000;
+      } else {
+        _swLastTick = now;
+      }
       _tmInterval = setInterval(function () {
-        if (_tmMode === 'pomo') {
-          _tmSec = Math.max(0, _tmSec - 1);
-          if (_tmSec === 0) { stopInterval(); if (global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function') { try { global.PEOS_SESSION_LOG.open({ tab: 'debrief', minutes: 25, context: 'Phiên học' }); } catch (_) {} } }
-        } else {
-          var now = Date.now();
-          _swMs += (now - _swLastTick);
-          _swLastTick = now;
+        syncClockNow();
+        if (_tmMode === 'pomo' && _tmSec === 0) {
+          var doneMin = Math.max(1, Math.round((_tmTotalSec || 1500) / 60));
+          var ctxName = String(global.PEOS_ACTIVE_SESSION_TITLE || '').trim() || 'Phiên học';
+          stopInterval();
+          renderModal();
+          if (global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function') {
+            try { global.PEOS_SESSION_LOG.open({ tab: 'debrief', minutes: doneMin, context: ctxName }); } catch (_) {}
+          }
+          return;
         }
         var el = (typeof document !== 'undefined') ? document.getElementById('px-v23-clock') : null;
         if (el) el.textContent = _tmMode === 'pomo' ? fmtClock(_tmSec) : fmtSw(_swMs);
-      }, _tmMode === 'pomo' ? 1000 : 100);
+        updateMiniPill();
+      }, _tmMode === 'pomo' ? 250 : 100);
       renderModal();
+      updateMiniPill();
     },
     handleImg: function (file) {
       if (!file) return;
@@ -25616,6 +25669,138 @@ var cloudP=cloudInit();
    *  - locked: still missing prerequisites after pivot term T
    * Health threshold (<10 / <12 / 12-14 / >=15) uses newlyUnlocked + carryUnplaced.
    */
+  function auditMatrixPrereqs(baseProg, planTerms, terms, reqTotal){
+    baseProg = arr(baseProg);
+    planTerms = planTerms || {};
+    terms = arr(terms);
+    var termIdx = {}, termLabel = {};
+    terms.forEach(function(t, i){ if(t && t.id){ termIdx[t.id] = i; termLabel[t.id] = t.label.replace('Năm ','Y').replace(' · ',''); } });
+    var byNorm = {}, byCode = {};
+    baseProg.forEach(function(c){ if(c && c.code){ byNorm[norm(c.code)] = c; byCode[c.code] = c; } });
+    var placedIdx = {}, placedTid = {};
+    Object.keys(planTerms).forEach(function(tid){
+      var idx = termIdx[tid];
+      if(idx === undefined) return;
+      arr(planTerms[tid]).forEach(function(code){
+        var nc = norm(code);
+        if(nc && (placedIdx[nc] === undefined || idx < placedIdx[nc])){ placedIdx[nc] = idx; placedTid[nc] = tid; }
+      });
+    });
+
+    var getGroups = function(preStr){
+      if(!preStr) return [];
+      if(typeof global.parsePre === 'function'){
+        try { return arr(global.parsePre(preStr)); } catch(_){}
+      }
+      return parsePreCodes(preStr).map(function(p){ return [p]; });
+    };
+
+    var violations = {};
+    var violList = [];
+    terms.forEach(function(t, ti){
+      arr(planTerms[t.id]).forEach(function(code){
+        var c = byCode[code] || byNorm[norm(code)];
+        if(!c || c.st === 'done') return;
+        var gs = getGroups(c.pre);
+        var miss = [];
+        gs.forEach(function(gr){
+          var valid = arr(gr).filter(function(a){ return a && a.c && byNorm[norm(a.c)]; });
+          if(!valid.length) return;
+          var ok = valid.some(function(a){
+            var x = byNorm[norm(a.c)];
+            if(x && x.st === 'done') return true;
+            var q = placedIdx[norm(a.c)];
+            return q !== undefined && (a.sh ? q <= ti : q < ti);
+          });
+          if(!ok){
+            var desc = valid.map(function(a){
+              var nc = norm(a.c), q = placedIdx[nc];
+              var where = (q === undefined) ? 'chưa xếp kỳ' : ('đang ở ' + (termLabel[placedTid[nc]] || placedTid[nc]));
+              return a.c + (a.sh ? ' (SH)' : '') + ' [' + where + ']';
+            }).join(' hoặc ');
+            miss.push(desc);
+          }
+        });
+        if(miss.length){
+          violations[code] = { code: code, termId: t.id, termLabel: termLabel[t.id] || t.id, missing: miss };
+          violList.push(violations[code]);
+        }
+      });
+    });
+
+    // Whole-program coverage metrics
+    var doneCr = 0, plannedCr = 0, unplacedMand = [], lowTerms = [], highTerms = [];
+    baseProg.forEach(function(c){
+      if(!c || !c.code) return;
+      var cr = Number(c.cr) || 0;
+      if(c.st === 'done'){ doneCr += cr; }
+      else if(placedIdx[norm(c.code)] !== undefined){ plannedCr += cr; }
+      else if(isMandatory(c)){ unplacedMand.push(c.code); }
+    });
+    terms.forEach(function(t){
+      var list = arr(planTerms[t.id]);
+      if(!list.length) return;
+      var tot = list.reduce(function(a, cd){ return a + ((byCode[cd] && Number(byCode[cd].cr)) || 0); }, 0);
+      if(tot < 10) lowTerms.push(termLabel[t.id] + ' (' + tot + ' TC)');
+      if(tot > 22) highTerms.push(termLabel[t.id] + ' (' + tot + ' TC)');
+    });
+    // Phase 2: Transitive / cascading warnings for courses depending on a violated course
+    var revDeps = {};
+    terms.forEach(function(t){
+      arr(planTerms[t.id]).forEach(function(code){
+        var c = byCode[code] || byNorm[norm(code)];
+        if(!c || c.st === 'done') return;
+        getGroups(c.pre).forEach(function(gr){
+          arr(gr).forEach(function(a){
+            if(!a || !a.c) return;
+            var pn = norm(a.c);
+            if(!revDeps[pn]) revDeps[pn] = [];
+            if(revDeps[pn].indexOf(code) < 0) revDeps[pn].push(code);
+          });
+        });
+      });
+    });
+    var indirectViolations = {};
+    var indirectList = [];
+    var q = violList.map(function(v){ return v.code; });
+    var seenBad = {};
+    q.forEach(function(cd){ seenBad[norm(cd)] = true; });
+    while(q.length){
+      var badCode = q.shift();
+      var badNorm = norm(badCode);
+      var ds = revDeps[badNorm] || [];
+      ds.forEach(function(dep){
+        var dn = norm(dep);
+        if(seenBad[dn]) return;
+        var dc = byCode[dep] || byNorm[dn];
+        if(!dc || dc.st === 'done') return;
+        var dTid = placedTid[dn];
+        if(!dTid) return;
+        seenBad[dn] = true;
+        var item = { code: dep, termId: dTid, termLabel: termLabel[dTid] || dTid, via: [badCode] };
+        indirectViolations[dep] = item;
+        indirectList.push(item);
+        q.push(dep);
+      });
+    }
+
+    var req = Number(reqTotal) || 186;
+    return {
+      violations: violations,
+      violList: violList,
+      indirectViolations: indirectViolations,
+      indirectList: indirectList,
+      doneCr: doneCr,
+      plannedCr: plannedCr,
+      totalCoveredCr: doneCr + plannedCr,
+      reqCr: req,
+      gapCr: Math.max(0, req - doneCr - plannedCr),
+      unplacedMand: unplacedMand,
+      lowTerms: lowTerms,
+      highTerms: highTerms
+    };
+  }
+
   function simulateAfterTerm(baseProg, planTerms, terms, pivotTermId, multiTerm){
     baseProg = arr(baseProg);
     planTerms = planTerms || {};
@@ -25721,6 +25906,11 @@ var cloudP=cloudInit();
       '.peos-wb-chip.is-cap{border-color:#f43f5e}'+
       '.peos-wb-chip.is-spine{border-color:#f59e0b}'+
       '.peos-wb-chip.is-done{opacity:.68;border-style:dashed;border-color:#34d399}'+
+      '.peos-wb-chip.is-viol{border-color:#ef4444;background:rgba(239,68,68,.16);color:#fecaca;border-style:dashed}'+
+      '.peos-wb-chip.is-viol-chain{border-color:#f59e0b;background:rgba(245,158,11,.14);color:#fde68a;border-style:dashed}'+
+      '.peos-wb-audit{margin:6px 0 8px;padding:7px 10px;border-radius:8px;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}'+
+      '.peos-wb-audit.is-ok{border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08);color:#6ee7b7}'+
+      '.peos-wb-audit.is-bad{border:1px solid rgba(239,68,68,.55);background:rgba(239,68,68,.12);color:#fca5a5}'+
       '.peos-wb-side{border:1px solid var(--ln);border-radius:10px;padding:10px;background:var(--bg);font-size:12px;max-height:580px;overflow:auto}'+
       '.peos-wb-preview-bar{margin:8px 0;padding:8px 10px;border-radius:9px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.10);font-size:12px;line-height:1.45}'+
       '.peos-wb-pool-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;border:1px solid var(--ln);background:var(--card);margin-bottom:5px;font-size:11.5px}';
@@ -25744,6 +25934,13 @@ var cloudP=cloudInit();
       if(termId){
         if(!P.terms[termId]) P.terms[termId] = [];
         P.terms[termId].push(code);
+      }
+    }
+    if((action === 'add' || action === 'move') && termId && typeof global.toast === 'function'){
+      var _S = global.S || {};
+      var _au = auditMatrixPrereqs(arr(_S.prog), P.terms, getTerms(), (_S.set && _S.set.req) || 186);
+      if(_au.violations[code]){
+        global.toast('⚠ ' + code + ' thiếu tiên quyết trước ' + termId + ': ' + _au.violations[code].missing[0]);
       }
     }
     if(typeof global.save === 'function') global.save();
@@ -25872,6 +26069,19 @@ var cloudP=cloudInit();
       + '<button type="button" class="chip" onclick="PEOS_WORKBENCH.openLegacy(\'Nhập / Cập nhật CTĐT\')" title="Mở nhanh khu vực nhập chương trình đào tạo / dữ liệu">📥 Nhập CTĐT</button>'
       + '</div>';
 
+    var audit = auditMatrixPrereqs(prog, P.terms, terms, (S.set && S.set.req) || 186);
+    var auditBar = '';
+    if(audit.violList.length){
+      var vChips = audit.violList.slice(0, 6).map(function(v){
+        return '<button type="button" class="chip" style="border-color:#ef4444;color:#fecaca;background:rgba(239,68,68,.18);padding:1px 6px;font-size:11px" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(v.code) + '\',\'' + escH(v.termId) + '\')" title="' + escH(v.missing.join('; ')) + '">⚠ ' + escH(v.code) + ' (' + escH(v.termLabel) + ')</button>';
+      }).join('');
+      var cChips = audit.indirectList.slice(0, 6).map(function(iv){
+        return '<button type="button" class="chip" style="border-color:#f59e0b;color:#fde68a;background:rgba(245,158,11,.16);padding:1px 6px;font-size:11px" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(iv.code) + '\',\'' + escH(iv.termId) + '\')" title="Ảnh hưởng dây chuyền từ ' + escH(iv.via.join(', ')) + '">⛓ ' + escH(iv.code) + ' (' + escH(iv.termLabel) + ')</button>';
+      }).join('');
+      auditBar = '<div class="peos-wb-audit is-bad"><b>⚠ ' + audit.violList.length + ' lỗi trực tiếp' + (audit.indirectList.length ? (' · ⛓ ' + audit.indirectList.length + ' ảnh hưởng dây chuyền') : '') + ':</b>' + vChips + cChips + '</div>';
+    } else {
+      auditBar = '<div class="peos-wb-audit is-ok"><b>✅ Thứ tự tiên quyết hợp lệ</b><span class="mut" style="color:inherit;opacity:.85">· Phủ CTĐT: ' + audit.totalCoveredCr + '/' + audit.reqCr + ' TC (Đã xong ' + audit.doneCr + ' + Đã xếp ' + audit.plannedCr + ')</span></div>';
+    }
     var sim = simulateAfterTerm(prog, P.terms, terms, _targetTerm, _multiTerm);
     var previewBanner = '';
     if(_previewOn){
@@ -25885,6 +26095,15 @@ var cloudP=cloudInit();
         +   '<span style="font-weight:700;color:' + h.color + '">Mới mở ' + sim.newlyUnlocked.length + ' (' + sim.newCr + ' TC) + Tồn chưa xếp ' + sim.carryUnplaced.length + ' (' + sim.carryCr + ' TC) = ' + sim.availCr + ' TC · ' + escH(h.label) + '</span>'
         + '</div>'
         + '<div style="margin-top:4px;font-size:11.5px">Mới mở khóa nhờ giả định: ' + (newNames || '<span class="mut">chưa mở thêm môn mới</span>') + (sim.newlyUnlocked.length > 8 ? ' …' : '') + ' · <span class="mut">(' + sim.placedElsewhere.length + ' môn đủ ĐK đã xếp sẵn ở kỳ khác không cộng trùng)</span></div>'
+        + (_multiTerm
+            ? '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(168,85,247,.38);font-size:11.5px;display:flex;flex-wrap:wrap;gap:10px">'
+              + '<span>📊 <b>Toàn CTĐT:</b> ' + audit.totalCoveredCr + '/' + audit.reqCr + ' TC' + (audit.gapCr ? ' <b style="color:#fbbf24">(thiếu ' + audit.gapCr + ' TC)</b>' : ' <b style="color:#34d399">(đủ)</b>') + '</span>'
+              + '<span>📌 <b>Bắt buộc chưa xếp:</b> ' + (audit.unplacedMand.length ? ('<b style="color:#f87171">' + audit.unplacedMand.length + ' môn</b> (' + escH(audit.unplacedMand.slice(0,5).join(', ')) + (audit.unplacedMand.length>5?'…':'') + ')') : '<b style="color:#34d399">0</b>') + '</span>'
+              + '<span>⚠ <b>Lỗi tiên quyết:</b> <b style="color:' + (audit.violList.length?'#f87171':'#34d399') + '">' + audit.violList.length + '</b>' + (audit.indirectList.length ? (' <span style="color:#fbbf24">(+' + audit.indirectList.length + ' dây chuyền)</span>') : '') + '</span>'
+              + (audit.lowTerms.length ? '<span>🔻 <b>Kỳ &lt;10 TC:</b> ' + escH(audit.lowTerms.slice(0,4).join(', ')) + (audit.lowTerms.length>4?'…':'') + '</span>' : '')
+              + (audit.highTerms.length ? '<span>🔺 <b>Kỳ &gt;22 TC:</b> ' + escH(audit.highTerms.slice(0,4).join(', ')) + (audit.highTerms.length>4?'…':'') + '</span>' : '')
+              + '</div>'
+            : '')
         + '</div>';
     }
 
@@ -25897,9 +26116,12 @@ var cloudP=cloudInit();
         var c = byCode[code] || { code: code, cr: 0, st: 'todo' };
         var isCap = /\b4(?:7|9)[123]\b|đồ án tốt nghiệp|capstone/i.test(code + ' ' + (c.name||''));
         var isSp = !isCap && !!SPINE_SET[code];
-        var cls = 'peos-wb-chip' + (code === _selCode ? ' is-sel' : '') + (c.st === 'done' ? ' is-done' : isCap ? ' is-cap' : isSp ? ' is-spine' : '');
-        return '<button type="button" class="' + cls + '" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(code) + '\',\'' + escH(t.id) + '\')">'
-          + '<span><b>' + escH(code) + '</b></span><span class="mut">' + (c.cr||0) + (c.st==='done'?' ✓':'') + '</span></button>';
+        var _v = audit.violations[code];
+        var _iv = !_v ? audit.indirectViolations[code] : null;
+        var cls = 'peos-wb-chip' + (code === _selCode ? ' is-sel' : '') + (_v ? ' is-viol' : _iv ? ' is-viol-chain' : c.st === 'done' ? ' is-done' : isCap ? ' is-cap' : isSp ? ' is-spine' : '');
+        var _ttl = _v ? (' title="Thiếu tiên quyết trước ' + escH(t.id) + ': ' + escH(_v.missing.join('; ')) + '"') : (_iv ? (' title="Ảnh hưởng dây chuyền từ ' + escH(_iv.via.join(', ')) + ' (sai thứ tự tiên quyết ở kỳ trước)"') : '');
+        return '<button type="button" class="' + cls + '"' + _ttl + ' onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(code) + '\',\'' + escH(t.id) + '\')">'
+          + '<span>' + (_v ? '⚠ ' : _iv ? '⛓ ' : '') + '<b>' + escH(code) + '</b></span><span class="mut">' + (c.cr||0) + (c.st==='done'?' ✓':'') + '</span></button>';
       }).join('');
       return '<div class="peos-wb-cell' + (isCur ? ' is-current' : '') + (t.id === _targetTerm ? ' is-target' : '') + '">'
         + (isCur ? '<span class="peos-wb-cur-badge">📍 KỲ HIỆN TẠI</span>' : '')
@@ -25934,6 +26156,8 @@ var cloudP=cloudInit();
           +   '<label style="font-size:11px">Điểm (4.0)<input type="text" value="' + escH(c.sc==null?'':c.sc) + '" placeholder="vd 3.3" style="width:100%;margin-top:2px" onchange="PEOS_WORKBENCH.setField(\'' + escH(c.code) + '\',\'sc\',this.value)"></label>'
           + '</div>'
           + '<div style="margin-bottom:8px"><label style="font-size:11px">Học kỳ đang xếp<select style="width:100%;margin-top:2px" onchange="PEOS_WORKBENCH.move(\'' + escH(c.code) + '\',this.value)">' + tOpts + '</select></label></div>'
+          + (audit.violations[c.code] ? '<div style="margin-bottom:8px;padding:6px 8px;border:1px solid rgba(239,68,68,.55);background:rgba(239,68,68,.12);border-radius:7px;font-size:11px;color:#fecaca"><b>⚠ Sai thứ tự tiên quyết tại ' + escH(audit.violations[c.code].termLabel) + ':</b><br>' + audit.violations[c.code].missing.map(escH).join('<br>') + '</div>' : '')
+          + (!audit.violations[c.code] && audit.indirectViolations[c.code] ? '<div style="margin-bottom:8px;padding:6px 8px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.12);border-radius:7px;font-size:11px;color:#fde68a"><b>⛓ Ảnh hưởng dây chuyền tại ' + escH(audit.indirectViolations[c.code].termLabel) + ':</b><br>Phụ thuộc gián tiếp vào môn đang sai thứ tự tiên quyết: <b>' + escH(audit.indirectViolations[c.code].via.join(', ')) + '</b>.</div>' : '')
           + '<div style="font-size:11.5px;margin-bottom:5px"><b>Tiên quyết:</b> ' + (pres.length ? pres.map(escH).join(', ') : '<span class="mut">Không có</span>') + '</div>'
           + '<div style="font-size:11.5px;margin-bottom:8px"><b>Mở khóa môn:</b> ' + (unl.length ? unl.map(escH).join(', ') : '<span class="mut">Không mở thêm môn</span>') + '</div>'
           + (curTerm ? '<button type="button" class="chip" style="color:#fb7185;border-color:rgba(244,63,94,.45)" onclick="PEOS_WORKBENCH.remove(\'' + escH(c.code) + '\')">Bỏ khỏi ma trận</button>' : '')
@@ -25986,6 +26210,7 @@ var cloudP=cloudInit();
       +   '</div>'
       + '</div>'
       + controlsBar
+      + auditBar
       + previewBanner
       + '<div class="peos-wb-grid">'
       +   '<div class="peos-wb-matrix">' + cells + '</div>'
