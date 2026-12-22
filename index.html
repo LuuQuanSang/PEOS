@@ -25611,7 +25611,7 @@ var cloudP=cloudInit();
   var _targetTerm = '';
   var _tab = 'pool'; // 'insp' | 'pool'
   var _previewOn = false;
-  var _multiTerm = false;
+  var _multiTerm = true;
   var _poolFilter = 'new'; // 'all' | 'new' | 'carry' | 'placed' | 'locked'
   var SPINE_SET = {'MATH 111':1,'MATH 112':1,'ECE 201':1,'ECE 211':1,'ACE 391':1,'ACE 392':1,'ACE 491':1,'ACE 492':1,'ACE 493':1};
 
@@ -25848,12 +25848,12 @@ var cloudP=cloudInit();
         mand: isMandatory(c),
         isSpine: !!SPINE_SET[c.code],
         placedIn: placedMap[nc] || '',
-        missing: missingAfter.map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; })
+        missing: missingAfter.map(function(p){ return (byNorm[p.code] ? byNorm[p.code].code : p.raw) + (p.sh ? ' (SH)' : ''); })
       };
       if(missingAfter.length === 0){
         if(!metReal){
           item.unlockedBy = pres.filter(function(p){ return !realDone[p.code] && assumedDone[p.code]; })
-                                .map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
+                                .map(function(p){ return (byNorm[p.code] ? byNorm[p.code].code : p.raw) + (p.sh ? ' (SH)' : ''); });
           newlyUnlocked.push(item);
         } else if(item.placedIn){
           placedElsewhere.push(item);
@@ -26143,7 +26143,7 @@ var cloudP=cloudInit();
         sideBody = '<div class="mut" style="padding:10px 0">Bấm vào bất kỳ thẻ môn nào trên ma trận để sửa trạng thái, điểm, xem tiên quyết hoặc dời học kỳ.</div>';
       } else {
         var curTerm = Object.keys(P.terms || {}).find(function(tid){ return arr(P.terms[tid]).indexOf(c.code) >= 0; }) || '';
-        var pres = parsePreCodes(c.pre).map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
+        var pres = parsePreCodes(c.pre).map(function(p){ var nm = byNorm[p.code] ? byNorm[p.code].code : p.raw; return nm + (p.sh ? ' (SH — song hành)' : ''); });
         var unl = unlocksMap[norm(c.code)] || [];
         var tOpts = '<option value="">— Chưa xếp kỳ —</option>' + terms.map(function(t){ return '<option value="' + escH(t.id) + '"' + (curTerm===t.id?' selected':'') + '>' + escH(t.label) + '</option>'; }).join('');
         sideBody = '<div>'
@@ -26207,7 +26207,7 @@ var cloudP=cloudInit();
       +   '<h2 style="margin:0;font-size:16px">🗂 Bàn làm việc Học thuật — Ma trận Kế hoạch' + (global.PEOS_TIPS ? global.PEOS_TIPS.btn('acad_workbench') : '') + '</h2>'
       +   '<div class="row" style="margin:0;gap:6px;flex-wrap:wrap">'
       +     '<button type="button" class="chip' + (_previewOn ? ' on' : '') + '" onclick="PEOS_WORKBENCH.togglePreview()">🔮 Xem trước kỳ sau (T+1)</button>'
-      +     (_previewOn ? '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"' + (_multiTerm?' checked':'') + ' onchange="PEOS_WORKBENCH.toggleMulti()">Nâng cao: nhiều kỳ</label>' : '')
+      +     (_previewOn ? '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"' + (_multiTerm?' checked':'') + ' onchange="PEOS_WORKBENCH.toggleMulti()">Tích lũy nhiều kỳ</label>' : '')
       +     '<button type="button" class="chip" onclick="PEOS_WORKBENCH.copyTerm()">📋 Copy kỳ ' + escH(_targetTerm) + '</button>'
       +   '</div>'
       + '</div>'
