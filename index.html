@@ -3923,6 +3923,7 @@ function horizontalScheduleGraphHtml(gb){
       <div class="row" style="margin:0;gap:4px;flex-wrap:wrap">
         ${(()=>{const _rawConcs=[...new Set(prog().map(c=>c.conc).filter(Boolean))];const concs=_rawConcs.length?_rawConcs:['Tự động hóa công nghiệp','Hệ thống điều khiển'];if(!S.set)S.set={};if(!S.set.concSel||!concs.includes(S.set.concSel))S.set.concSel=concs[0];return `<span class="mut" style="font-size:11px">Chuyên ngành${window.PEOS_TIPS?PEOS_TIPS.btn('conc_sel'):''}:</span><select aria-label="Chọn chuyên ngành trên sơ đồ gia phả" style="font-size:11.5px;font-weight:600;padding:2px 6px" onchange="(S.set||(S.set={})).concSel=this.value;gradBackPrev=null;gradPrev=null;save();draw()">${concs.map(cn=>`<option value="${esc(cn)}" ${S.set.concSel===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`;})()}
         <button class="chip ${window._showFullLongestChain?'on':''}" onclick="window._showFullLongestChain=!window._showFullLongestChain;draw()" title="Hiện hoặc ẩn chuỗi tiên quyết dài nhất thực sự">🔍 Chuỗi dài nhất (9 kỳ)</button>${window.PEOS_TIPS?PEOS_TIPS.btn('longest_chain'):''}
+        <button class="chip ${window._showDoneChainPrefix?'on':''}" onclick="window._showDoneChainPrefix=!window._showDoneChainPrefix;draw()" title="Hiện mờ các môn đã hoàn thành (MATH 111, MATH 112...) nối vào trục đang xếp">👻 Hiện môn đã qua</button>
         <button class="chip ${gbSchedCap===22?'on':''}" onclick="gbSchedCap=22;draw()">22 TC</button>
         <button class="chip ${gbSchedCap===25?'on':''}" onclick="gbSchedCap=25;draw()">25 TC</button>
         <button class="chip" onclick="gbSchedZoom=Math.max(0.6,+(gbSchedZoom-0.15).toFixed(2));draw()">🔍−</button>
@@ -3935,7 +3936,7 @@ function horizontalScheduleGraphHtml(gb){
       <div style="margin-top:3px"><span style="color:#f59e0b">■</span> <b>Chuỗi dài nhất #2 — Hướng CS tự chọn (9 môn / 8 kỳ do ECE 205 học SH với ECE 202):</b> <code>MATH 111 → MATH 112 → MATH 113 → MATH 122 → ECE 202 / ECE 205 (SH) → ECE 206 → ACE 408 → ACE 412</code></div>
       <div class="mut" style="font-size:11px;margin-top:3px">2 nhánh tách nhau ngay sau <b>MATH 112</b> (không nối tiếp nhau). Chuyên ngành đang chọn: <b>${esc((S.set&&S.set.concSel)||'Tự động hóa công nghiệp')}</b>.</div>
     </div>`:''}
-    <div style="overflow:auto;max-height:420px"><div style="width:${Math.round(W*gbSchedZoom)}px;height:${Math.round(H*gbSchedZoom)}px"><div style="transform:scale(${gbSchedZoom});transform-origin:top left;width:${W}px;height:${H}px">${svg}</div></div></div>
+    ${window._showDoneChainPrefix?(()=>{const _fullMand=['MATH 111','MATH 112','ECE 201','ECE 211','ACE 391','ACE 392','ACE 491','ACE 492','ACE 493'];const _donePref=_fullMand.filter(c=>{const co=pget(c);return co&&co.st==='done';});const _firstRem=_fullMand.find(c=>{const co=pget(c);return !co||co.st!=='done';});return _donePref.length?`<div style="margin:0 0 6px;padding:6px 10px;border:1px dashed rgba(52,211,153,.55);border-radius:8px;background:rgba(52,211,153,.08);font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span class="mut">Môn đã qua nối vào trục đang xếp:</span>${_donePref.map(c=>`<span style="opacity:.78;padding:1px 6px;border:1px dashed #34d399;border-radius:5px;color:#34d399;font-weight:700">${esc(c)} ✓</span>`).join('<span class="mut">→</span>')}${_firstRem?`<span class="mut">⇢</span><span style="padding:1px 6px;border:1px solid #f59e0b;border-radius:5px;color:#fbbf24;font-weight:700">${esc(_firstRem)} (bắt đầu xếp)</span>`:''}</div>`:`<div class="mut" style="margin:0 0 6px;font-size:11.5px">Chưa có môn nào trên trục <code>ACE 493</code> ở trạng thái <code>done</code>.</div>`;})():''}<div style="overflow:auto;max-height:420px"><div style="width:${Math.round(W*gbSchedZoom)}px;height:${Math.round(H*gbSchedZoom)}px"><div style="transform:scale(${gbSchedZoom});transform-origin:top left;width:${W}px;height:${H}px">${svg}</div></div></div>
   </div>`;
 }
 function backwardSpineMatrixHtml(gb){
@@ -24705,6 +24706,24 @@ var cloudP=cloudInit();
       ],
       goal: 'Chủ động điều phối tiến độ đồ án trước hạn nộp, tránh dồn hết việc vào đêm cuối.'
     },
+    acad_workbench: {
+      title: 'Bàn làm việc Học thuật (Ma trận Kế hoạch)',
+      where: 'academy/planner',
+      category: 'academic',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Lấy ma trận Year × Q làm trung tâm: sửa trạng thái/điểm, thêm/bỏ môn và bật Xem trước kỳ sau (T+1) giả định ngay trên một màn hình.',
+      what: 'Bàn làm việc trung tâm xoay quanh Ma trận Kế hoạch (Year × Q), kết hợp Inspector chi tiết môn, Bể môn đủ ĐK / còn lại và chế độ giả định Xem trước kỳ sau (T+1 mặc định, nhiều kỳ nâng cao).',
+      intent: 'Thay vì phải chạy qua lại giữa nhiều card rời rạc sau mỗi học kỳ, mình gom toàn bộ thao tác lập kế hoạch về thẳng ma trận này. Bật "Xem trước kỳ sau" để yên tâm rằng giỏ môn kỳ này không làm "đói môn" ở kỳ tới.',
+      steps: [
+        'Bấm vào 1 thẻ môn trên ma trận để sửa trạng thái/điểm, xem tiên quyết hoặc dời kỳ ở panel bên phải.',
+        'Bấm nút "+" trên ô học kỳ để mở Bể môn đủ ĐK và thêm nhanh môn vào kỳ đó.',
+        'Bật "🔮 Xem trước kỳ sau (T+1)" để kiểm tra tổng TC khả dụng (<10 trường nhắc, <12 nguy cơ trễ, ≥15 ổn) và các môn mới mở khóa.'
+      ],
+      goal: 'Chủ động rà soát trước cả giỏ đăng ký kỳ tới lẫn lượng môn mở ở kỳ sau trước khi chép lịch từ web trường.',
+      deepNote: 'Chế độ Xem trước kỳ sau (T+1 hoặc nhiều kỳ nâng cao) chạy hoàn toàn trong bộ nhớ — tuyệt đối không sửa S.prog hay S.plan. Các công cụ phân tích cũ vẫn giữ nguyên ở khung thu gọn ngay bên dưới.'
+    },
     grad_plan: {
       title: 'Lộ trình toàn khóa đến tốt nghiệp',
       where: 'academy/planner',
@@ -24903,8 +24922,21 @@ var cloudP=cloudInit();
     return '<button type="button" class="peos-tip-btn" title="'+escHtml(tipTitle)+'" aria-label="Hướng dẫn '+escHtml(t.title)+'" onclick="'+escHtml(jsClick)+'">?</button>';
   }
 
-  function renderGuideSection(){
-    var cards=Object.keys(TIPS).map(function(k,idx){
+  var _fltCat='all', _fltQ='', _fltRisk=false;
+  function renderGuideCardsHtml(){
+    var q=String(_fltQ||'').toLowerCase().trim();
+    var keys=Object.keys(TIPS).filter(function(k){
+      var t=TIPS[k];
+      if(_fltCat!=='all' && t.category!==_fltCat) return false;
+      if(_fltRisk && t.risk!=='high' && t.risk!=='medium') return false;
+      if(q){
+        var hay=(t.title+' '+t.where+' '+t.category+' '+(t.quickTip||'')+' '+t.what+' '+t.intent+' '+(t.deepNote||'')).toLowerCase();
+        if(hay.indexOf(q)===-1) return false;
+      }
+      return true;
+    });
+    if(!keys.length) return '<div class="mut" style="font-size:12px;padding:8px 0">Không tìm thấy hướng dẫn nào khớp bộ lọc.</div>';
+    return keys.map(function(k,idx){
       var t=TIPS[k];
       var jsClick='PEOS_TIPS.open(\''+k+'\')';
       return '<article class="peos-guide-tip-item">'+
@@ -24919,15 +24951,870 @@ var cloudP=cloudInit();
         (t.deepNote?'<div class="peos-guide-deep"><b>Lưu ý chuyên sâu:</b> '+escHtml(t.deepNote)+'</div>':'')+
       '</article>';
     }).join('');
+  }
+  function refreshGuideGrid(){
+    var grid=document.getElementById('peos-guide-tips-grid');
+    var cnt=document.getElementById('peos-guide-tips-cnt');
+    if(grid) grid.innerHTML=renderGuideCardsHtml();
+    if(cnt){
+      var total=Object.keys(TIPS).length;
+      var shown=grid?grid.querySelectorAll('article').length:0;
+      cnt.textContent='Hiển thị '+shown+' / '+total+' hướng dẫn';
+    }
+  }
+  function setFilter(kind,val){
+    if(kind==='cat') _fltCat=val;
+    else if(kind==='q') _fltQ=val;
+    else if(kind==='risk') _fltRisk=!_fltRisk;
+    if(typeof global.draw==='function' && kind!=='q') global.draw();
+    else refreshGuideGrid();
+  }
+  function renderGuideSection(){
+    var cats=['all'];
+    Object.keys(TIPS).forEach(function(k){ var c=TIPS[k].category; if(c && cats.indexOf(c)===-1) cats.push(c); });
+    var catBtns=cats.map(function(c){
+      var lbl=(c==='all'?'Tất cả':c);
+      return '<button type="button" class="chip'+(_fltCat===c?' on':'')+'" style="font-size:11px;padding:2px 8px" onclick="PEOS_TIPS.setFilter(\'cat\',\''+escHtml(c)+'\')">'+escHtml(lbl)+'</button>';
+    }).join('');
+    var total=Object.keys(TIPS).length;
+    var cards=renderGuideCardsHtml();
+    var shown=(cards.match(/<article /g)||[]).length;
     return '<section class="peos-guide-tips" aria-label="Hướng dẫn chi tiết &amp; Ý đồ thiết kế">'+
-      '<h3 style="margin:0 0 4px;font-size:15px">💡 Hướng dẫn chi tiết &amp; Ý đồ thiết kế (tổng hợp từ các nút <code>?</code>)</h3>'+
-      '<p class="mut" style="margin:0;font-size:12px">Đây là cách sử dụng mà mình nghĩ là hợp lý và dễ hiểu nhất khi thiết kế từng nút — không nhất thiết là cách dùng đúng duy nhất, bạn cứ linh hoạt tùy nhu cầu học thực tế.</p>'+
-      '<div class="peos-guide-tips-grid">'+cards+'</div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">'+
+        '<h3 style="margin:0;font-size:15px">💡 Hướng dẫn chi tiết &amp; Ý đồ thiết kế (tổng hợp từ các nút <code>?</code>)</h3>'+
+        '<span id="peos-guide-tips-cnt" class="mut" style="font-size:11.5px">Hiển thị '+shown+' / '+total+' hướng dẫn</span>'+
+      '</div>'+
+      '<p class="mut" style="margin:3px 0 8px;font-size:12px">Đây là cách sử dụng mà mình nghĩ là hợp lý và dễ hiểu nhất khi thiết kế từng nút — không nhất thiết là cách dùng đúng duy nhất, bạn cứ linh hoạt tùy nhu cầu học thực tế.</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">'+
+        '<input type="search" value="'+escHtml(_fltQ)+'" placeholder="🔍 Tìm hướng dẫn theo tên, vị trí, ý đồ..." oninput="PEOS_TIPS.setFilter(\'q\',this.value)" style="flex:1;min-width:210px;padding:5px 9px;font-size:12px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--ink)">'+
+        '<button type="button" class="chip'+(_fltRisk?' on':'')+'" style="font-size:11px;padding:3px 8px" onclick="PEOS_TIPS.setFilter(\'risk\')">⚠ Rủi ro cao/vừa</button>'+
+      '</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'+catBtns+'</div>'+
+      '<div id="peos-guide-tips-grid" class="peos-guide-tips-grid">'+cards+'</div>'+
     '</section>';
   }
 
-  global.PEOS_TIPS = { TIPS:TIPS, open:openTip, close:closeModal, btn:btnHtml, renderGuideSection:renderGuideSection, injectCss:injectCss };
+  global.PEOS_TIPS = { TIPS:TIPS, open:openTip, close:closeModal, btn:btnHtml, renderGuideSection:renderGuideSection, setFilter:setFilter, injectCss:injectCss };
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',injectCss);}else{injectCss();}
+})(window);
+</script>
+<script>
+(function(global){
+  if(global.PEOS_HEALTH_DIFF)return;
+  var _lastReport = null;
+  var _lastDiff = null;
+  var _diffFile = '';
+  var _diffErr = '';
+
+  function escH(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function normCode(c){
+    return String(c||'').toUpperCase().replace(/\s+/g,'').trim();
+  }
+
+  function arr(x){ return Array.isArray(x) ? x : []; }
+
+  function runHealthCheck(){
+    var S = global.S || {};
+    var prog = arr(S.prog);
+    var codeSet = {};
+    prog.forEach(function(c){ if(c && c.code) codeSet[normCode(c.code)] = true; });
+
+    // 1. Orphaned / unknown prerequisite refs
+    var orphanPre = [];
+    prog.forEach(function(c){
+      if(!c || !c.pre) return;
+      var matches = String(c.pre).match(/[A-Z]{2,5}(?:-[A-Z])?\s*\d{3}/gi) || [];
+      matches.forEach(function(raw){
+        var nc = normCode(raw);
+        if(!codeSet[nc]) orphanPre.push(c.code + ' → ' + raw.trim());
+      });
+    });
+
+    // 2. Duplicate refs in S.dones
+    var dones = arr(S.dones);
+    var refSeen = {};
+    var dupDones = 0;
+    dones.forEach(function(d){
+      if(!d || !d.ref) return;
+      var k = String(d.src||'') + ':' + String(d.ref);
+      if(refSeen[k]) dupDones++;
+      else refSeen[k] = true;
+    });
+
+    // 3. Done MITs missing in S.dones
+    var tasks = arr(S.tasks);
+    var taskDoneRef = {};
+    dones.forEach(function(d){ if(d && d.src==='task' && d.ref) taskDoneRef[String(d.ref)] = true; });
+    var unlinkedMit = tasks.filter(function(t){ return t && t.done && t.id && !taskDoneRef[String(t.id)]; }).length;
+
+    // 4. Backup freshness
+    var bkTs = Number(S.__bk || 0);
+    var daysAgo = bkTs ? Math.floor((Date.now() - bkTs) / 86400000) : null;
+    var bkStatus = (daysAgo === null) ? 'warn' : (daysAgo > 7 ? 'warn' : 'ok');
+
+    // 5. localStorage read-only footprint
+    var lsKeys = 0, lsBytes = 0;
+    try {
+      for(var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i) || '';
+        if(/^peos/i.test(k)){
+          lsKeys++;
+          lsBytes += (k.length + String(localStorage.getItem(k)||'').length) * 2;
+        }
+      }
+    } catch(e){}
+
+    _lastReport = {
+      at: new Date().toLocaleTimeString('vi-VN'),
+      progCount: prog.length,
+      coursesCount: arr(S.courses).length,
+      tasksCount: tasks.length,
+      donesCount: dones.length,
+      projectsCount: arr(S.projects).length,
+      orphanPre: orphanPre.slice(0, 12),
+      orphanPreTotal: orphanPre.length,
+      dupDones: dupDones,
+      unlinkedMit: unlinkedMit,
+      daysAgo: daysAgo,
+      bkStatus: bkStatus,
+      lsKeys: lsKeys,
+      lsKb: Math.round(lsBytes / 1024)
+    };
+    return _lastReport;
+  }
+
+  function extractState(parsed){
+    if(!parsed || typeof parsed !== 'object') return { state: null, hasGist: false, format: 'unknown' };
+    var hasGist = !!parsed['peos-gist-v1'];
+    if(parsed.data && typeof parsed.data === 'object' && parsed.data['peos-v1']){
+      var inner = parsed.data['peos-v1'];
+      if(typeof inner === 'string'){ try{ inner = JSON.parse(inner); }catch(e){ inner = null; } }
+      return { state: inner, hasGist: hasGist || !!(parsed.data['peos-gist-v1']), format: 'Full Snapshot' };
+    }
+    if(parsed['peos-v1']){
+      var v1 = parsed['peos-v1'];
+      if(typeof v1 === 'string'){ try{ v1 = JSON.parse(v1); }catch(e){ v1 = null; } }
+      return { state: v1, hasGist: hasGist, format: 'Wrapped peos-v1' };
+    }
+    return { state: parsed, hasGist: hasGist, format: 'Plain JSON' };
+  }
+
+  function computeDiff(curS, incS){
+    curS = curS || {};
+    incS = incS || {};
+    var cProg = arr(curS.prog), iProg = arr(incS.prog);
+    var cMap = {}, iMap = {};
+    cProg.forEach(function(x){ if(x && x.code) cMap[normCode(x.code)] = x; });
+    iProg.forEach(function(x){ if(x && x.code) iMap[normCode(x.code)] = x; });
+
+    var added = [], changed = [], missingInFile = [];
+    Object.keys(iMap).forEach(function(k){
+      var nc = iMap[k], oc = cMap[k];
+      if(!oc){ added.push(nc.code); return; }
+      if(String(oc.st||'') !== String(nc.st||'') || String(oc.sc==null?'':oc.sc) !== String(nc.sc==null?'':nc.sc)){
+        changed.push(nc.code + ' (' + (oc.st||'?') + '/' + (oc.sc==null?'':oc.sc) + ' → ' + (nc.st||'?') + '/' + (nc.sc==null?'':nc.sc) + ')');
+      }
+    });
+    Object.keys(cMap).forEach(function(k){
+      if(!iMap[k]) missingInFile.push(cMap[k].code);
+    });
+
+    function delta(label, curArr, incArr){
+      var c = arr(curArr).length, n = arr(incArr).length;
+      return { label: label, cur: c, inc: n, diff: n - c };
+    }
+
+    return {
+      progAdded: added,
+      progChanged: changed,
+      progMissing: missingInFile,
+      counts: [
+        delta('S.prog (CTĐT)', curS.prog, incS.prog),
+        delta('S.courses (Bảng điểm)', curS.courses, incS.courses),
+        delta('S.tasks (MITs)', curS.tasks, incS.tasks),
+        delta('S.dones (Hoàn thành)', curS.dones, incS.dones),
+        delta('S.projects (Dự án)', curS.projects, incS.projects)
+      ]
+    };
+  }
+
+  function handleDiffFile(input){
+    _diffErr = ''; _lastDiff = null; _diffFile = '';
+    var f = input && input.files && input.files[0];
+    if(!f) return;
+    _diffFile = f.name;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var parsed = JSON.parse(String(reader.result||''));
+        var ext = extractState(parsed);
+        if(!ext.state || typeof ext.state !== 'object'){
+          _diffErr = 'Không tìm thấy cấu trúc dữ liệu hợp lệ trong file.';
+        } else {
+          _lastDiff = {
+            format: ext.format,
+            hasGist: ext.hasGist,
+            diff: computeDiff(global.S || {}, ext.state)
+          };
+        }
+      } catch(e) {
+        _diffErr = 'Lỗi đọc JSON: ' + (e.message || e);
+      }
+      if(typeof global.draw === 'function') global.draw();
+    };
+    reader.readAsText(f, 'utf-8');
+    try { input.value = ''; } catch(e){}
+  }
+
+  function renderPanel(){
+    var r = _lastReport || runHealthCheck();
+    var bkBadge = r.daysAgo === null
+      ? '<span style="color:#fbbf24">⚠ Chưa ghi nhận ngày sao lưu</span>'
+      : (r.daysAgo > 7 ? '<span style="color:#fbbf24">⚠ Đã ' + r.daysAgo + ' ngày chưa backup</span>'
+                       : '<span style="color:#34d399">✓ Backup gần nhất: ' + r.daysAgo + ' ngày trước</span>');
+
+    var healthHtml = ''
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px;font-size:12px">'
+      +   '<div style="padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:rgba(148,163,184,.06)"><div class="mut" style="font-size:11px">Dung lượng PEOS</div><b>' + r.lsKeys + ' key · ~' + r.lsKb + ' KB</b></div>'
+      +   '<div style="padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:rgba(148,163,184,.06)"><div class="mut" style="font-size:11px">Môn / Điểm / Việc</div><b>' + r.progCount + ' / ' + r.coursesCount + ' / ' + r.tasksCount + '</b></div>'
+      +   '<div style="padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:rgba(148,163,184,.06)"><div class="mut" style="font-size:11px">Tiên quyết lệch mã</div><b style="color:' + (r.orphanPreTotal ? '#fbbf24' : '#34d399') + '">' + (r.orphanPreTotal ? r.orphanPreTotal + ' cảnh báo' : '0 (sạch)') + '</b></div>'
+      +   '<div style="padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:rgba(148,163,184,.06)"><div class="mut" style="font-size:11px">Lịch sử hoàn thành</div><b style="color:' + ((r.dupDones||r.unlinkedMit) ? '#fbbf24' : '#34d399') + '">' + r.dupDones + ' trùng · ' + r.unlinkedMit + ' MIT chưa nối</b></div>'
+      + '</div>'
+      + '<div style="margin-top:6px;font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><span>' + bkBadge + '</span><span class="mut">Quét lúc ' + escH(r.at) + ' (chỉ đọc, không sửa dữ liệu)</span></div>'
+      + (r.orphanPreTotal ? '<div class="mut" style="margin-top:5px;font-size:11px">Ví dụ tiên quyết chưa khớp mã trong <code>S.prog</code>: ' + r.orphanPre.map(escH).join(' · ') + (r.orphanPreTotal > r.orphanPre.length ? ' …' : '') + '</div>' : '');
+
+    var diffHtml = '';
+    if(_diffErr){
+      diffHtml = '<div style="margin-top:8px;padding:8px 10px;border:1px solid rgba(244,63,94,.5);border-radius:8px;color:#fb7185;font-size:12px">' + escH(_diffErr) + '</div>';
+    } else if(_lastDiff){
+      var d = _lastDiff.diff;
+      var rows = d.counts.map(function(c){
+        var col = c.diff > 0 ? '#34d399' : (c.diff < 0 ? '#fbbf24' : 'var(--mut)');
+        var sign = c.diff > 0 ? '+' : '';
+        return '<tr><td>' + escH(c.label) + '</td><td style="text-align:right">' + c.cur + '</td><td style="text-align:right">' + c.inc + '</td><td style="text-align:right;font-weight:700;color:' + col + '">' + sign + c.diff + '</td></tr>';
+      }).join('');
+      diffHtml = '<div style="margin-top:8px;padding:10px;border:1px solid rgba(56,189,248,.4);border-radius:8px;background:rgba(56,189,248,.06);font-size:12px">'
+        + '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px"><b>Kết quả so sánh: <code>' + escH(_diffFile) + '</code> (' + escH(_lastDiff.format) + ')</b><button type="button" class="chip" onclick="PEOS_HEALTH_DIFF.clearDiff()">Đóng xem trước</button></div>'
+        + (_lastDiff.hasGist ? '<div style="color:#fbbf24;font-size:11.5px;margin-bottom:5px">⚠ File này có chứa khóa <code>peos-gist-v1</code> (token Gist nhạy cảm).</div>' : '')
+        + '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="border-bottom:1px solid var(--ln)"><th style="text-align:left">Vùng dữ liệu</th><th style="text-align:right">Hiện tại</th><th style="text-align:right">Trong file</th><th style="text-align:right">Chênh lệch</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        + '<div style="margin-top:6px;font-size:11.5px"><b>Thay đổi môn học (<code>S.prog</code>):</b> <span style="color:#34d399">+' + d.progAdded.length + ' mới</span> · <span style="color:#38bdf8">~' + d.progChanged.length + ' đổi TT/điểm</span> · <span style="color:#fbbf24">-' + d.progMissing.length + ' thiếu trong file</span></div>'
+        + (d.progChanged.length ? '<div class="mut" style="margin-top:4px;font-size:11px">Đổi gần đây: ' + d.progChanged.slice(0,8).map(escH).join(' · ') + (d.progChanged.length > 8 ? ' …' : '') + '</div>' : '')
+        + '</div>';
+    }
+
+    return '<section class="card" style="margin-top:10px" aria-label="Data Health Check &amp; Backup Diff">'
+      + '<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0">'
+      +   '<h3 style="margin:0;font-size:14.5px">🩺 Sức khỏe dữ liệu &amp; Xem trước khác biệt Backup (Chỉ đọc)</h3>'
+      +   '<div class="row" style="margin:0;gap:6px;flex-wrap:wrap">'
+      +     '<button type="button" class="chip" onclick="PEOS_HEALTH_DIFF.scan();if(typeof draw===\'function\')draw()">↻ Quét lại</button>'
+      +     '<label class="chip on" style="cursor:pointer;display:inline-flex;align-items:center">🔍 Chọn file .json để so sánh'
+      +       '<input type="file" accept="application/json,.json" style="display:none" onchange="PEOS_HEALTH_DIFF.handleDiffFile(this)">'
+      +     '</label>'
+      +   '</div>'
+      + '</div>'
+      + healthHtml
+      + diffHtml
+      + '</section>';
+  }
+
+  function install(){
+    if(global.VW && global.VW.data && typeof global.VW.data[1] === 'function' && !global.VW.data[1].__pxHealthWrapped){
+      var orig = global.VW.data[1];
+      var wrapped = function(){ return orig.apply(this, arguments) + renderPanel(); };
+      wrapped.__pxHealthWrapped = true;
+      global.VW.data[1] = wrapped;
+    }
+  }
+
+  global.PEOS_HEALTH_DIFF = {
+    scan: runHealthCheck,
+    computeDiff: computeDiff,
+    extractState: extractState,
+    handleDiffFile: handleDiffFile,
+    clearDiff: function(){ _lastDiff = null; _diffErr = ''; _diffFile = ''; if(typeof global.draw==='function') global.draw(); },
+    render: renderPanel
+  };
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', install); }
+  else { setTimeout(install, 0); }
+})(window);
+</script>
+<script>
+(function(global){
+  if(global.PEOS_NEXT_TERM)return;
+  var _whatIf = {}; // { [code]: number | '' } in-memory only
+  var _open = false;
+  var SCALE = [
+    ['','—'],['3.7','A- (3.7)'],['3.3','B+ (3.3)'],['3.0','B (3.0)'],
+    ['2.7','B- (2.7)'],['2.3','C+ (2.3)'],['2.0','C (2.0)'],
+    ['1.7','C- (1.7)'],['1.3','D+ (1.3)'],['1.0','D (1.0)'],
+    ['0.7','D- (0.7)'],['0.0','F (0.0)']
+  ];
+  var SPINE_SET = {'MATH 111':1,'MATH 112':1,'ECE 201':1,'ECE 211':1,'ACE 391':1,'ACE 392':1,'ACE 491':1,'ACE 492':1,'ACE 493':1};
+
+  function escH(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function norm(c){ return String(c||'').toUpperCase().replace(/\s+/g,'').trim(); }
+  function isNonGpa(x){
+    if(!x) return true;
+    var code = String(x.code||'').toUpperCase();
+    if(/^(IELP|IEOK|PED)\b/.test(code)) return true;
+    if(typeof global.isNonGpaCourse === 'function') return !!global.isNonGpaCourse(x);
+    return false;
+  }
+  function parseCodes(pre){
+    if(!pre) return [];
+    var out = [], re = /([A-Z]{2,5}(?:-[A-Z])?\s*\d{3})(\s*\(SH\))?/gi, m;
+    while((m = re.exec(String(pre))) !== null){
+      out.push({ code: norm(m[1]), sh: !!m[2] });
+    }
+    return out;
+  }
+
+  function buildPack(){
+    var S = global.S || {};
+    var prog = Array.isArray(S.prog) ? S.prog : [];
+    var byNorm = {}, unlockCnt = {};
+    prog.forEach(function(c){ if(c && c.code){ byNorm[norm(c.code)] = c; unlockCnt[norm(c.code)] = 0; } });
+    prog.forEach(function(c){
+      if(!c || !c.pre) return;
+      parseCodes(c.pre).forEach(function(p){ if(unlockCnt[p.code] !== undefined) unlockCnt[p.code]++; });
+    });
+
+    var spine = [], unlock = [], flex = [];
+    prog.forEach(function(c){
+      if(!c || !c.code || c.st === 'done' || c.st === 'doing') return;
+      var pres = parseCodes(c.pre).filter(function(p){ return !!byNorm[p.code]; });
+      var ready = pres.every(function(p){
+        var req = byNorm[p.code];
+        return req && (req.st === 'done' || (p.sh && req.st === 'doing'));
+      });
+      if(!ready) return;
+      var nc = norm(c.code);
+      var unlocks = unlockCnt[nc] || 0;
+      var item = { code: c.code, name: c.name || '', cr: Number(c.cr)||0, unlocks: unlocks, type: c.type || '' };
+      if(SPINE_SET[c.code] || unlocks >= 2) spine.push(item);
+      else if(unlocks === 1) unlock.push(item);
+      else flex.push(item);
+    });
+    return { spine: spine, unlock: unlock, flex: flex };
+  }
+
+  function calcWhatIf(){
+    var S = global.S || {};
+    var prog = Array.isArray(S.prog) ? S.prog : [];
+    var curPts = 0, curCr = 0;
+    prog.forEach(function(c){
+      if(!c || c.st !== 'done' || isNonGpa(c)) return;
+      var sc = parseFloat(c.sc), cr = Number(c.cr)||0;
+      if(!isNaN(sc) && sc >= 0 && sc <= 4.0 && cr > 0){ curPts += sc * cr; curCr += cr; }
+    });
+    var addPts = 0, addCr = 0;
+    var doing = prog.filter(function(c){ return c && c.st === 'doing' && !isNonGpa(c); });
+    doing.forEach(function(c){
+      var v = _whatIf[c.code];
+      if(v !== undefined && v !== ''){
+        var g = parseFloat(v), cr = Number(c.cr)||0;
+        if(!isNaN(g) && cr > 0){ addPts += g * cr; addCr += cr; }
+      }
+    });
+    var curGpa = curCr > 0 ? curPts / curCr : null;
+    var projGpa = (curCr + addCr) > 0 ? (curPts + addPts) / (curCr + addCr) : null;
+    return { curGpa: curGpa, curCr: curCr, projGpa: projGpa, addCr: addCr, doing: doing };
+  }
+
+  function copyPack(){
+    var p = buildPack();
+    var lines = ['=== GÓI ĐĂNG KÝ KỲ TỚI (PEOS) ==='];
+    function fmt(lbl, arr){
+      lines.push('\n' + lbl + ' (' + arr.length + ' môn):');
+      arr.slice(0, 12).forEach(function(x){ lines.push('- ' + x.code + ' (' + x.cr + ' TC) ' + x.name); });
+    }
+    fmt('🔥 Xương sống ưu tiên #1', p.spine);
+    fmt('🔗 Mở khóa môn tiếp theo', p.unlock);
+    fmt('🧩 Linh hoạt lấp TC', p.flex);
+    var txt = lines.join('\n');
+    try {
+      navigator.clipboard.writeText(txt);
+      if(typeof global.toast === 'function') global.toast('Đã copy gói đăng ký kỳ tới!');
+    } catch(e){
+      prompt('Copy danh sách:', txt);
+    }
+  }
+
+  function renderPanel(){
+    if(!_open){
+      return '<div class="card" style="margin-top:10px;padding:10px 14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0">'
+        + '<div><b>🎒 Gói đăng ký kỳ tới &amp; 🎯 What-if GPA</b> <span class="mut" style="font-size:12px">(chỉ tính toán tạm, không sửa dữ liệu)</span></div>'
+        + '<button type="button" class="chip on" onclick="PEOS_NEXT_TERM.toggle()">Mở công cụ</button>'
+        + '</div></div>';
+    }
+    var p = buildPack();
+    var g = calcWhatIf();
+    function chipList(arr, col){
+      if(!arr.length) return '<span class="mut" style="font-size:11.5px">Không có môn nào ở nhóm này.</span>';
+      return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">'
+        + arr.slice(0, 12).map(function(x){
+            return '<span class="tag" style="border:1px solid ' + col + ';font-size:11px"><b>' + escH(x.code) + '</b> (' + x.cr + ' TC)' + (x.unlocks ? ' · mở ' + x.unlocks : '') + '</span>';
+          }).join('')
+        + (arr.length > 12 ? '<span class="mut" style="font-size:11px">+' + (arr.length - 12) + ' môn khác</span>' : '')
+        + '</div>';
+    }
+    var curStr = g.curGpa !== null ? g.curGpa.toFixed(2) : '—';
+    var projStr = g.projGpa !== null ? g.projGpa.toFixed(2) : '—';
+    var delta = (g.curGpa !== null && g.projGpa !== null) ? (g.projGpa - g.curGpa) : 0;
+    var deltaStr = g.addCr > 0 ? ((delta >= 0 ? '+' : '') + delta.toFixed(2)) : '0.00';
+    var deltaCol = delta > 0 ? '#34d399' : (delta < 0 ? '#fb7185' : 'var(--mut)');
+
+    var doingRows = g.doing.length
+      ? g.doing.slice(0, 10).map(function(c){
+          var sel = _whatIf[c.code] || '';
+          var opts = SCALE.map(function(o){ return '<option value="' + o[0] + '"' + (sel===o[0]?' selected':'') + '>' + o[1] + '</option>'; }).join('');
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,.22);font-size:12px">'
+            + '<span><b>' + escH(c.code) + '</b> <span class="mut">' + escH((c.name||'').slice(0,30)) + ' (' + (c.cr||0) + ' TC)</span></span>'
+            + '<select style="font-size:11.5px;padding:2px 4px" onchange="PEOS_NEXT_TERM.setGrade(\'' + escH(c.code) + '\',this.value)">' + opts + '</select>'
+            + '</div>';
+        }).join('')
+      : '<div class="mut" style="font-size:12px;margin-top:4px">Hiện chưa có môn nào ở trạng thái <code>Đang học (doing)</code> để mô phỏng.</div>';
+
+    return '<section class="card" style="margin-top:10px" aria-label="Next-Term Pack &amp; What-if GPA">'
+      + '<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0 0 8px">'
+      +   '<h3 style="margin:0;font-size:14.5px">🎒 Gói đăng ký kỳ tới &amp; 🎯 What-if GPA</h3>'
+      +   '<div class="row" style="margin:0;gap:6px">'
+      +     '<button type="button" class="chip" onclick="PEOS_NEXT_TERM.copyPack()">📋 Copy danh sách</button>'
+      +     '<button type="button" class="chip" onclick="PEOS_NEXT_TERM.toggle()">Thu gọn</button>'
+      +   '</div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px">'
+      +   '<div>'
+      +     '<div style="font-size:12px;font-weight:700;color:#fbbf24">🔥 Xương sống ưu tiên #1 (' + p.spine.length + ' môn)</div>' + chipList(p.spine, '#f59e0b')
+      +     '<div style="font-size:12px;font-weight:700;color:#38bdf8;margin-top:8px">🔗 Mở khóa môn tiếp theo (' + p.unlock.length + ' môn)</div>' + chipList(p.unlock, '#38bdf8')
+      +     '<div style="font-size:12px;font-weight:700;color:#94a3b8;margin-top:8px">🧩 Linh hoạt lấp TC (' + p.flex.length + ' môn)</div>' + chipList(p.flex, '#64748b')
+      +   '</div>'
+      +   '<div style="padding:10px;border:1px solid var(--ln);border-radius:10px;background:rgba(148,163,184,.05)">'
+      +     '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:6px">'
+      +       '<b>🎯 Tính thử GPA (thang 4.0)</b>'
+      +       '<button type="button" class="chip" style="font-size:10.5px;padding:1px 6px" onclick="PEOS_NEXT_TERM.reset()">Đặt lại</button>'
+      +     '</div>'
+      +     '<div style="font-size:12px;margin-bottom:6px">Hiện tại: <b>' + curStr + '</b> (' + g.curCr + ' TC) → Dự kiến: <b>' + projStr + '</b> <span style="font-weight:700;color:' + deltaCol + '">(' + deltaStr + ')</span></div>'
+      +     doingRows
+      +     '<div class="mut" style="font-size:11px;margin-top:5px">Loại trừ <code>IELP</code>, <code>IEOK</code>, <code>PED</code>. Mô phỏng tạm, không ghi đè bảng điểm.</div>'
+      +   '</div>'
+      + '</div>'
+      + '</section>';
+  }
+
+  function install(){
+    if(global.VW && global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxNextTermWrapped){
+      var orig = global.VW.kh[1];
+      var wrapped = function(){ return orig.apply(this, arguments) + renderPanel(); };
+      wrapped.__pxNextTermWrapped = true;
+      global.VW.kh[1] = wrapped;
+    }
+  }
+
+  global.PEOS_NEXT_TERM = {
+    buildPack: buildPack,
+    calcWhatIf: calcWhatIf,
+    copyPack: copyPack,
+    setGrade: function(code, val){ _whatIf[code] = val; if(typeof global.draw==='function') global.draw(); },
+    reset: function(){ _whatIf = {}; if(typeof global.draw==='function') global.draw(); },
+    toggle: function(){ _open = !_open; if(typeof global.draw==='function') global.draw(); },
+    render: renderPanel
+  };
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', install); }
+  else { setTimeout(install, 0); }
+})(window);
+</script>
+<script>
+(function(global){
+  if(global.PEOS_WORKBENCH)return;
+  var _selCode = '';
+  var _targetTerm = '';
+  var _tab = 'pool'; // 'insp' | 'pool'
+  var _previewOn = false;
+  var _multiTerm = false;
+  var _poolFilter = 'all'; // 'all' | 'ready' | 'new' | 'locked'
+  var SPINE_SET = {'MATH 111':1,'MATH 112':1,'ECE 201':1,'ECE 211':1,'ACE 391':1,'ACE 392':1,'ACE 491':1,'ACE 492':1,'ACE 493':1};
+
+  function escH(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function norm(c){ return String(c||'').toUpperCase().replace(/\s+/g,'').trim(); }
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function isMandatory(c){
+    if(!c) return false;
+    return !c.conc && !/hướng chuyên sâu|tự chọn/i.test(c.type||'');
+  }
+  function parsePreCodes(pre){
+    if(!pre) return [];
+    var out = [], re = /([A-Z]{2,5}(?:-[A-Z])?\s*\d{3})(\s*\(SH\))?/gi, m;
+    while((m = re.exec(String(pre))) !== null){
+      out.push({ code: norm(m[1]), raw: m[1].trim(), sh: !!m[2] });
+    }
+    return out;
+  }
+  function getTerms(){
+    if(typeof global.activeTerms === 'function'){
+      var at = global.activeTerms();
+      if(Array.isArray(at) && at.length) return at;
+    }
+    var S = global.S || {};
+    var P = (typeof global.plS === 'function') ? global.plS() : (S.plan || {});
+    if(Array.isArray(P.termList) && P.termList.length) return P.termList;
+    return [
+      {id:'Y1Q1',label:'Năm 1 · Q1'},{id:'Y1Q2',label:'Năm 1 · Q2'},{id:'Y1Q3',label:'Năm 1 · Q3'},{id:'Y1H',label:'Năm 1 · Hè'},
+      {id:'Y2Q1',label:'Năm 2 · Q1'},{id:'Y2Q2',label:'Năm 2 · Q2'},{id:'Y2Q3',label:'Năm 2 · Q3'},{id:'Y2H',label:'Năm 2 · Hè'},
+      {id:'Y3Q1',label:'Năm 3 · Q1'},{id:'Y3Q2',label:'Năm 3 · Q2'},{id:'Y3Q3',label:'Năm 3 · Q3'},{id:'Y3H',label:'Năm 3 · Hè'},
+      {id:'Y4Q1',label:'Năm 4 · Q1'},{id:'Y4Q2',label:'Năm 4 · Q2'},{id:'Y4Q3',label:'Năm 4 · Q3'},{id:'Y4H',label:'Năm 4 · Hè'}
+    ];
+  }
+  function getPlan(){
+    if(typeof global.plS === 'function') return global.plS();
+    var S = global.S || {};
+    if(!S.plan) S.plan = { terms: {}, cur: 'Y1Q1' };
+    if(!S.plan.terms) S.plan.terms = {};
+    return S.plan;
+  }
+  function creditHealth(cr, mandReadyCount){
+    if(cr < 10) return { level: 'danger', color: '#fb7185', bg: 'rgba(244,63,94,.14)', label: 'Dưới 10 TC — trường nhắc nhở' };
+    if(cr < 12) return { level: 'warn', color: '#fb923c', bg: 'rgba(251,146,60,.14)', label: 'Dưới 12 TC — nguy cơ trễ tốt nghiệp' };
+    if(cr < 15) return { level: 'mid', color: '#fbbf24', bg: 'rgba(251,191,36,.12)', label: '12–14 TC — tạm ổn, theo dõi môn bắt buộc' };
+    return { level: 'ok', color: '#34d399', bg: 'rgba(52,211,153,.12)', label: (mandReadyCount > 0 ? '≥ 15 TC & có môn bắt buộc — Ổn' : '≥ 15 TC (lưu ý: không còn môn bắt buộc mới mở)') };
+  }
+
+  /**
+   * Pure read-only simulation:
+   * Given baseProg (S.prog), planTerms (P.terms), terms list, pivotTermId, and multiTerm flag,
+   * returns unlocked courses for the next term (T+1), newly unlocked courses (with unlock reason),
+   * total available credits, mandatory readiness, and creditHealth status.
+   */
+  function simulateAfterTerm(baseProg, planTerms, terms, pivotTermId, multiTerm){
+    baseProg = arr(baseProg);
+    planTerms = planTerms || {};
+    terms = arr(terms);
+    var pIdx = -1;
+    for(var i=0;i<terms.length;i++){ if(terms[i] && terms[i].id === pivotTermId){ pIdx = i; break; } }
+    if(pIdx < 0) pIdx = 0;
+
+    var assumedDone = {};
+    var realDone = {};
+    baseProg.forEach(function(c){
+      if(!c || !c.code) return;
+      var nc = norm(c.code);
+      if(c.st === 'done'){ realDone[nc] = true; assumedDone[nc] = true; }
+      else if(c.st === 'doing'){ assumedDone[nc] = true; }
+    });
+
+    // Gather codes scheduled in pivot term (or up through pivot term if multiTerm is enabled)
+    var startI = multiTerm ? 0 : pIdx;
+    for(var j=startI; j<=pIdx; j++){
+      var tid = (terms[j] || {}).id;
+      var list = arr(planTerms[tid]);
+      list.forEach(function(code){ if(code) assumedDone[norm(code)] = true; });
+    }
+
+    var byNorm = {};
+    baseProg.forEach(function(c){ if(c && c.code) byNorm[norm(c.code)] = c; });
+
+    var readyNow = [], newlyUnlocked = [], locked = [];
+    baseProg.forEach(function(c){
+      if(!c || !c.code || realDone[norm(c.code)]) return;
+      var nc = norm(c.code);
+      if(assumedDone[nc]) return; // already completed or planned up to pivot
+      var pres = parsePreCodes(c.pre).filter(function(p){ return !!byNorm[p.code]; });
+      var metReal = pres.every(function(p){ return !!realDone[p.code]; });
+      var missingAfter = pres.filter(function(p){ return !assumedDone[p.code]; });
+      var item = {
+        code: c.code,
+        name: c.name || '',
+        cr: Number(c.cr) || 0,
+        mand: isMandatory(c),
+        isSpine: !!SPINE_SET[c.code],
+        missing: missingAfter.map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; })
+      };
+      if(missingAfter.length === 0){
+        if(!metReal){
+          var unlockedBy = pres.filter(function(p){ return !realDone[p.code] && assumedDone[p.code]; })
+                               .map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
+          item.unlockedBy = unlockedBy;
+          newlyUnlocked.push(item);
+        } else {
+          readyNow.push(item);
+        }
+      } else {
+        locked.push(item);
+      }
+    });
+
+    var avail = readyNow.concat(newlyUnlocked);
+    var availCr = avail.reduce(function(a,x){ return a + x.cr; }, 0);
+    var mandReady = avail.filter(function(x){ return x.mand; });
+    var health = creditHealth(availCr, mandReady.length);
+    var nextTerm = terms[pIdx + 1] || null;
+    return {
+      pivotTerm: terms[pIdx] || null,
+      nextTerm: nextTerm,
+      readyNow: readyNow,
+      newlyUnlocked: newlyUnlocked,
+      locked: locked,
+      availCount: avail.length,
+      availCr: availCr,
+      mandReadyCount: mandReady.length,
+      health: health
+    };
+  }
+
+  function injectCss(){
+    if(document.getElementById('peos-wb-css')) return;
+    var st = document.createElement('style');
+    st.id = 'peos-wb-css';
+    st.textContent =
+      '.peos-wb{border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--card);margin-bottom:10px}'+
+      '.peos-wb-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;margin-top:10px;align-items:start}'+
+      '@media(max-width:980px){.peos-wb-grid{grid-template-columns:1fr}}'+
+      '.peos-wb-matrix{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:8px;overflow-x:auto}'+
+      '@media(max-width:720px){.peos-wb-matrix{grid-template-columns:repeat(2,minmax(130px,1fr))}}'+
+      '.peos-wb-cell{border:1px solid var(--ln);border-radius:9px;padding:7px;background:var(--bg);min-height:92px;display:flex;flex-direction:column;gap:4px}'+
+      '.peos-wb-cell.is-target{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.35)}'+
+      '.peos-wb-cell-hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;gap:4px}'+
+      '.peos-wb-chip{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 6px;border-radius:6px;border:1px solid var(--ln);background:var(--card);font-size:11px;cursor:pointer;text-align:left}'+
+      '.peos-wb-chip.is-sel{border-color:#38bdf8;background:rgba(56,189,248,.14)}'+
+      '.peos-wb-chip.is-cap{border-color:#f43f5e}'+
+      '.peos-wb-chip.is-spine{border-color:#f59e0b}'+
+      '.peos-wb-chip.is-done{opacity:.68;border-style:dashed;border-color:#34d399}'+
+      '.peos-wb-side{border:1px solid var(--ln);border-radius:10px;padding:10px;background:var(--bg);font-size:12px;max-height:580px;overflow:auto}'+
+      '.peos-wb-preview-bar{margin:8px 0;padding:8px 10px;border-radius:9px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.10);font-size:12px;line-height:1.45}'+
+      '.peos-wb-pool-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;border:1px solid var(--ln);background:var(--card);margin-bottom:5px;font-size:11.5px}';
+    document.head.appendChild(st);
+  }
+
+  function mutatePlan(action, termId, code){
+    var P = getPlan();
+    if(!P.terms) P.terms = {};
+    if(action === 'add'){
+      if(!P.terms[termId]) P.terms[termId] = [];
+      if(P.terms[termId].indexOf(code) === -1) P.terms[termId].push(code);
+    } else if(action === 'remove'){
+      Object.keys(P.terms).forEach(function(k){
+        P.terms[k] = arr(P.terms[k]).filter(function(x){ return x !== code; });
+      });
+    } else if(action === 'move'){
+      Object.keys(P.terms).forEach(function(k){
+        P.terms[k] = arr(P.terms[k]).filter(function(x){ return x !== code; });
+      });
+      if(termId){
+        if(!P.terms[termId]) P.terms[termId] = [];
+        P.terms[termId].push(code);
+      }
+    }
+    if(typeof global.save === 'function') global.save();
+    if(typeof global.draw === 'function') global.draw();
+  }
+
+  function setCourseField(code, field, val){
+    var S = global.S || {};
+    var c = arr(S.prog).find(function(x){ return x && x.code === code; });
+    if(!c) return;
+    if(field === 'st'){
+      if(typeof global.progSetSt === 'function'){ global.progSetSt(code, val); return; }
+      c.st = val;
+    } else if(field === 'sc'){
+      if(typeof global.progSetSc === 'function'){ global.progSetSc(code, val); return; }
+      c.sc = val;
+    }
+    if(typeof global.save === 'function') global.save();
+    if(typeof global.draw === 'function') global.draw();
+  }
+
+  function copyTargetTerm(){
+    var P = getPlan(), terms = getTerms();
+    var tid = _targetTerm || P.cur || (terms[0] && terms[0].id) || '';
+    var list = arr(P.terms && P.terms[tid]);
+    var tObj = terms.find(function(x){ return x.id === tid; });
+    var lines = ['=== KẾ HOẠCH ĐĂNG KÝ ' + ((tObj && tObj.label) || tid) + ' ==='];
+    var S = global.S || {};
+    list.forEach(function(code){
+      var c = arr(S.prog).find(function(x){ return x && x.code === code; });
+      lines.push('- ' + code + ' (' + ((c && c.cr) || 0) + ' TC) ' + ((c && c.name) || ''));
+    });
+    if(!list.length) lines.push('(Chưa có môn nào trong học kỳ này)');
+    var txt = lines.join('\n');
+    try { navigator.clipboard.writeText(txt); if(typeof global.toast==='function') global.toast('Đã copy danh sách kỳ ' + tid); }
+    catch(e){ prompt('Copy danh sách:', txt); }
+  }
+
+  function renderWorkbench(){
+    injectCss();
+    var S = global.S || {};
+    var prog = arr(S.prog);
+    var P = getPlan();
+    var terms = getTerms();
+    if(!_targetTerm || !terms.some(function(t){ return t.id === _targetTerm; })){
+      _targetTerm = P.cur && terms.some(function(t){ return t.id === P.cur; }) ? P.cur : ((terms[0] && terms[0].id) || '');
+    }
+    var byCode = {}, byNorm = {}, unlocksMap = {};
+    prog.forEach(function(c){ if(c && c.code){ byCode[c.code] = c; byNorm[norm(c.code)] = c; unlocksMap[norm(c.code)] = []; } });
+    prog.forEach(function(c){
+      if(!c || !c.pre) return;
+      parsePreCodes(c.pre).forEach(function(p){ if(unlocksMap[p.code]) unlocksMap[p.code].push(c.code); });
+    });
+
+    var sim = simulateAfterTerm(prog, P.terms, terms, _targetTerm, _multiTerm);
+    var previewBanner = '';
+    if(_previewOn){
+      var h = sim.health;
+      var newNames = sim.newlyUnlocked.slice(0, 8).map(function(x){
+        return '<span class="tag" style="border:1px solid #34d399;color:#34d399;font-size:10.5px;margin-right:4px"><b>' + escH(x.code) + '</b>' + (x.unlockedBy && x.unlockedBy.length ? ' (nhờ ' + escH(x.unlockedBy.join(', ')) + ')' : '') + '</span>';
+      }).join('');
+      previewBanner = '<div class="peos-wb-preview-bar">'
+        + '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">'
+        +   '<span><b>🔮 Đang ở chế độ giả định (chưa lưu vào dữ liệu thật)</b> · Mốc: <b>' + escH((sim.pivotTerm && sim.pivotTerm.label) || _targetTerm) + '</b>' + (_multiTerm ? ' (tích lũy nhiều kỳ)' : ' → <b>' + escH((sim.nextTerm && sim.nextTerm.label) || 'kỳ sau') + '</b>') + '</span>'
+        +   '<span style="font-weight:700;color:' + h.color + '">' + sim.availCount + ' môn · ' + sim.availCr + ' TC · ' + escH(h.label) + '</span>'
+        + '</div>'
+        + '<div style="margin-top:4px;font-size:11.5px">Mới mở khóa nhờ giả định (' + sim.newlyUnlocked.length + ' môn): ' + (newNames || '<span class="mut">chưa mở thêm môn mới nào</span>') + (sim.newlyUnlocked.length > 8 ? ' …' : '') + '</div>'
+        + '</div>';
+    }
+
+    // Matrix cells (show up to 16 terms cleanly)
+    var cells = terms.slice(0, 16).map(function(t){
+      var list = arr(P.terms && P.terms[t.id]);
+      var totCr = list.reduce(function(a, code){ return a + ((byCode[code] && Number(byCode[code].cr)) || 0); }, 0);
+      var h = creditHealth(totCr, list.filter(function(code){ return isMandatory(byCode[code]); }).length);
+      var chips = list.map(function(code){
+        var c = byCode[code] || { code: code, cr: 0, st: 'todo' };
+        var isCap = (code === 'ACE 491' || code === 'ACE 492' || code === 'ACE 493');
+        var isSp = !isCap && !!SPINE_SET[code];
+        var cls = 'peos-wb-chip' + (code === _selCode ? ' is-sel' : '') + (c.st === 'done' ? ' is-done' : isCap ? ' is-cap' : isSp ? ' is-spine' : '');
+        return '<button type="button" class="' + cls + '" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(code) + '\',\'' + escH(t.id) + '\')">'
+          + '<span><b>' + escH(code) + '</b></span><span class="mut">' + (c.cr||0) + (c.st==='done'?' ✓':'') + '</span></button>';
+      }).join('');
+      return '<div class="peos-wb-cell' + (t.id === _targetTerm ? ' is-target' : '') + '">'
+        + '<div class="peos-wb-cell-hd">'
+        +   '<span style="cursor:pointer" onclick="PEOS_WORKBENCH.setTarget(\'' + escH(t.id) + '\')">' + escH(t.label.replace('Năm ','Y').replace(' · ','')) + '</span>'
+        +   '<span style="display:flex;align-items:center;gap:4px"><span style="color:' + (totCr ? h.color : 'var(--mut)') + '">' + totCr + ' TC</span>'
+        +   '<button type="button" class="chip" style="padding:0 5px;font-size:11px;line-height:1.4" title="Thêm môn vào kỳ này" onclick="PEOS_WORKBENCH.openAdd(\'' + escH(t.id) + '\')">+</button></span>'
+        + '</div>'
+        + (chips || '<div class="mut" style="font-size:10.5px;margin-top:4px">Trống</div>')
+        + '</div>';
+    }).join('');
+
+    // Right panel: Inspector or Course Pools
+    var sideBody = '';
+    if(_tab === 'insp'){
+      var c = byCode[_selCode];
+      if(!c){
+        sideBody = '<div class="mut" style="padding:10px 0">Bấm vào bất kỳ thẻ môn nào trên ma trận để sửa trạng thái, điểm, xem tiên quyết hoặc dời học kỳ.</div>';
+      } else {
+        var curTerm = Object.keys(P.terms || {}).find(function(tid){ return arr(P.terms[tid]).indexOf(c.code) >= 0; }) || '';
+        var pres = parsePreCodes(c.pre).map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
+        var unl = unlocksMap[norm(c.code)] || [];
+        var tOpts = '<option value="">— Chưa xếp kỳ —</option>' + terms.map(function(t){ return '<option value="' + escH(t.id) + '"' + (curTerm===t.id?' selected':'') + '>' + escH(t.label) + '</option>'; }).join('');
+        sideBody = '<div>'
+          + '<div style="font-size:14px;font-weight:800">' + escH(c.code) + '</div>'
+          + '<div class="mut" style="font-size:11.5px;margin-bottom:8px">' + escH(c.name || '') + ' · ' + (c.cr||0) + ' TC · ' + escH(c.type || '') + '</div>'
+          + '<div style="display:grid;grid-template-columns:1fr 84px;gap:6px;margin-bottom:8px">'
+          +   '<label style="font-size:11px">Trạng thái<select style="width:100%;margin-top:2px" onchange="PEOS_WORKBENCH.setField(\'' + escH(c.code) + '\',\'st\',this.value)">'
+          +     '<option value="todo"' + (c.st==='todo'?' selected':'') + '>Chưa học (todo)</option>'
+          +     '<option value="doing"' + (c.st==='doing'?' selected':'') + '>Đang học (doing)</option>'
+          +     '<option value="done"' + (c.st==='done'?' selected':'') + '>Đã xong (done)</option>'
+          +   '</select></label>'
+          +   '<label style="font-size:11px">Điểm (4.0)<input type="text" value="' + escH(c.sc==null?'':c.sc) + '" placeholder="vd 3.3" style="width:100%;margin-top:2px" onchange="PEOS_WORKBENCH.setField(\'' + escH(c.code) + '\',\'sc\',this.value)"></label>'
+          + '</div>'
+          + '<div style="margin-bottom:8px"><label style="font-size:11px">Học kỳ đang xếp<select style="width:100%;margin-top:2px" onchange="PEOS_WORKBENCH.move(\'' + escH(c.code) + '\',this.value)">' + tOpts + '</select></label></div>'
+          + '<div style="font-size:11.5px;margin-bottom:5px"><b>Tiên quyết:</b> ' + (pres.length ? pres.map(escH).join(', ') : '<span class="mut">Không có</span>') + '</div>'
+          + '<div style="font-size:11.5px;margin-bottom:8px"><b>Mở khóa môn:</b> ' + (unl.length ? unl.map(escH).join(', ') : '<span class="mut">Không mở thêm môn</span>') + '</div>'
+          + (curTerm ? '<button type="button" class="chip" style="color:#fb7185;border-color:rgba(244,63,94,.45)" onclick="PEOS_WORKBENCH.remove(\'' + escH(c.code) + '\')">Bỏ khỏi ma trận</button>' : '')
+          + '</div>';
+      }
+    } else {
+      var poolList = [];
+      if(_poolFilter === 'ready') poolList = sim.readyNow.map(function(x){ return { item: x, kind: 'ready' }; });
+      else if(_poolFilter === 'new') poolList = sim.newlyUnlocked.map(function(x){ return { item: x, kind: 'new' }; });
+      else if(_poolFilter === 'locked') poolList = sim.locked.map(function(x){ return { item: x, kind: 'locked' }; });
+      else poolList = sim.newlyUnlocked.map(function(x){ return { item: x, kind: 'new' }; })
+                        .concat(sim.readyNow.map(function(x){ return { item: x, kind: 'ready' }; }))
+                        .concat(sim.locked.map(function(x){ return { item: x, kind: 'locked' }; }));
+
+      var fBtns = [['all','Tất cả'],['ready','Đủ ĐK ('+sim.readyNow.length+')'],['new','Mở T+1 ('+sim.newlyUnlocked.length+')'],['locked','Thiếu TQ ('+sim.locked.length+')']].map(function(p){
+        return '<button type="button" class="chip'+(_poolFilter===p[0]?' on':'')+'" style="font-size:10.5px;padding:2px 6px" onclick="PEOS_WORKBENCH.setPoolFilter(\''+p[0]+'\')">'+p[1]+'</button>';
+      }).join('');
+      var rows = poolList.slice(0, 24).map(function(e){
+        var x = e.item;
+        var badge = e.kind === 'new' ? '<span style="color:#34d399;font-size:10px">MỞ T+1</span>'
+                  : e.kind === 'ready' ? '<span style="color:#38bdf8;font-size:10px">ĐỦ ĐK</span>'
+                  : '<span class="mut" style="font-size:10px">Thiếu: ' + escH((x.missing||[]).slice(0,2).join(', ')) + '</span>';
+        return '<div class="peos-wb-pool-item">'
+          + '<div style="min-width:0;cursor:pointer" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(x.code) + '\',\'' + escH(_targetTerm) + '\')"><b>' + escH(x.code) + '</b> (' + x.cr + ' TC) ' + badge + '<div class="mut" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escH(x.name) + '</div></div>'
+          + '<button type="button" class="chip" style="padding:1px 6px;font-size:11px" title="Thêm vào ' + escH(_targetTerm) + '" onclick="PEOS_WORKBENCH.add(\'' + escH(_targetTerm) + '\',\'' + escH(x.code) + '\')">+</button>'
+          + '</div>';
+      }).join('');
+      sideBody = '<div style="font-size:11px;margin-bottom:6px" class="mut">Đang thêm vào kỳ: <b style="color:var(--ink)">' + escH(_targetTerm) + '</b></div>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' + fBtns + '</div>'
+        + (rows || '<div class="mut" style="font-size:11.5px">Không có môn nào ở bộ lọc này.</div>')
+        + (poolList.length > 24 ? '<div class="mut" style="font-size:10.5px;margin-top:4px">Hiển thị 24 / ' + poolList.length + ' môn.</div>' : '');
+    }
+
+    return '<section class="peos-wb" aria-label="Academic Workbench">'
+      + '<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0">'
+      +   '<h2 style="margin:0;font-size:16px">🗂 Bàn làm việc Học thuật — Ma trận Kế hoạch' + (global.PEOS_TIPS ? global.PEOS_TIPS.btn('acad_workbench') : '') + '</h2>'
+      +   '<div class="row" style="margin:0;gap:6px;flex-wrap:wrap">'
+      +     '<button type="button" class="chip' + (_previewOn ? ' on' : '') + '" onclick="PEOS_WORKBENCH.togglePreview()">🔮 Xem trước kỳ sau (T+1)</button>'
+      +     (_previewOn ? '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"' + (_multiTerm?' checked':'') + ' onchange="PEOS_WORKBENCH.toggleMulti()">Nâng cao: nhiều kỳ</label>' : '')
+      +     '<button type="button" class="chip" onclick="PEOS_WORKBENCH.copyTerm()">📋 Copy kỳ ' + escH(_targetTerm) + '</button>'
+      +   '</div>'
+      + '</div>'
+      + previewBanner
+      + '<div class="peos-wb-grid">'
+      +   '<div class="peos-wb-matrix">' + cells + '</div>'
+      +   '<aside class="peos-wb-side">'
+      +     '<div style="display:flex;gap:5px;margin-bottom:8px">'
+      +       '<button type="button" class="chip' + (_tab==='insp'?' on':'') + '" style="flex:1" onclick="PEOS_WORKBENCH.setTab(\'insp\')">Chi tiết môn</button>'
+      +       '<button type="button" class="chip' + (_tab==='pool'?' on':'') + '" style="flex:1" onclick="PEOS_WORKBENCH.setTab(\'pool\')">Bể môn học</button>'
+      +     '</div>'
+      +     sideBody
+      +   '</aside>'
+      + '</div>'
+      + '</section>';
+  }
+
+  function install(){
+    if(global.VW && global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxWorkbenchWrapped){
+      var orig = global.VW.kh[1];
+      var wrapped = function(){
+        var legacyHtml = orig.apply(this, arguments);
+        return renderWorkbench()
+          + '<details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">🧰 Các công cụ phân tích cũ (Dò ngược tốt nghiệp, Sơ đồ gia phả ngang, Kế hoạch giản dị, Gói ĐK &amp; What-if GPA)</summary><div style="margin-top:10px">'
+          + legacyHtml
+          + '</div></details>';
+      };
+      wrapped.__pxWorkbenchWrapped = true;
+      global.VW.kh[1] = wrapped;
+    }
+  }
+
+  global.PEOS_WORKBENCH = {
+    simulateAfterTerm: simulateAfterTerm,
+    creditHealth: creditHealth,
+    selectCourse: function(code, tid){ _selCode = code; if(tid) _targetTerm = tid; _tab = 'insp'; if(typeof global.draw==='function') global.draw(); },
+    setTarget: function(tid){ _targetTerm = tid; if(typeof global.draw==='function') global.draw(); },
+    openAdd: function(tid){ _targetTerm = tid; _tab = 'pool'; _poolFilter = 'ready'; if(typeof global.draw==='function') global.draw(); },
+    setTab: function(t){ _tab = t; if(typeof global.draw==='function') global.draw(); },
+    setPoolFilter: function(f){ _poolFilter = f; if(typeof global.draw==='function') global.draw(); },
+    togglePreview: function(){ _previewOn = !_previewOn; if(_previewOn) _tab = 'pool'; if(typeof global.draw==='function') global.draw(); },
+    toggleMulti: function(){ _multiTerm = !_multiTerm; if(typeof global.draw==='function') global.draw(); },
+    add: function(tid, code){ mutatePlan('add', tid, code); },
+    remove: function(code){ mutatePlan('remove', '', code); _selCode = ''; },
+    move: function(code, tid){ mutatePlan('move', tid, code); },
+    setField: setCourseField,
+    copyTerm: copyTargetTerm,
+    render: renderWorkbench
+  };
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', install); }
+  else { setTimeout(install, 0); }
 })(window);
 </script>
 </body>
