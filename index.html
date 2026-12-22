@@ -2378,6 +2378,7 @@ const _preTreeToGroups=(n,out)=>{
   }
 };
 const parsePre=s=>{const t=parsePreTree(s);if(!t)return[];const out=[];_preTreeToGroups(t,out);return out;};
+if(typeof window!=='undefined'){window.parsePre=parsePre;window.parsePreTree=parsePreTree;}
 const gOk=g=>{const t=g.filter(a=>pget(a.c));return !t.length||t.some(a=>{const x=pget(a.c);return x.st==='done'||(a.sh&&x.st==='doing')})};
 function parseEngReq(ieStr){
   const t=String(ieStr||'');
@@ -25692,7 +25693,7 @@ var cloudP=cloudInit();
       if(typeof global.parsePre === 'function'){
         try { return arr(global.parsePre(preStr)); } catch(_){}
       }
-      return parsePreCodes(preStr).map(function(p){ return [p]; });
+      return parsePreCodes(preStr).map(function(p){ return [{ c: p.raw || p.code, code: p.code, sh: !!p.sh }]; });
     };
 
     var violations = {};
@@ -25704,7 +25705,7 @@ var cloudP=cloudInit();
         var gs = getGroups(c.pre);
         var miss = [];
         gs.forEach(function(gr){
-          var valid = arr(gr).filter(function(a){ return a && a.c && byNorm[norm(a.c)]; });
+          var valid = arr(gr).filter(function(a){ var ac = a && (a.c || a.raw || a.code); return ac && byNorm[norm(ac)]; }).map(function(a){ return { c: a.c || a.raw || a.code, sh: !!a.sh }; });
           if(!valid.length) return;
           var ok = valid.some(function(a){
             var x = byNorm[norm(a.c)];
@@ -25752,8 +25753,9 @@ var cloudP=cloudInit();
         if(!c || c.st === 'done') return;
         getGroups(c.pre).forEach(function(gr){
           arr(gr).forEach(function(a){
-            if(!a || !a.c) return;
-            var pn = norm(a.c);
+            var ac = a && (a.c || a.raw || a.code);
+            if(!ac) return;
+            var pn = norm(ac);
             if(!revDeps[pn]) revDeps[pn] = [];
             if(revDeps[pn].indexOf(code) < 0) revDeps[pn].push(code);
           });
