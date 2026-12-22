@@ -849,6 +849,12 @@ body.px-shell-active[data-shell="workbench"].px-insp-open .px-shell-insp{display
 .vds-edge.is-down,.vds-edge[data-rel="down"]{stroke:#059669!important;stroke-width:2.3px;opacity:1}
 .vds-edge.is-coreq,.vds-edge[data-rel="coreq"]{stroke:#f59e0b!important;stroke-dasharray:5 3;stroke-width:2px;opacity:1}
 [data-theme="dark"] .vds-edge{stroke:#94a3b8}
+.vds-edge.hi-up,[data-theme="dark"] .vds-edge.hi-up,.vds-svg-layer path.hi-up{stroke:#38bdf8!important;stroke-width:3px!important;opacity:1!important}
+.vds-edge.hi-down,[data-theme="dark"] .vds-edge.hi-down,.vds-svg-layer path.hi-down{stroke:#34d399!important;stroke-width:3px!important;opacity:1!important}
+.vds-edge.hi-bad,[data-theme="dark"] .vds-edge.hi-bad,.vds-svg-layer path.hi-bad{stroke:#f87171!important;stroke-width:3px!important;opacity:1!important;stroke-dasharray:5 4!important}
+.vds-edge.dim,[data-theme="dark"] .vds-edge.dim,.vds-svg-layer path.dim{opacity:.10!important}
+.vds-node.hi-up{border-color:#38bdf8!important;box-shadow:0 0 0 2px rgba(56,189,248,.45)!important}
+.vds-node.hi-down{border-color:#34d399!important;box-shadow:0 0 0 2px rgba(52,211,153,.45)!important}
 
 /* Guide Feature Map */
 .px-guide{display:flex;flex-direction:column;gap:14px;font-family:var(--px-font-sans,system-ui,sans-serif);color:var(--px-text-primary,#18181b)}
@@ -1779,7 +1785,7 @@ function habits(){
   return h}
 function data(){
   const lsHtml=(typeof window!=='undefined'&&window.PEOS_POLISH&&PEOS_POLISH.renderStorageMeter)?PEOS_POLISH.renderStorageMeter():'';
-  return lsHtml+`<div class="card"><h2>Sao lưu</h2><p class="mut">Dữ liệu lưu trong trình duyệt này. Sao chép đoạn dưới và cất vào file riêng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.</p><textarea readonly aria-label="Dữ liệu JSON" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea></div>
+  return lsHtml+`<div class="card"><h2>Sao lưu${window.PEOS_TIPS?PEOS_TIPS.btn('data_backup'):''}</h2><p class="mut">Dữ liệu lưu trong trình duyệt này. Sao chép đoạn dưới và cất vào file riêng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.</p><textarea readonly aria-label="Dữ liệu JSON" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea></div>
   <div class="card"><h2>Khôi phục</h2><textarea id="imp" aria-label="Dán JSON" placeholder="Dán JSON đã sao lưu vào đây"></textarea><div class="row" style="margin-top:8px"><button class="b" onclick="doImport()">Nhập dữ liệu</button></div></div>
   <div class="card"><h2>Xóa toàn bộ</h2><div class="row"><label class="ck"><input id="rs" type="checkbox"><span>Tôi đã sao lưu và muốn xóa hết</span></label><button class="b" style="background:var(--bad)" onclick="doReset()">Xóa dữ liệu</button></div></div>`}
 /* ---- Kho tài liệu ---- */
@@ -2355,7 +2361,7 @@ function depTree(code,path,d){
 function pickP(code){pSel=code;draw();const e=document.getElementById('pd');if(e)e.scrollIntoView()}
 function cyc(code){const x=pget(code);if(!x)return;const nxt={todo:'doing',doing:'done',done:'todo'}[x.st];progSetSt(code,nxt)}
 function progSetSt(code,st){const x=pget(code);if(!x)return;const sy=window.scrollY;x.st=st;if(st==='done'){syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}save();draw();requestAnimationFrame(()=>window.scrollTo(0,sy));toast('Đã cập nhật '+code+' → '+(ST3[st]||st))}
-function progSetSc(code,v){const x=pget(code);if(!x)return;const raw=String(v==null?'':v).trim();if(raw===''){x.sc='';save();return}const n=Number(raw);if(isNaN(n)||n<0||n>4)return;x.sc=Math.round(n*100)/100;if(x.st!=='done'){x.st='done';syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}else syncProgToAcad(x);save()}
+function progSetSc(code,v){const x=pget(code);if(!x)return;const raw=String(v==null?'':v).trim();if(raw===''){x.sc='';save();return}const n=Number(raw);if(isNaN(n)||n<0||n>4){toast('Điểm phải nằm trong khoảng 0.0 – 4.0');return}x.sc=Math.round(n*100)/100;if(x.sc<0.7){x.st='todo';toast(code+': '+x.sc+' (< 0.7 · F — Không đạt), không tự đánh dấu Đã học.');}else if(x.st!=='done'&&!isNonGpaCourse(x)){x.st='done';syncProgToAcad(x);peosEmit('course:done',{code:x.code,name:x.name});}else if(x.st==='done'&&!isNonGpaCourse(x)){syncProgToAcad(x);}save()}
 const PROG_VER='k13-2026-09';
 function syncProg(quiet){
   let add=0,up=0;
@@ -2645,7 +2651,7 @@ async function gistPull(){
   }catch(e){msg='Lỗi kéo Gist: '+e.message}
   draw()}
 function gistQ(){const c=gistCfg();if(!c.auto||!c.tok||!c.id)return;clearTimeout(gistTm);gistTm=setTimeout(gistPush,3000)}
-const syncCard=()=>{const gc=gistCfg();return `<div class="card"><h2>Sao lưu và đồng bộ</h2><p class="mut">${cloud&&cloud.st==='ok'?'Đồng bộ đám mây đang bật: dữ liệu được lưu vào vùng riêng của tài khoản Claude bạn.':'Dữ liệu lưu cục bộ trên trình duyệt. Bạn có thể liên kết 1 file trên máy (nên đặt trong thư mục Google Drive/OneDrive) để tự lưu, hoặc đồng bộ qua GitHub Gist.'}</p><div class="row">${cloud&&cloud.st==='ok'?'<button class="b" onclick="cloudSync()">Đồng bộ ngay</button>':''}<button class="b" onclick="exportFile()">Tải file sao lưu (.json)</button><button class="chip" onclick="exportCurriculum()">Xuất riêng Khung CTĐT (.json)</button><button class="chip" onclick="linkAutoFile()">${afHandle?'Đã nối file tự lưu ✓':'Liên kết file tự lưu (Chrome/Edge)'}</button></div><details style="margin-top:8px"><summary class="mut">Đồng bộ đa thiết bị qua GitHub Gist (tùy chọn)</summary><div class="row" style="margin-top:8px"><input id="gtok" type="password" class="f1" placeholder="GitHub Token (chỉ cần quyền gist)" value="${esc(gc.tok||'')}"><input id="gid" class="f1" placeholder="Gist ID (để trống khi đẩy lần đầu)" value="${esc(gc.id||'')}"></div><div class="row"><label class="ck"><input id="gauto" type="checkbox" ${gc.auto?'checked':''}><span>Tự động đẩy lên Gist sau mỗi thay đổi</span></label><button class="chip" onclick="gistSaveForm()">Lưu cấu hình</button><button class="b" onclick="gistPush()">Đẩy lên Gist</button><button class="chip" onclick="gistPull()">Kéo từ Gist</button></div><div class="mut">Token chỉ lưu riêng trên trình duyệt này, không nằm trong file sao lưu .json.</div></details><div class="mut" style="margin-top:6px">Phiên bản ${APP_VER} · Lần sao lưu gần nhất: ${S.__bk?new Date(S.__bk).toLocaleDateString('vi-VN'):'chưa có'}</div></div>`};
+const syncCard=()=>{const gc=gistCfg();return `<div class="card"><h2>Sao lưu và đồng bộ${window.PEOS_TIPS?PEOS_TIPS.btn('data_backup'):''}</h2><p class="mut">${cloud&&cloud.st==='ok'?'Đồng bộ đám mây đang bật: dữ liệu được lưu vào vùng riêng của tài khoản Claude bạn.':'Dữ liệu lưu cục bộ trên trình duyệt. Bạn có thể liên kết 1 file trên máy (nên đặt trong thư mục Google Drive/OneDrive) để tự lưu, hoặc đồng bộ qua GitHub Gist.'}</p><div class="row">${cloud&&cloud.st==='ok'?'<button class="b" onclick="cloudSync()">Đồng bộ ngay</button>':''}<button class="b" onclick="exportFile()">Tải file sao lưu (.json)</button><button class="chip" onclick="exportCurriculum()">Xuất riêng Khung CTĐT (.json)</button><button class="chip" onclick="linkAutoFile()">${afHandle?'Đã nối file tự lưu ✓':'Liên kết file tự lưu (Chrome/Edge)'}</button></div><details style="margin-top:8px"><summary class="mut">Đồng bộ đa thiết bị qua GitHub Gist (tùy chọn)</summary><div class="row" style="margin-top:8px"><input id="gtok" type="password" class="f1" placeholder="GitHub Token (chỉ cần quyền gist)" value="${esc(gc.tok||'')}"><input id="gid" class="f1" placeholder="Gist ID (để trống khi đẩy lần đầu)" value="${esc(gc.id||'')}"></div><div class="row"><label class="ck"><input id="gauto" type="checkbox" ${gc.auto?'checked':''}><span>Tự động đẩy lên Gist sau mỗi thay đổi</span></label><button class="chip" onclick="gistSaveForm()">Lưu cấu hình</button><button class="b" onclick="gistPush()">Đẩy lên Gist</button><button class="chip" onclick="gistPull()">Kéo từ Gist</button></div><div class="mut">Token chỉ lưu riêng trên trình duyệt này, không nằm trong file sao lưu .json.</div></details><div class="mut" style="margin-top:6px">Phiên bản ${APP_VER} · Lần sao lưu gần nhất: ${S.__bk?new Date(S.__bk).toLocaleDateString('vi-VN'):'chưa có'}</div></div>`};
 const bkNotice=()=>{const old=(Date.now()-(S.__bk||0))>7*864e5;return hasData()&&old&&!(cloud&&cloud.st==='ok')?`<div class="warn">Dữ liệu chỉ lưu trong trình duyệt và bạn chưa tải file sao lưu trong 7 ngày qua. <button class="b" onclick="go('data')">Sao lưu ngay</button></div>`:''};
 VW.data=['Dữ liệu và nhập file',()=>demoBanner()+wsProfileCard()+`<div class="card"><h2>Chế độ dùng thử (Demo)</h2><p class="mut" style="margin-top:0">Nạp nhanh vài môn học, lịch thi, thẻ từ vựng và dự án mẫu để xem cách PEOS hoạt động. Có thể xóa sạch chỉ với 1 bấm.</p><div class="row"><button class="b" onclick="loadDemoData()">Nạp dữ liệu mẫu (Demo)</button>${hasDemoData()?'<button class="chip" onclick="clearDemoData()">Xóa sạch dữ liệu mẫu</button>':''}</div></div>`+syncCard()+impUI()+trashCard()+data()];
 /* ---- Kế hoạch học kỳ (dựa trên planning sheet) ---- */
@@ -3757,7 +3763,7 @@ function runBackwardGradCheck(){
     const c=pget(code);if(!c)return 0;
     const nv=new Set(vis);nv.add(code);
     let mx=0;
-    parsePre(c.pre).forEach(g=>g.forEach(a=>{if(pget(a.c))mx=Math.max(mx,1+depthOf(a.c,nv));}));
+    parsePre(c.pre).forEach(g=>g.forEach(a=>{if(pget(a.c))mx=Math.max(mx,(a.sh?0:1)+depthOf(a.c,nv));}));
     return depthMemo[code]=mx;
   };
   allC.forEach(c=>depthOf(c.code,new Set()));
@@ -3779,7 +3785,7 @@ function runBackwardGradCheck(){
   capstones.forEach(c=>pushBack(c.code,lastStudyIdx,new Set()));
   interns.forEach(c=>pushBack(c.code,lastStudyIdx,new Set()));
 
-  const topAnchor=allC.filter(c=>c.st!=='done').sort((a,b)=>(depthMemo[b.code]||0)-(depthMemo[a.code]||0))[0];
+  const _isMand=c=>c&&!c.conc&&!/hướng chuyên sâu|tự chọn/i.test(c.type||'');const _mandPool=allC.filter(c=>c.st!=='done'&&_isMand(c));const _capAnchor=_mandPool.find(c=>/493|đồ án tốt nghiệp\s*3|capstone\s*3/i.test(c.code+' '+c.name));const topAnchor=_capAnchor||_mandPool.sort((a,b)=>(depthMemo[b.code]||0)-(depthMemo[a.code]||0))[0]||allC.filter(c=>c.st!=='done').sort((a,b)=>(depthMemo[b.code]||0)-(depthMemo[a.code]||0))[0];
   const chain=[];
   let walk=topAnchor,guard=0;
   while(walk&&guard++<15){
@@ -3854,7 +3860,10 @@ function horizontalScheduleGraphHtml(gb){
     svg+=`<rect x="${x}" y="8" width="${boxW}" height="24" rx="6" fill="var(--card)" stroke="var(--ln)" stroke-width="1"/>`;
     svg+=`<text x="${x+boxW/2}" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${esc(col.t.label.replace('Năm ','Y').replace(' · ',''))} (${col.totCr} TC)</text>`;
   });
-  // Draw prerequisite edges across terms
+  const _capSet=new Set(['ACE 491','ACE 492','ACE 493']);
+  const _spineSet=new Set(((gb&&gb.chain)||[]).map(x=>x.code));
+  const _spineEdges=[];
+  // Draw prerequisite edges across terms (spine & capstone edges layered on top)
   cols.forEach(col=>{
     col.items.forEach(it=>{
       if(it.isEl)return;
@@ -3864,27 +3873,45 @@ function horizontalScheduleGraphHtml(gb){
         gr.forEach(a=>{
           const ap=pos[a.c];
           if(!ap)return;
+          const isCapEdge=_capSet.has(it.code)&&_capSet.has(a.c);
+          const isSpineEdge=!isCapEdge&&_spineSet.has(it.code)&&_spineSet.has(a.c);
           const isHl=!gbSchedHl||(hlSet.has(it.code)&&hlSet.has(a.c)&&(it.code===gbSchedHl||a.c===gbSchedHl));
-          const stroke=gbSchedHl&&isHl?(a.c===gbSchedHl?'#16a34a':'#2563eb'):a.sh?'rgba(217,119,6,.55)':'rgba(37,99,235,.42)';
-          const op=gbSchedHl?(isHl?1:0.12):0.85;
-          const sw=gbSchedHl&&isHl?2.4:1.4;
           const x1=ap.ci===b.ci?ap.x+boxW/2:ap.x+boxW, y1=ap.ci===b.ci?ap.y+boxH:ap.y+boxH/2;
           const x2=b.ci===ap.ci?b.x+boxW/2:b.x, y2=b.ci===ap.ci?b.y:b.y+boxH/2;
-          svg+=`<path d="${PEOS_GRAPH.bezierPath(x1,y1,x2,y2)}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" ${a.sh?'stroke-dasharray="4 3"':''}/>`;
+          const d=PEOS_GRAPH.bezierPath(x1,y1,x2,y2);
+          if((isCapEdge||isSpineEdge)&&!gbSchedHl){
+            _spineEdges.push(`<path d="${d}" fill="none" stroke="${isCapEdge?'#f43f5e':'#f59e0b'}" stroke-width="${isCapEdge?3.2:2.8}" stroke-linecap="round" opacity="1"/>`);
+            return;
+          }
+          const stroke=gbSchedHl&&isHl?(a.c===gbSchedHl?'#16a34a':'#2563eb'):isCapEdge?'#f43f5e':isSpineEdge?'#f59e0b':a.sh?'rgba(217,119,6,.55)':'rgba(37,99,235,.32)';
+          const op=gbSchedHl?(isHl?1:0.10):0.85;
+          const sw=gbSchedHl&&isHl?2.4:(isCapEdge||isSpineEdge)?2.8:1.3;
+          svg+=`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" ${a.sh?'stroke-dasharray="4 3"':''}/>`;
         });
       });
     });
   });
-  // Draw course boxes
+  svg+=_spineEdges.join('');
+  // Draw course boxes (distinguish spine / connected / flexible filler)
+  const _onSched=new Set();
+  cols.forEach(col=>col.items.forEach(it=>{if(!it.isEl)_onSched.add(it.code)}));
+  const _degSet=new Set();
+  cols.forEach(col=>col.items.forEach(it=>{if(it.isEl)return;const co=pget(it.code);if(!co)return;parsePre(co.pre).forEach(gr=>gr.forEach(a=>{if(pget(a.c)){_degSet.add(it.code);_degSet.add(a.c)}}));}));
   cols.forEach(col=>{
     col.items.forEach((it,ri)=>{
       const x=padX+col.ci*colW,y=topY+ri*(boxH+gapY);
+      const isCap=!it.isEl&&_capSet.has(it.code);
+      const isSpine=!it.isEl&&!isCap&&_spineSet.has(it.code)&&_onSched.has(it.code);
+      const isFlex=!it.isEl&&!isCap&&!isSpine&&!_degSet.has(it.code);
       const isHl=!it.isEl&&gbSchedHl&&hlSet.has(it.code);
       const dim=!it.isEl&&gbSchedHl&&!hlSet.has(it.code);
-      const bg=it.isEl?'rgba(147,51,234,.10)':it.code===gbSchedHl?'rgba(37,99,235,.18)':isHl?'rgba(16,185,129,.14)':'var(--card)';
-      const br=it.isEl?'#9333ea':it.code===gbSchedHl?'#2563eb':isHl?'#16a34a':'var(--ln)';
+      const bg=it.isEl?'rgba(147,51,234,.10)':it.code===gbSchedHl?'rgba(37,99,235,.20)':isHl?'rgba(16,185,129,.16)':isCap?'rgba(244,63,94,.18)':isSpine?'rgba(245,158,11,.14)':'var(--card)';
+      const br=it.isEl?'#9333ea':it.code===gbSchedHl?'#2563eb':isHl?'#16a34a':isCap?'#f43f5e':isSpine?'#f59e0b':isFlex?'#64748b':'var(--ln)';
+      const sw=it.code===gbSchedHl?2.4:(isCap||isSpine)?2.2:1.2;
+      const dash=isFlex?' stroke-dasharray="4 3"':'';
+      const opVal=dim?0.24:(isFlex?0.84:1);
       const clickAttr=it.isEl?'':`onclick="gbSchedHl=(gbSchedHl==='${it.code}'?'':'${it.code}');draw()" style="cursor:pointer"`;
-      svg+=`<g ${clickAttr} opacity="${dim?0.28:1}"><rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="7" fill="${bg}" stroke="${br}" stroke-width="${it.code===gbSchedHl?2:1.2}"/>`;
+      svg+=`<g ${clickAttr} opacity="${opVal}"><rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="7" fill="${bg}" stroke="${br}" stroke-width="${sw}"${dash}/>`;
       svg+=`<text x="${x+boxW/2}" y="${y+16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${esc(it.code.length>15?it.code.slice(0,14)+'…':it.code)}</text>`;
       svg+=`<text x="${x+boxW/2}" y="${y+30}" text-anchor="middle" font-size="9.5" fill="var(--mut)">${it.cr} TC${it.isEl?' · Tự chọn':''}</text></g>`;
     });
@@ -3892,8 +3919,10 @@ function horizontalScheduleGraphHtml(gb){
   svg+=`</svg>`;
   return `<div style="margin-top:10px;border:1px solid var(--ln);border-radius:10px;padding:8px;background:var(--bg)">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0 0 6px">
-      <b style="font-size:12.5px">🧬 Sơ đồ gia phả ngang theo thời khóa biểu dự kiến (bấm vào môn để tô sáng dây chuyền)</b>
-      <div class="row" style="margin:0;gap:4px">
+      <div><b style="font-size:12.5px">🧬 Sơ đồ gia phả ngang theo thời khóa biểu dự kiến (bấm vào môn để tô sáng dây chuyền)</b>${window.PEOS_TIPS?PEOS_TIPS.btn('genealogy_map'):''}<div class="mut" style="font-size:11px;margin-top:2px"><span style="color:#f43f5e">■</span> <b>Chuỗi 3 đồ án TN bắt buộc (ACE 491→492→493)</b> · <span style="color:#f59e0b">■</span> <b>Trục dài nhất đang xếp</b> · <span>□</span> Nối dây tiên quyết · <span>┄</span> Linh hoạt (đủ TC, kỳ nào cũng được)<div style="margin-top:3px;color:#fbbf24">⚠ <b>Lưu ý chuyên sâu:</b> Trục bắt buộc tới đồ án cuối <b>ACE 493</b> dài <b>9 kỳ</b>; nhánh tự chọn hướng <b>Hệ thống điều khiển (CS)</b> có <b>ACE 408 → ACE 412</b> dài <b>8 kỳ</b> (vì <code>ECE 205</code> học SH với <code>ECE 202</code>). Các môn chuyên sâu tự chọn chỉ hiện lên sơ đồ khi đã chọn hướng.</div></div></div>
+      <div class="row" style="margin:0;gap:4px;flex-wrap:wrap">
+        ${(()=>{const _rawConcs=[...new Set(prog().map(c=>c.conc).filter(Boolean))];const concs=_rawConcs.length?_rawConcs:['Tự động hóa công nghiệp','Hệ thống điều khiển'];if(!S.set)S.set={};if(!S.set.concSel||!concs.includes(S.set.concSel))S.set.concSel=concs[0];return `<span class="mut" style="font-size:11px">Chuyên ngành${window.PEOS_TIPS?PEOS_TIPS.btn('conc_sel'):''}:</span><select aria-label="Chọn chuyên ngành trên sơ đồ gia phả" style="font-size:11.5px;font-weight:600;padding:2px 6px" onchange="(S.set||(S.set={})).concSel=this.value;gradBackPrev=null;gradPrev=null;save();draw()">${concs.map(cn=>`<option value="${esc(cn)}" ${S.set.concSel===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`;})()}
+        <button class="chip ${window._showFullLongestChain?'on':''}" onclick="window._showFullLongestChain=!window._showFullLongestChain;draw()" title="Hiện hoặc ẩn chuỗi tiên quyết dài nhất thực sự">🔍 Chuỗi dài nhất (9 kỳ)</button>${window.PEOS_TIPS?PEOS_TIPS.btn('longest_chain'):''}
         <button class="chip ${gbSchedCap===22?'on':''}" onclick="gbSchedCap=22;draw()">22 TC</button>
         <button class="chip ${gbSchedCap===25?'on':''}" onclick="gbSchedCap=25;draw()">25 TC</button>
         <button class="chip" onclick="gbSchedZoom=Math.max(0.6,+(gbSchedZoom-0.15).toFixed(2));draw()">🔍−</button>
@@ -3901,6 +3930,11 @@ function horizontalScheduleGraphHtml(gb){
         <button class="chip" onclick="gbSchedZoom=Math.min(1.8,+(gbSchedZoom+0.15).toFixed(2));draw()">🔍+</button>
       </div>
     </div>
+    ${window._showFullLongestChain?`<div style="margin:0 0 8px;padding:8px 10px;border:1px solid rgba(244,63,94,.55);border-radius:8px;background:rgba(244,63,94,.10);font-size:11.5px;line-height:1.55">
+      <div><span style="color:#f43f5e">■</span> <b>Chuỗi dài nhất #1 — Bắt buộc (9 môn / 9 kỳ nối tiếp, không có SH):</b> <code>MATH 111 → MATH 112 → ECE 201 → ECE 211 → ACE 391 → ACE 392 → ACE 491 → ACE 492 → ACE 493</code></div>
+      <div style="margin-top:3px"><span style="color:#f59e0b">■</span> <b>Chuỗi dài nhất #2 — Hướng CS tự chọn (9 môn / 8 kỳ do ECE 205 học SH với ECE 202):</b> <code>MATH 111 → MATH 112 → MATH 113 → MATH 122 → ECE 202 / ECE 205 (SH) → ECE 206 → ACE 408 → ACE 412</code></div>
+      <div class="mut" style="font-size:11px;margin-top:3px">2 nhánh tách nhau ngay sau <b>MATH 112</b> (không nối tiếp nhau). Chuyên ngành đang chọn: <b>${esc((S.set&&S.set.concSel)||'Tự động hóa công nghiệp')}</b>.</div>
+    </div>`:''}
     <div style="overflow:auto;max-height:420px"><div style="width:${Math.round(W*gbSchedZoom)}px;height:${Math.round(H*gbSchedZoom)}px"><div style="transform:scale(${gbSchedZoom});transform-origin:top left;width:${W}px;height:${H}px">${svg}</div></div></div>
   </div>`;
 }
@@ -4287,7 +4321,7 @@ function khView(){
   if(fixPrev){const f=fixPrev;h+=`<div class="card" style="border-color:var(--ac)"><h2>Đề xuất sửa</h2>${f.moves.length?f.moves.map(m=>`<div>${esc(m.code)}: ${((AT[m.from]||{}).label||'')} → <b>${((AT[m.to]||{}).label||'')}</b></div>`).join(''):'<div class="mut">Không có môn nào tự sửa được.</div>'}<div class="mut" style="margin-top:6px">Sau khi sửa: kỳ cuối có môn: ${f.last}${f.left?'; còn '+f.left+' vi phạm cần xử lý tay.':''}.</div><div class="row" style="margin-top:8px"><button class="b" onclick="autoFixApply()">Áp dụng</button><button class="l" onclick="fixPrev=null;draw()">Hủy</button></div></div>`}
   h+=klPanel();
   const iss=new Set(is.map(x=>x.code));
-  h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Lộ trình toàn khóa đến tốt nghiệp</h2><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><span class="mut">Tối đa</span><input type="number" min="12" max="36" value="${gradMaxCr}" style="width:58px" onchange="gradMaxCr=Number(this.value)||22;draw()" title="Giới hạn tín chỉ/kỳ"> <span class="mut">TC/kỳ</span><button class="b" onclick="planAutoGrad()">🎓 Gợi ý xếp đến tốt nghiệp (giữ chỗ Tự chọn)</button>${(()=>{const concs=[...new Set(prog().map(c=>c.conc).filter(Boolean))];if(!concs.length)return '';if(!S.set.concSel||!concs.includes(S.set.concSel))S.set.concSel=concs[0];return `<span class="tag" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe">1️⃣ Chuyên ngành:</span><select aria-label="Chọn chuyên ngành" style="font-weight:600" onchange="(S.set||(S.set={})).concSel=this.value;gradBackPrev=null;gradPrev=null;save();draw()">${concs.map(cn=>`<option value="${esc(cn)}" ${S.set.concSel===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`;})()}<span class="mut">Mốc TN:</span><select aria-label="Kỳ mục tiêu tốt nghiệp" onchange="gradTargetIdx=Number(this.value);draw()">${(()=>{const y4h=AT.findIndex(t=>t.id==='Y4H');const def=y4h>=cur?y4h:(AT.length-1);return AT.slice(cur).map((t,ri)=>`<option value="${cur+ri}" ${(gradTargetIdx===-1?(cur+ri===def):(gradTargetIdx===cur+ri))?'selected':''}>${esc(t.label)}</option>`).join('');})()}</select><span class="mut">Tiếng Anh:</span><select aria-label="Trình độ Tiếng Anh / IELP" onchange="const v=this.value;S.set=S.set||{};if(v.startsWith('ielts:')){S.set.engMode='ielts';S.set.ieltsScore=parseFloat(v.split(':')[1]);}else{S.set.engMode='ielp';S.set.ielpLv=parseInt(v.split(':')[1],10);}gradBackPrev=null;save();draw()" title="Ràng buộc điều kiện IELTS / IELP Lv1–5 khi dò lộ trình & ĐK môn">
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Lộ trình toàn khóa đến tốt nghiệp${window.PEOS_TIPS?PEOS_TIPS.btn('grad_plan'):''}</h2><div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><span class="mut">Tối đa</span><input type="number" min="12" max="36" value="${gradMaxCr}" style="width:58px" onchange="gradMaxCr=Number(this.value)||22;draw()" title="Giới hạn tín chỉ/kỳ"> <span class="mut">TC/kỳ</span><button class="b" onclick="planAutoGrad()">🎓 Gợi ý xếp đến tốt nghiệp (giữ chỗ Tự chọn)</button>${(()=>{const _rawConcs=[...new Set(prog().map(c=>c.conc).filter(Boolean))];const concs=_rawConcs.length?_rawConcs:['Tự động hóa công nghiệp','Hệ thống điều khiển'];if(!S.set)S.set={};if(!S.set.concSel||!concs.includes(S.set.concSel))S.set.concSel=concs[0];return `<span class="tag" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe">1️⃣ Chuyên ngành:</span><select aria-label="Chọn chuyên ngành" style="font-weight:600" onchange="(S.set||(S.set={})).concSel=this.value;gradBackPrev=null;gradPrev=null;save();draw()">${concs.map(cn=>`<option value="${esc(cn)}" ${S.set.concSel===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`;})()}<span class="mut">Mốc TN:</span><select aria-label="Kỳ mục tiêu tốt nghiệp" onchange="gradTargetIdx=Number(this.value);draw()">${(()=>{const y4h=AT.findIndex(t=>t.id==='Y4H');const def=y4h>=cur?y4h:(AT.length-1);return AT.slice(cur).map((t,ri)=>`<option value="${cur+ri}" ${(gradTargetIdx===-1?(cur+ri===def):(gradTargetIdx===cur+ri))?'selected':''}>${esc(t.label)}</option>`).join('');})()}</select><span class="mut">Tiếng Anh:</span><select aria-label="Trình độ Tiếng Anh / IELP" onchange="const v=this.value;S.set=S.set||{};if(v.startsWith('ielts:')){S.set.engMode='ielts';S.set.ieltsScore=parseFloat(v.split(':')[1]);}else{S.set.engMode='ielp';S.set.ielpLv=parseInt(v.split(':')[1],10);}gradBackPrev=null;save();draw()" title="Ràng buộc điều kiện IELTS / IELP Lv1–5 khi dò lộ trình & ĐK môn">
   <option value="ielts:6.0" ${(S.set.engMode||'ielts')==='ielts'&&Number(S.set.ieltsScore||6)>=6?'selected':''}>Đã có IELTS ≥ 6.0</option>
   <option value="ielts:5.5" ${S.set.engMode==='ielts'&&Number(S.set.ieltsScore)<6?'selected':''}>IELTS 5.5 (xong IELP 5)</option>
   <option value="ielp:5" ${S.set.engMode==='ielp'&&Number(S.set.ielpLv)===5?'selected':''}>Đang học IELP Lv 5</option>
@@ -4295,7 +4329,7 @@ function khView(){
   <option value="ielp:3" ${S.set.engMode==='ielp'&&Number(S.set.ielpLv)===3?'selected':''}>Đang học IELP Lv 3</option>
   <option value="ielp:2" ${S.set.engMode==='ielp'&&Number(S.set.ielpLv)===2?'selected':''}>Đang học IELP Lv 2</option>
   <option value="ielp:1" ${S.set.engMode==='ielp'&&Number(S.set.ielpLv||1)===1?'selected':''}>Đang học IELP Lv 1</option>
-</select><select aria-label="Giới hạn Năm 1" onchange="gradBackY1Cap=Number(this.value);draw()" title="Nếu Năm 1 kẹt tiếng Anh (IELP) nên bị giới hạn tín chỉ"><option value="0" ${gradBackY1Cap===0?'selected':''}>Năm 1: Bình thường</option><option value="12" ${gradBackY1Cap===12?'selected':''}>Năm 1: Kẹt Anh văn (≤12 TC/kỳ)</option><option value="-1" ${gradBackY1Cap===-1?'selected':''}>Năm 1: Chấp cả Năm 1 (0 TC - IELP)</option></select><button class="chip on" onclick="runBackwardGradCheck()">🔍 Dò ngược tốt nghiệp (22 vs 25 TC)</button><button class="chip ${planViewMode==='matrix'?'on':''}" onclick="planViewMode='matrix';draw()">◫ Ma trận (Year × Q)</button><button class="chip ${planViewMode==='graph'?'on':''}" onclick="planViewMode='graph';draw()">🕸️ Đồ thị Tiên quyết</button><button class="chip ${planViewMode==='cards'?'on':''}" onclick="planViewMode='cards';draw()">☰ Thẻ dọc</button></div></div>`;
+</select><select aria-label="Giới hạn Năm 1" onchange="gradBackY1Cap=Number(this.value);draw()" title="Nếu Năm 1 kẹt tiếng Anh (IELP) nên bị giới hạn tín chỉ"><option value="0" ${gradBackY1Cap===0?'selected':''}>Năm 1: Bình thường</option><option value="12" ${gradBackY1Cap===12?'selected':''}>Năm 1: Kẹt Anh văn (≤12 TC/kỳ)</option><option value="-1" ${gradBackY1Cap===-1?'selected':''}>Năm 1: Chấp cả Năm 1 (0 TC - IELP)</option></select><button class="chip on" onclick="runBackwardGradCheck()">🔍 Dò ngược tốt nghiệp (22 vs 25 TC)</button>${window.PEOS_TIPS?PEOS_TIPS.btn('backward_check'):''}<button class="chip ${planViewMode==='matrix'?'on':''}" onclick="planViewMode='matrix';draw()">◫ Ma trận (Year × Q)</button><button class="chip ${planViewMode==='graph'?'on':''}" onclick="planViewMode='graph';draw()">🕸️ Đồ thị Tiên quyết</button><button class="chip ${planViewMode==='cards'?'on':''}" onclick="planViewMode='cards';draw()">☰ Thẻ dọc</button></div></div>`;
   if(gradBackPrev){
     const gb=gradBackPrev;
     const renderSimCard=(lbl,sim,cap)=>`<div class="card" style="margin:0;border-color:${sim.feasible&&!gb.lateMiss.length?'#16a34a':'#d97706'}">
@@ -4572,7 +4606,7 @@ function jpView(){
   const A=appsA(),C=ctA(),act=A.filter(a=>!['Đậu','Trượt','Bỏ'].includes(a.st)),sent=A.filter(a=>['Đã nộp','Đậu','Trượt'].includes(a.st)).length;
   const nx=A.filter(a=>a.deadline&&daysTo(a.deadline)>=0&&!APEND.includes(a.st)).sort((a,b)=>a.deadline.localeCompare(b.deadline))[0];
   const rec=C.filter(c=>c.rec==='Đồng ý'||c.rec==='Đã gửi').length,prof=C.filter(c=>c.role==='Giáo sư Nhật'&&(c.log||[]).length).length;
-  let h=(showCV?cvCard():'')+`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0">Du học thạc sĩ Nhật</h2><button class="chip" onclick="showCV=!showCV;draw()">Tóm tắt CV / Gửi GS</button></div><div class="mut">Hồ sơ đang theo ${act.length} · đã nộp ${sent} · hạn gần nhất: ${nx?esc(nx.name)+' (còn '+daysTo(nx.deadline)+' ngày)':'chưa có'}</div><div class="mut">Thư giới thiệu đã đồng ý: ${rec} · giáo sư ở Nhật đã liên hệ: ${prof}</div><div class="row" style="margin-top:8px">${[['apps','Hồ sơ'],['ct','Liên hệ'],['rs','Nghiên cứu']].map(([k,l])=>`<button class="chip ${jpTab===k?'on':''}" onclick="jpSet('${k}')">${l}</button>`).join('')}</div></div>`;
+  let h=(showCV?cvCard():'')+`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0">Du học thạc sĩ Nhật${window.PEOS_TIPS?PEOS_TIPS.btn('lang_jp'):''}</h2><button class="chip" onclick="showCV=!showCV;draw()">Tóm tắt CV / Gửi GS</button></div><div class="mut">Hồ sơ đang theo ${act.length} · đã nộp ${sent} · hạn gần nhất: ${nx?esc(nx.name)+' (còn '+daysTo(nx.deadline)+' ngày)':'chưa có'}</div><div class="mut">Thư giới thiệu đã đồng ý: ${rec} · giáo sư ở Nhật đã liên hệ: ${prof}</div><div class="row" style="margin-top:8px">${[['apps','Hồ sơ'],['ct','Liên hệ'],['rs','Nghiên cứu']].map(([k,l])=>`<button class="chip ${jpTab===k?'on':''}" onclick="jpSet('${k}')">${l}</button>`).join('')}</div></div>`;
   if(jpTab==='apps'){
     h+=`<div class="card"><h2>Thêm hồ sơ</h2><div class="row"><select id="apk" aria-label="Loại">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select><input id="apn" class="f1" placeholder="Tên (học bổng, trường hoặc lab của giáo sư)"><input id="apo" class="f1" placeholder="Trường / viện"></div><div class="row"><span class="mut">Hạn nộp</span><input id="apd" type="date" aria-label="Hạn nộp"><button class="b" onclick="addApp()">Thêm hồ sơ</button></div><div class="mut">Checklist được tạo theo mẫu từng loại. Đây là mẫu tham khảo: điều kiện và hạn thay đổi theo năm, hãy đối chiếu trang chính thức rồi sửa lại.</div></div>`;
     h+=A.length?A.slice().sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999')).map(appCard).join(''):'<div class="card"><div class="empty">Chưa có hồ sơ nào. Thêm học bổng, trường hoặc lab bạn đang cân nhắc.</div></div>'}
@@ -6176,7 +6210,7 @@ function n3View(){
     const pDay=Math.min(100,Math.round(dayDone/Math.max(1,kpi)*100));
     return `<div class="item" style="align-items:flex-start"><div style="flex:1;min-width:0"><div><b>${lbl}</b> <span class="tag">${done}/${tgt} (${pTot}%)</span> <span class="tag" style="${dayDone>=kpi?'background:#dcfce7;color:#166534':''}">Hôm nay: ${dayDone}/${kpi}</span></div><div class="bar" style="margin:6px 0 3px"><i style="width:${pTot}%"></i></div><div class="mut">KPI hôm nay đạt ${pDay}%</div></div><div class="row" style="margin:0;gap:4px"><button class="chip" onclick="n3Bump('${doneK}','${dayK}',1)">+1</button><button class="chip" onclick="n3Bump('${doneK}','${dayK}',5)">+5</button><button class="chip" onclick="n3Bump('${doneK}','${dayK}',10)">+10</button></div></div>`;
   };
-  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Liên kết Đếm ngược &amp; Nhiệm vụ lặp lại</h2><button class="b" onclick="n3SyncSystem(true)">Đồng bộ lại vào Hệ thống</button></div>`;
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Liên kết Đếm ngược &amp; Nhiệm vụ lặp lại${window.PEOS_TIPS?PEOS_TIPS.btn('rpg_quest'):''}</h2><button class="b" onclick="n3SyncSystem(true)">Đồng bộ lại vào Hệ thống</button></div>`;
   h+=`<div class="g2" style="margin-top:8px">
     <div style="padding:10px;border:1px solid var(--bd,#e2e8f0);border-radius:10px">
       <div class="mut">1. Mục Đếm ngược (Deadline)</div>
@@ -7426,7 +7460,7 @@ function ganttView(){
   const winEnd=gtAddDays(winStart,span);
   const todayPos=Math.max(0,Math.min(100,(gtDiff(winStart,td)/span)*100));
   const ticks=[];for(let i=0;i<=4;i++)ticks.push(gtAddDays(winStart,Math.round(span*i/4)).slice(5));
-  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Bảng chia kế hoạch Gantt Chart</h2><span><button class="chip" onclick="gtSyncAcad()">Lấy môn Học thuật</button> <button class="chip" onclick="gtSyncProj()">Đồng bộ Dự án &amp; Lịch</button></span></div>`;
+  let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Bảng chia kế hoạch Gantt Chart${window.PEOS_TIPS?PEOS_TIPS.btn('project_gantt'):''}</h2><span><button class="chip" onclick="gtSyncAcad()">Lấy môn Học thuật</button> <button class="chip" onclick="gtSyncProj()">Đồng bộ Dự án &amp; Lịch</button></span></div>`;
   h+=`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input id="gt_t" class="f1" placeholder="Tên công việc / giai đoạn"><input id="gt_g" placeholder="Nhóm (vd: Đồ án)" style="width:120px"><input id="gt_s" type="date" value="${td}"><input id="gt_e" type="date" value="${gtAddDays(td,7)}"><input id="gt_p" type="number" min="0" max="100" value="0" style="width:65px" title="Tiến độ %"><input id="gt_c" type="color" value="#2563eb" style="width:40px;padding:2px"><button class="b" onclick="gtAdd()">Thêm</button></div></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:8px"><span><button class="chip ${gtDays===14?'on':''}" onclick="gtDays=14;draw()">2 tuần</button> <button class="chip ${gtDays===30?'on':''}" onclick="gtDays=30;draw()">1 tháng</button> <button class="chip ${gtDays===90?'on':''}" onclick="gtDays=90;draw()">3 tháng</button></span><select onchange="gtGrp=this.value;draw()"><option value="">Tất cả nhóm (${all.length})</option>${grps.map(x=>`<option value="${esc(x)}" ${gtGrp===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
   if(!L.length){
@@ -7736,7 +7770,7 @@ const PILLARS=[
   [['strat','Chiến lược & Tầm nhìn (FR-01)'],['comp','Quản trị Năng lực 0–5 (FR-02)']],
   [['voc','Ngoại ngữ & SRS'],['jp','Du học Nhật']],
   [['kho','Kho tài liệu (FR-06)'],['map','Sơ đồ tư duy']],
-  [['plan','Lịch & Lập lịch thích ứng (FR-03)'],['gantt','Gantt Chart'],['ms','Cột mốc Plan A/B']],
+  [['plan','Lịch & TKB'],['gantt','Gantt Chart'],['ms','Cột mốc Plan A/B']],
   [['hab','Thói quen'],['rpg','Level, Nhiệm vụ & Đổi thưởng'],['rev','Đánh giá & Decision Log (FR-04)']],
   [['hub','Hồ sơ, NCKH, Việc làm & Portfolio'],['proj','Dự án cá nhân']],
   [['tex','Trình tạo LaTeX & BibTeX'],['tpl','Mẫu đơn & Email']],
@@ -10198,14 +10232,21 @@ var cloudP=cloudInit();
     });
     if (o.sortGroups) order.sort(o.sortGroups);
 
+    var maxRows = o.maxRows || 8;
     var pos = Object.create(null);
     var headers = [];
-    order.forEach(function (g, colIdx) {
-      var x = padX + colIdx * colGap;
-      headers.push({ label: g, x: x, y: Math.max(8, padY - 28), count: groups[g].length });
-      groups[g].forEach(function (n, rowIdx) {
-        pos[n.id] = { x: x, y: padY + rowIdx * rowGap };
+    var curCol = 0;
+    order.forEach(function (g) {
+      var list = groups[g];
+      var subCols = Math.max(1, Math.ceil(list.length / maxRows));
+      var xStart = padX + curCol * colGap;
+      headers.push({ label: g, x: xStart, y: Math.max(8, padY - 28), count: list.length });
+      list.forEach(function (n, idx) {
+        var sc = Math.floor(idx / maxRows);
+        var sr = idx % maxRows;
+        pos[n.id] = { x: padX + (curCol + sc) * colGap, y: padY + sr * rowGap };
       });
+      curCol += subCols;
     });
     return { pos: pos, headers: headers };
   }
@@ -10557,7 +10598,7 @@ var cloudP=cloudInit();
       { from: 'en',   to: 'read',  type: 'hard' },
       { from: 'en',   to: 'writ',  type: 'suggested' }
     ];
-    var pos = computeTreeLayout(nodes, edges, { direction: 'TB', hGap: 186, vGap: 118, padX: 40, padY: 36 });
+    var pos = computeTreeLayout(nodes, edges, { direction: 'TB', hGap: 236, vGap: 148, padX: 48, padY: 44 });
     nodes.forEach(function (n) {
       n.x = pos[n.id].x;
       n.y = pos[n.id].y;
@@ -10662,7 +10703,7 @@ var cloudP=cloudInit();
       d.nodes.push(newNode);
       d.edges.push({ from: parentId, to: nid, type: 'hard' });
       if (d.layoutMode === 'tree') {
-        var pos = computeTreeLayout(d.nodes, d.edges, { direction: 'TB', hGap: 186, vGap: 118, padX: 40, padY: 36 });
+        var pos = computeTreeLayout(d.nodes, d.edges, { direction: 'TB', hGap: 236, vGap: 148, padX: 48, padY: 44 });
         d.nodes.forEach(function (n) { if (pos[n.id]) { n.x = pos[n.id].x; n.y = pos[n.id].y; } });
       }
       _skUi.selectedId = nid;
@@ -10744,7 +10785,7 @@ var cloudP=cloudInit();
     skCommit(function (d) {
       d.layoutMode = mode === 'free' ? 'free' : 'tree';
       if (d.layoutMode === 'tree') {
-        var pos = computeTreeLayout(d.nodes, d.edges, { direction: 'TB', hGap: 186, vGap: 118, padX: 40, padY: 36 });
+        var pos = computeTreeLayout(d.nodes, d.edges, { direction: 'TB', hGap: 236, vGap: 148, padX: 48, padY: 44 });
         d.nodes.forEach(function (n) { if (pos[n.id]) { n.x = pos[n.id].x; n.y = pos[n.id].y; } });
         _skUi.autoFitDone = false;
       }
@@ -11000,7 +11041,7 @@ var cloudP=cloudInit();
       +   '<span>· <b>' + verifiedEv + '</b> evidence xác minh</span>'
       +   '<span>· <b>' + totalXp + '</b> XP</span>'
       + '</div>'
-      + '<div class="vds-header" style="align-items:center"><div><h2 style="margin:0">Skill Tree Canvas <span class="vds-badge ok">Lưu tự động · Isolated</span></h2>'
+      + '<div class="vds-header" style="align-items:center"><div><h2 style="margin:0">Skill Tree Canvas ' + (window.PEOS_TIPS ? PEOS_TIPS.btn('skillcanvas') : '') + '<span class="vds-badge ok">Lưu tự động · Isolated</span></h2>'
       + '<p class="vds-sub" style="margin:2px 0 0">Lưu riêng tại <code>peos_vds_skilltree_v1</code> — không chạm vào <code>peos-v1</code>.</p></div>'
       + '<details style="position:relative"><summary class="vds-btn" style="list-style:none;cursor:pointer">⚙️ Quản trị &amp; Dữ liệu</summary>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;justify-content:flex-end">'
@@ -11191,9 +11232,21 @@ var cloudP=cloudInit();
   function renderCourseMapView() {
     var g = buildCourseGraph(global.S);
     var headers = [];
-    var layoutNodes = g.nodes.slice();
+    var degMap = Object.create(null);
+    g.edges.forEach(function (e) { degMap[e.from] = (degMap[e.from] || 0) + 1; degMap[e.to] = (degMap[e.to] || 0) + 1; });
+    var connectedNodes = g.nodes.filter(function (n) { return !!degMap[n.id]; });
+    var isolatedNodes = g.nodes.filter(function (n) { return !degMap[n.id]; });
+    var layoutNodes = (_cmUi.mode === 'prereq' || _cmUi.mode === 'level') ? connectedNodes.slice() : g.nodes.slice();
+    if (!layoutNodes.length) layoutNodes = g.nodes.slice();
 
-    if (_cmUi.mode === 'curriculum_type') {
+    if (_cmUi.mode === 'level') {
+      var gl = computeGridByGroup(layoutNodes, function (n) {
+        var m = String(n.code || '').match(/(\d)\d\d/);
+        return m ? (m[1] + 'xx · Năm ' + m[1]) : 'Khác';
+      }, { colGap: 220, rowGap: 96, padX: 32, padY: 46 });
+      layoutNodes.forEach(function (n) { n.x = gl.pos[n.id].x; n.y = gl.pos[n.id].y; });
+      headers = gl.headers;
+    } else if (_cmUi.mode === 'curriculum_type') {
       var gt = computeGridByGroup(layoutNodes, function (n) { return n.category; }, { colGap: 196, rowGap: 98, padX: 32, padY: 46 });
       layoutNodes.forEach(function (n) { n.x = gt.pos[n.id].x; n.y = gt.pos[n.id].y; });
       headers = gt.headers;
@@ -11209,7 +11262,7 @@ var cloudP=cloudInit();
       layoutNodes.forEach(function (n) { n.x = gr.pos[n.id].x; n.y = gr.pos[n.id].y; });
       headers = gr.headers;
     } else {
-      var tp = computeTreeLayout(layoutNodes, g.edges, { direction: 'LR', hGap: 220, vGap: 92, padX: 36, padY: 36 });
+      var tp = computeTreeLayout(layoutNodes, g.edges, { direction: 'LR', hGap: 230, vGap: 66, padX: 36, padY: 36 });
       layoutNodes.forEach(function (n) { n.x = tp[n.id].x; n.y = tp[n.id].y; });
     }
 
@@ -11321,7 +11374,7 @@ var cloudP=cloudInit();
       : '<div class="vds-viewport" style="display:flex;align-items:center;justify-content:center"><div class="vds-empty">Chưa có danh sách môn học trong <code>S.prog</code>. Hãy mở <b>Kế hoạch học kỳ (kh)</b> hoặc nạp chương trình trước.</div></div>';
 
     return '<div class="vds-shell">'
-      + '<div class="vds-header"><div><h2>Course Dependency Map <span class="vds-badge ac">VDS-007</span> <span class="vds-badge ok">Read-Only on S.prog</span></h2>'
+      + '<div class="vds-header"><div><h2>Course Dependency Map ' + (window.PEOS_TIPS ? PEOS_TIPS.btn('coursemap') : '') + '<span class="vds-badge ac">VDS-007</span> <span class="vds-badge ok">Read-Only on S.prog</span></h2>'
       + '<p class="vds-sub">Đọc trực tiếp từ <code>S.prog</code> và <code>PEOS_GRAD_V2</code> — không ghi đè dữ liệu gốc.</p></div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
       +   '<button class="vds-btn" onclick="if(typeof go===\'function\')go(\'kh\')">Kế hoạch học kỳ</button>'
@@ -11347,7 +11400,8 @@ var cloudP=cloudInit();
       +     '<option value="bottleneck"' + (_cmUi.statusFilter === 'bottleneck' ? ' selected' : '') + '>Bottlenecks</option>'
       +   '</select>'
       +   '<span class="vds-sep"></span>'
-      +   '<button class="vds-btn ' + (_cmUi.mode === 'prereq' ? 'active' : '') + '" onclick="PEOS_COURSE_MAP.setMode(\'prereq\')">Prerequisite Graph</button>'
+      +   '<button class="vds-btn ' + (_cmUi.mode === 'prereq' ? 'active' : '') + '" onclick="PEOS_COURSE_MAP.setMode(\'prereq\')">Chuỗi dây</button>'
+      +   '<button class="vds-btn ' + (_cmUi.mode === 'level' ? 'active' : '') + '" onclick="PEOS_COURSE_MAP.setMode(\'level\')">Mã 1xx → 4xx</button>'
       +   '<button class="vds-btn ' + (_cmUi.mode === 'curriculum_type' ? 'active' : '') + '" onclick="PEOS_COURSE_MAP.setMode(\'curriculum_type\')">Curriculum (Nhóm)</button>'
       +   '<button class="vds-btn ' + (_cmUi.mode === 'curriculum_term' ? 'active' : '') + '" onclick="PEOS_COURSE_MAP.setMode(\'curriculum_term\')">Curriculum (Kỳ)</button>'
       +   '<span class="vds-sep"></span>'
@@ -11356,6 +11410,7 @@ var cloudP=cloudInit();
       +   '<button class="vds-btn" onclick="PEOS_COURSE_MAP.fit()">Vừa khung</button>'
       + '</div>'
       + '<div class="vds-workspace">' + canvasBody + '<div class="vds-inspector">' + inspHtml + '</div></div>'
+      + ((_cmUi.mode === 'prereq' || _cmUi.mode === 'level') && isolatedNodes.length ? ('<details class="card" style="margin-top:8px" open><summary style="cursor:pointer"><b>📦 Môn độc lập — không có tiên quyết &amp; không mở khóa môn khác (' + isolatedNodes.length + ' môn)</b></summary>' + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;margin-top:8px">' + isolatedNodes.map(function (n) {   var isSel = n.id === _cmUi.selectedId;   return '<button type="button" class="vds-btn' + (isSel ? ' active' : '') + '" style="text-align:left;justify-content:flex-start;padding:6px 8px" onclick="PEOS_COURSE_MAP.select(\'' + esc(n.id) + '\')"><span><b>' + esc(n.code) + '</b><br><span style="font-size:11px;opacity:.75">' + esc(n.label) + '</span></span></button>'; }).join('') + '</div></details>') : '')
       + '<div class="vds-legend">'
       +   '<span><i class="vds-leg-dot" style="background:var(--ok)"></i>Đã đạt</span>'
       +   '<span><i class="vds-leg-dot" style="background:#2563eb"></i>Đang học</span>'
@@ -11387,7 +11442,7 @@ var cloudP=cloudInit();
         var gr = computeGridByGroup(layoutNodes, function (n) { return n.term; }, { colGap: 196, rowGap: 98, padX: 32, padY: 46 });
         layoutNodes.forEach(function (n) { n.x = gr.pos[n.id].x; n.y = gr.pos[n.id].y; });
       } else {
-        var tp = computeTreeLayout(layoutNodes, g.edges, { direction: 'LR', hGap: 220, vGap: 92, padX: 36, padY: 36 });
+        var tp = computeTreeLayout(layoutNodes, g.edges, { direction: 'LR', hGap: 230, vGap: 66, padX: 36, padY: 36 });
         layoutNodes.forEach(function (n) { n.x = tp[n.id].x; n.y = tp[n.id].y; });
       }
       var tf = computeFitTransform(layoutNodes, w, h, 44);
@@ -13134,7 +13189,7 @@ var cloudP=cloudInit();
       + '<section class="px-s4b" data-px-ws="knowledge/docs" aria-label="Thư viện tri thức">'
       + '  <div class="px-s4b-head">'
       + '    <div>'
-      + '      <h2 class="px-s4b-title">Thư viện Tri thức</h2>'
+      + '      <h2 class="px-s4b-title">Thư viện Tri thức' + (window.PEOS_TIPS ? PEOS_TIPS.btn('knowledge_lib') : '') + '</h2>'
       + '      <p class="px-s4b-sub">Quản lý tài liệu, thẻ ghi chú và trình soạn thảo trong một không gian thống nhất.</p>'
       + '    </div>'
       + '    <div class="px-s4b-actions">'
@@ -13204,7 +13259,7 @@ var cloudP=cloudInit();
       + '<section class="px-s4b" data-px-ws="projects/board" aria-label="Bảng dự án">'
       + '  <div class="px-s4b-head">'
       + '    <div>'
-      + '      <h2 class="px-s4b-title">Bảng Dự án</h2>'
+      + '      <h2 class="px-s4b-title">Bảng Dự án' + (window.PEOS_TIPS ? PEOS_TIPS.btn('project_board') : '') + '</h2>'
       + '      <p class="px-s4b-sub">Tổng quan trạng thái theo cột đọc trực tiếp từ dữ liệu dự án hiện có; thêm/sửa chi tiết ở bảng bên dưới.</p>'
       + '    </div>'
       + '    <div class="px-s4b-actions">'
@@ -13447,7 +13502,7 @@ var cloudP=cloudInit();
       + '<section class="px-s4c" data-px-ws="life/schedule" aria-label="Lịch và thói quen">'
       + '  <div class="px-s4c-head">'
       + '    <div>'
-      + '      <h2 class="px-s4c-title">Lịch &amp; Thói quen</h2>'
+      + '      <h2 class="px-s4c-title">Lịch &amp; Thói quen' + (window.PEOS_TIPS ? PEOS_TIPS.btn('plan_hab') : '') + '</h2>'
       + '      <p class="px-s4c-sub">Điều phối lịch trình, thói quen, đếm ngược và đồng hồ tập trung tại một chỗ.</p>'
       + '    </div>'
       + '    <div class="px-s4c-actions">'
@@ -13459,10 +13514,10 @@ var cloudP=cloudInit();
       + '      </div>'
       + '    </div>'
       + '  </div>'
-      + '  <div class="px-s4c-stats px-s4c-stats-3">'
-      + '    <div class="px-s4c-stat"><span class="px-s4c-stat-k">Sự kiện chưa xong</span><span class="px-s4c-stat-v">' + st.pendingEvents + '</span><span class="px-s4c-stat-h">Trong lịch trình</span></div>'
-      + '    <div class="px-s4c-stat"><span class="px-s4c-stat-k">Thói quen hôm nay</span><span class="px-s4c-stat-v">' + st.todayHabits + '</span><span class="px-s4c-stat-h">Đã check-in</span></div>'
-      + '    <div class="px-s4c-stat"><span class="px-s4c-stat-k">Mốc đếm ngược</span><span class="px-s4c-stat-v">' + st.activeCountdowns + '</span><span class="px-s4c-stat-h">Sắp tới</span></div>'
+      + '  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:6px 12px;border-radius:10px;border:1px solid var(--px-border-subtle);background:var(--px-surface-2);font-size:12.5px">'
+      + '    <span><b>' + st.pendingEvents + '</b> sự kiện chưa xong</span>'
+      + '    <span>· <b>' + st.todayHabits + '</b> thói quen hôm nay</span>'
+      + '    <span>· <b>' + st.activeCountdowns + '</b> mốc đếm ngược</span>'
       + '  </div>'
       + '</section>';
   }
@@ -13701,7 +13756,7 @@ var cloudP=cloudInit();
       + '<section class="px-s4b" data-px-ws="engineering/matrix">'
       + '  <div class="px-s4b-head">'
       + '    <div>'
-      + '      <h2 class="px-s4b-title">Ma trận Năng lực (Độc lập)</h2>'
+      + '      <h2 class="px-s4b-title">Ma trận Năng lực (Độc lập)' + (window.PEOS_TIPS ? PEOS_TIPS.btn('engmatrix') : '') + '</h2>'
       + '      <p class="px-s4b-sub">Đối chiếu từng kỹ năng theo miền, cấp độ và số lượng minh chứng đã liên kết. Tách riêng khỏi Kho minh chứng.</p>'
       + '    </div>'
       + '    <div class="px-s4b-actions">'
@@ -13795,7 +13850,7 @@ var cloudP=cloudInit();
       + '<section class="px-s4b" data-px-ws="engineering/evidence">'
       + '  <div class="px-s4b-head">'
       + '    <div>'
-      + '      <h2 class="px-s4b-title">Kho Minh chứng (Độc lập)</h2>'
+      + '      <h2 class="px-s4b-title">Kho Minh chứng (Độc lập)' + (window.PEOS_TIPS ? PEOS_TIPS.btn('engevidence') : '') + '</h2>'
       + '      <p class="px-s4b-sub">Tập hợp đầu ra có thể kiểm chứng (dự án có kết quả/repo, báo cáo, cột mốc hoàn thành) phục vụ CV &amp; đánh giá năng lực.</p>'
       + '    </div>'
       + '  </div>'
@@ -14200,6 +14255,7 @@ var cloudP=cloudInit();
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Đóng popup / Tra nhanh</span><span class="px-s4b-stat-v"><span class="px-kbd">Esc</span></span><span class="px-s4b-stat-h">Đóng nhanh mọi cửa sổ tạm</span></div>'
       + '    <div class="px-s4b-stat"><span class="px-s4b-stat-k">Đồng bộ tiên quyết</span><span class="px-s4b-stat-v" style="font-size:13px">S.prog + S.courses</span><span class="px-s4b-stat-h">Chuẩn hóa mã môn (VD: ECE100 = ECE 100)</span></div>'
       + '  </div>'
+      + (global.PEOS_TIPS ? global.PEOS_TIPS.renderGuideSection() : '')
       + '</section>';
   }
 
@@ -19099,7 +19155,7 @@ var cloudP=cloudInit();
     } else if (_tab === 'mits') {
       var mList = allTasks.filter(function (t) { return _qbHide ? !t.done : true; }).sort(function (a, b) { return normTier(a.tier) - normTier(b.tier); });
       body = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(14,165,233,.14);border:1px solid rgba(56,189,248,.32)">'
-        + '<span style="font-weight:800;color:#7dd3fc">🎯 MITs hôm nay (T0–T3)</span>'
+        + '<span style="font-weight:800;color:#7dd3fc">🎯 MITs hôm nay (T0–T3)' + (window.PEOS_TIPS ? PEOS_TIPS.btn('home_mit') : '') + '</span>'
         + '<div style="display:flex;gap:4px"><button type="button" class="px-ch-mini-btn" onclick="if(globalThis.PEOS_TIMEBLOCK)PEOS_TIMEBLOCK.open();PEOS_QHOME.toggle(false)">🗓️ Xếp giờ</button><button type="button" class="px-ch-mini-btn" onclick="if(globalThis.PEOS_EXAM_REV)PEOS_EXAM_REV.open();PEOS_QHOME.toggle(false)">📝 Ôn thi</button><button type="button" class="px-ch-mini-btn" onclick="if(typeof go===\'function\')go(\'home\');PEOS_QHOME.toggle(false)">Trang chủ →</button></div>'
         + '</div>'
         + (mList.length
@@ -19453,7 +19509,7 @@ var cloudP=cloudInit();
 
     return '<section class="px-snap-card" aria-label="Full Snapshot Backup">'
       + '<div class="px-snap-head">'
-      + '<h3 class="px-snap-title">💾 Full Snapshot Backup (Gốc + Module mới)</h3>'
+      + '<h3 class="px-snap-title">💾 Full Snapshot Backup (Gốc + Module mới)' + (window.PEOS_TIPS ? PEOS_TIPS.btn('data_backup') : '') + '</h3>'
       + '<span style="font-size:11.5px;opacity:.75">' + keys.length + ' key · ~' + approxKb + ' KB</span>'
       + '</div>'
       + '<div class="px-snap-meta">Gom <code>peos-v1</code> cùng toàn bộ key cô lập (<code>peos_*</code>) vào 1 file JSON. Không bao gồm token Gist (<code>peos-gist-v1</code>).</div>'
@@ -20251,7 +20307,7 @@ var cloudP=cloudInit();
 
     return '<section class="px-qb-wrap" id="px-qb-root">'
       + '<div class="px-qb-top">'
-      + '<div class="px-qb-title">⚔️ Questboard · Level &amp; Đổi thưởng</div>'
+      + '<div class="px-qb-title">⚔️ Questboard · Level &amp; Đổi thưởng' + (window.PEOS_TIPS ? PEOS_TIPS.btn('questboard') : '') + '</div>'
       + '<div class="px-qb-meta">'
       + '<span class="px-qb-pill">Lv ' + lv + ' · ' + totalXp + ' XP</span>'
       + '<button type="button" class="px-qb-tab" onclick="if(globalThis.PEOS_WEEKLY_REVIEW)PEOS_WEEKLY_REVIEW.open()">📊 Tổng kết tuần</button>'
@@ -20353,6 +20409,13 @@ var cloudP=cloudInit();
     try { p = JSON.parse(global.localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (_) { p = {}; }
     if (!p.dailyCounters || typeof p.dailyCounters !== 'object') p.dailyCounters = {};
     if (!p.dailyCounters[td]) p.dailyCounters[td] = { sessions: 0, minutes: 0, mits: 0 };
+    if (!p.awardedEvents || typeof p.awardedEvents !== 'object') p.awardedEvents = {};
+    var evId = meta && meta.id ? String(meta.id) : '';
+    var dedupeKey = evId ? (evType + ':' + evId + ':' + td) : '';
+    if (dedupeKey && p.awardedEvents[dedupeKey]) {
+      return { date: td, counters: p.dailyCounters[td], bumped: 0, deduped: true };
+    }
+    if (dedupeKey) p.awardedEvents[dedupeKey] = Date.now();
     var dc = p.dailyCounters[td];
     if (evType === 'session') {
       dc.sessions = (Number(dc.sessions) || 0) + 1;
@@ -24235,8 +24298,10 @@ var cloudP=cloudInit();
       } else if (letter === 'NP' || letter === 'FAIL' || letter === 'W') {
         st = 'todo';
         sc = null;
+      } else if (letter === 'F') {
+        st = 'todo';
       } else if (sc !== null) {
-        st = 'done';
+        st = sc >= 0.7 ? 'done' : 'todo';
       }
       items.push({ code: code, name: name || code, cr: cr, sc: sc, letter: letter, noGpa: noGpa, st: st, sem: curSem });
     }
@@ -24298,6 +24363,43 @@ var cloudP=cloudInit();
     return { updated: updated, added: added, skipped: parsed.skipped };
   }
 
+  function previewPaste(raw) {
+    var S = global.S || {};
+    var prog = Array.isArray(S.prog) ? S.prog : [];
+    var parsed = parseTranscript(raw);
+    var box = typeof document !== 'undefined' ? document.getElementById('px-fg-paste-preview') : null;
+    if (!parsed.items.length) {
+      if (box) { box.style.display = 'block'; box.innerHTML = '<div style="color:#fbbf24">Không nhận diện được dòng môn học nào. Hãy copy nguyên bảng từ web trường.</div>'; }
+      return { updated: 0, added: 0, noGpa: 0, failed: 0, skipped: parsed.skipped };
+    }
+    var updated = 0, added = 0, noGpa = 0, failed = 0, rowsHtml = '';
+    parsed.items.forEach(function (it) {
+      var key = normCodeKey(it.code);
+      var hit = null;
+      for (var i = 0; i < prog.length; i++) {
+        if (prog[i] && normCodeKey(prog[i].code) === key) { hit = prog[i]; break; }
+      }
+      if (hit) updated++; else added++;
+      if (it.noGpa) noGpa++;
+      if (it.st === 'todo' && (it.letter === 'F' || (it.sc !== null && it.sc < 0.7))) failed++;
+      var action = hit ? 'Cập nhật' : 'Thêm mới';
+      var oldSc = hit && hit.sc !== '' && hit.sc !== undefined ? String(hit.sc) : '—';
+      var newSc = it.sc !== null ? String(it.sc) : (it.letter || '—');
+      var stLbl = it.st === 'done' ? 'Đã học' : (it.st === 'doing' ? 'Đang học / Chờ điểm' : 'Chưa đạt / Rút');
+      var gpaTag = it.noGpa ? ' · <span style="color:#fbbf24">Loại GPA</span>' : '';
+      rowsHtml += '<div style="padding:3px 0;border-bottom:1px solid rgba(148,163,184,.16);font-size:11.5px">'
+        + '<b>' + esc(it.code) + '</b> (' + action + ') · ' + oldSc + ' → <b>' + esc(newSc) + '</b>'
+        + (it.letter ? ' [' + esc(it.letter) + ']' : '') + ' · ' + stLbl + gpaTag
+        + (it.sem ? ' · <span style="opacity:.7">' + esc(it.sem) + '</span>' : '') + '</div>';
+    });
+    if (box) {
+      box.style.display = 'block';
+      box.innerHTML = '<div style="font-size:12px;margin-bottom:4px"><b>Xem trước:</b> Cập nhật <b>' + updated + '</b> · Thêm mới <b>' + added + '</b> · Loại GPA <b>' + noGpa + '</b> · Không đạt (&lt;0.7/F) <b>' + failed + '</b>' + (parsed.skipped ? ' · Bỏ qua ' + parsed.skipped : '') + '</div>'
+        + '<div style="max-height:130px;overflow:auto">' + rowsHtml + '</div>';
+    }
+    return { updated: updated, added: added, noGpa: noGpa, failed: failed, skipped: parsed.skipped };
+  }
+
   function togglePaste(force) {
     _pasteOpen = typeof force === 'boolean' ? force : !_pasteOpen;
     if (typeof document === 'undefined') return;
@@ -24343,10 +24445,11 @@ var cloudP=cloudInit();
       + '<div style="font-size:12px;color:#cbd5e1;margin-bottom:6px">Copy nguyên bảng điểm từ web trường (có dòng <i>Học kỳ ...</i> và cột <code>Stt | Mã MH | Nhóm | Tên môn | TC | Điểm(4) | Điểm(C)</code>) rồi dán vào đây:</div>'
       + '<textarea id="px-fg-paste-ta" rows="5" placeholder="Học kỳ 2 - Năm học 2025 - 2026&#10;1&#9;IELP 3&#9;05&#9;Level 3 General English&#9;0&#10;2&#9;LAWS 122&#9;01&#9;General Theory of Law and State&#9;4&#9;3.7&#9;A-&#10;3&#9;PED 122&#9;01&#9;Aerobic 1&#9;1&#9;4.0&#9;P" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,monospace;font-size:12px"></textarea>'
       + '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">'
-      + '<button type="button" class="b" onclick="PEOS_FAST_GRADE.applyPaste(document.getElementById(\'px-fg-paste-ta\').value)">Nhập hàng loạt vào hệ thống</button>'
+      + '<button type="button" class="chip" onclick="PEOS_FAST_GRADE.previewPaste(document.getElementById(\'px-fg-paste-ta\').value)">👁 Xem trước</button>'
+      + '<button type="button" class="b" onclick="PEOS_FAST_GRADE.applyPaste(document.getElementById(\'px-fg-paste-ta\').value)">Xác nhận nhập hàng loạt</button>'
       + '<button type="button" class="chip" onclick="PEOS_FAST_GRADE.togglePaste(false)">Ẩn khung dán</button>'
       + '<span id="px-fg-paste-msg" style="font-size:12px;color:#4ade80"></span>'
-      + '</div></div>'
+      + '</div><div id="px-fg-paste-preview" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></div></div>'
       + '<div style="overflow:auto;flex:1"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
       + '<thead><tr style="position:sticky;top:0;background:#1e293b;text-align:left;color:#cbd5e1">'
       + '<th style="padding:7px 8px">Mã môn</th><th style="padding:7px 8px">Tên môn</th><th style="padding:7px 6px;text-align:center">TC</th><th style="padding:7px 6px">Trạng thái</th><th style="padding:7px 6px">Điểm (0–4)</th><th style="padding:7px 6px">Tiếng Anh</th>'
@@ -24361,6 +24464,7 @@ var cloudP=cloudInit();
     openPaste: openPaste,
     togglePaste: togglePaste,
     parseTranscript: parseTranscript,
+    previewPaste: previewPaste,
     applyPaste: applyPasteTranscript,
     close: close,
     setQuery: setQuery,
@@ -24370,6 +24474,461 @@ var cloudP=cloudInit();
     setEng: setCourseEng
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function(global){
+  if(global.PEOS_TIPS)return;
+  var TIPS = {
+    data_backup: {
+      title: 'Dữ liệu, Sao lưu & Full Snapshot Backup',
+      where: 'system/data',
+      category: 'system',
+      complexity: 'medium',
+      risk: 'high',
+      version: '1.0',
+      quickTip: 'Xuất backup chỉ tạo bản sao; Import/Restore có thể ghi đè dữ liệu hiện tại. Phase 1-B BLOCKED chỉ khóa Live Migration.',
+      what: 'Tập trung toàn bộ thao tác bảo vệ dữ liệu: xuất JSON cục bộ, sao lưu/đồng bộ Gist, Full Snapshot Backup (gồm cả gốc lẫn module mới) và khôi phục dữ liệu.',
+      intent: 'Đây là khu vực rủi ro cao nhất nên mình muốn tách thật rõ thao tác nào chỉ đọc/xuất ra file và thao tác nào có khả năng thay đổi dữ liệu đang lưu trên trình duyệt.',
+      steps: [
+        'Xuất backup (.json) định kỳ: chỉ tạo bản sao ra máy, không làm thay đổi dữ liệu đang chạy.',
+        'Dùng Full Snapshot Backup khi muốn chụp cả dữ liệu gốc lẫn trạng thái các module mới.',
+        'Trước khi Import / Restore: luôn tải 1 bản backup hiện tại làm lưới an toàn vì thao tác nạp có thể ghi đè dữ liệu cũ.'
+      ],
+      goal: 'Luôn giữ được ít nhất một bản sao khôi phục được khi đổi máy, xóa cache trình duyệt hoặc thử nghiệm tính năng mới.',
+      deepNote: 'Lưu ý phân biệt: (1) Xuất backup = chỉ tạo file bản sao; (2) Import/Restore = có thể ghi đè dữ liệu hiện tại tùy cơ chế; (3) Full Snapshot Backup = phạm vi rộng gồm cả dữ liệu gốc và module mới; (4) Phase 1-B (Live Migration): BLOCKED = chưa cho phép di trú dữ liệu tự động sang schema mới, KHÔNG có nghĩa các chức năng sao lưu bị khóa.'
+    },
+    coursemap: {
+      title: 'Course Dependency Map (Đồ thị tiên quyết)',
+      where: 'academy/planner?mode=graph',
+      category: 'academic',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Hiển thị toàn bộ mạng tiên quyết CTĐT (chỉ đọc). Khác với Sơ đồ gia phả ngang dùng để xếp lịch theo từng kỳ.',
+      what: 'Bản đồ phụ thuộc toàn bộ môn học trong CTĐT theo chế độ chỉ đọc (Read-Only on S.prog), hỗ trợ chuyển góc nhìn Chuỗi dây, Mã 1xx → 4xx, Curriculum (Nhóm / Kỳ) và gom riêng Môn độc lập.',
+      intent: 'Nhiều bạn hay nhầm màn hình này với Sơ đồ gia phả ngang. Mình giữ cả hai vì chúng trả lời hai câu hỏi khác nhau: Course Map giúp hiểu "môn nào mở khóa môn nào trong cả chương trình", còn Gia phả ngang giúp xếp "kỳ nào học môn nào".',
+      steps: [
+        'Chọn chế độ "Mã 1xx → 4xx" nếu muốn xem theo cấp năm học, hoặc "Chuỗi dây" để nhìn rõ luồng phụ thuộc.',
+        'Bấm vào một môn bất kỳ để tô sáng dây tiên quyết (xanh dương/cyan), môn mở khóa (xanh lá) và song hành (cam).',
+        'Kiểm tra block "Môn độc lập" ở phía dưới để xem các môn không có tiên quyết nào.'
+      ],
+      goal: 'Nắm toàn cảnh cấu trúc môn học trước khi sang màn hình Sơ đồ gia phả ngang để xếp thời khóa biểu từng kỳ.',
+      deepNote: 'Course Dependency Map không chỉnh sửa trực tiếp dữ liệu S.prog. Nếu thấy một môn bị đánh dấu sai trạng thái, quay lại Danh sách môn hoặc nhập bảng điểm để cập nhật nguồn dữ liệu chung.'
+    },
+    skillcanvas: {
+      title: 'Skill Tree Canvas (Cây kỹ năng)',
+      where: 'engineering/skills',
+      category: 'engineering',
+      complexity: 'high',
+      risk: 'medium',
+      version: '1.0',
+      quickTip: 'XP phản ánh hoạt động luyện tập; nó KHÔNG tự động chứng nhận Mastery (cần đánh giá & bằng chứng phù hợp).',
+      what: 'Bản đồ 20 node kỹ năng tương tác có lưu tự động cục bộ, cho phép bấm vào từng node để xem chi tiết, cấp độ và liên kết ở panel Inspector.',
+      intent: 'Mình tách riêng XP (điểm hoạt động luyện tập) khỏi Mastery (mức độ làm chủ thực tế) để tránh ảo giác "cứ tích điểm là đã giỏi". Một kỹ năng chỉ thực sự vững khi có dự án, bài kiểm tra hoặc minh chứng cụ thể.',
+      steps: [
+        'Bấm vào một node trên canvas để mở Inspector xem mô tả, trạng thái và XP luyện tập.',
+        'Ghi nhận minh chứng thực tế (dự án, repo, báo cáo) bên Kho minh chứng (engineering/evidence) và đối chiếu tại Ma trận năng lực.',
+        'Mở menu "Quản trị & Dữ liệu" chỉ khi bạn cần thao tác cấu trúc node hoặc xuất dữ liệu riêng của canvas.'
+      ],
+      goal: 'Theo dõi song song quá trình luyện tập (XP) và năng lực được kiểm chứng (Mastery + Evidence) thay vì chỉ nhìn một con số.',
+      deepNote: 'Skill Tree Canvas dùng dữ liệu cô lập (Isolated) tự động lưu trong trình duyệt. Việc cộng XP hoạt động không tự nâng Mastery nếu chưa có đánh giá và bằng chứng phù hợp.'
+    },
+    home_mit: {
+      title: 'Command Home & MITs hôm nay (T0–T3)',
+      where: 'home → Quick Home / MITs hôm nay',
+      category: 'daily',
+      complexity: 'low',
+      risk: 'medium',
+      version: '1.0',
+      quickTip: 'Chỉ chọn 1–3 việc quan trọng nhất (MIT) mỗi ngày; tránh tạo trùng việc giữa Home và Quest Board.',
+      what: 'Danh sách việc ưu tiên cao nhất trong ngày (MIT phân tầng T0–T3) ngay trên bảng điều khiển nhanh, đồng bộ hoàn thành với S.dones và phát sự kiện sang Quest Board.',
+      intent: 'Mình muốn mở PEOS lên là thấy ngay việc cần làm hôm nay mà không bị ngợp giữa hàng chục module. Tốt nhất là giữ ít MIT thôi, nhưng việc nào ghi ra thì làm dứt điểm.',
+      steps: [
+        'Mỗi sáng chọn tối đa 1–3 MIT ưu tiên cao (T0–T1) cần hoàn thành trong ngày.',
+        'Đánh dấu hoàn thành ngay khi xong để ghi nhận vào S.dones và kích hoạt sự kiện thưởng.',
+        'Mở Quest Board để đối chiếu xem mục đó đã được ghi nhận hay chưa, tránh tạo bản sao.'
+      ],
+      goal: 'Bắt đầu ngày mới rõ ràng, giảm chuyển màn hình và giữ lịch sử hoàn thành đồng nhất giữa Home và Quest Board.',
+      deepNote: 'Cơ chế chống cộng EXP 2 lần dựa trên khóa định danh sự kiện (awardedEvents) ở phía mã nguồn. Khi dùng thật trên trình duyệt sau khi cập nhật hoặc reload, bạn vẫn nên kiểm tra lại thanh EXP một lần cho chắc chắn.'
+    },
+    questboard: {
+      title: 'Quest Board · Level & Đổi thưởng',
+      where: 'rpg → Quest Board',
+      category: 'gamification',
+      complexity: 'medium',
+      risk: 'medium',
+      version: '1.0',
+      quickTip: 'Nhận thưởng theo từng nhiệm vụ sau khi hoàn thành; hệ thống dùng cơ chế chống cộng EXP trùng cho cùng một sự kiện.',
+      what: 'Bảng nhiệm vụ theo tần suất (Ngày / Tuần / Tháng / Mục tiêu) quy đổi tiến độ hoạt động thành XP, Level và phần thưởng tự đặt.',
+      intent: 'Mình giữ phần game hóa để tạo động lực duy trì nhịp học đều mỗi ngày — coi XP là thước đo sự chăm chỉ, không thay thế cho kết quả điểm số hay năng lực thực tế.',
+      steps: [
+        'Lọc nhiệm vụ theo tab tần suất (Hằng ngày / Hàng tuần...) và bật "Ẩn đã hoàn thành" cho gọn.',
+        'Sau khi xong việc thật (MIT, thói quen, phiên học), bấm "Claim thưởng" hoặc "Nhận tất cả".',
+        'Dùng nút "Tổng kết tuần" cuối tuần để xem lại nhịp độ thực hiện.'
+      ],
+      goal: 'Duy trì thói quen đều đặn và nhìn lại thành quả theo tuần một cách nhẹ nhàng, không bị ám ảnh bởi cày điểm.',
+      deepNote: 'Các sự kiện MIT hoàn thành đã được thêm kiểm tra chống ghi nhận lặp (awardedEvents). Tuy vậy, không nên tự nhập thêm bản sao nhiệm vụ trùng với MIT đã có trên Home.'
+    },
+    rpg_quest: {
+      title: 'Liên kết Đếm ngược & Nhiệm vụ lặp lại',
+      where: 'rpg / quest',
+      category: 'gamification',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Gắn các mốc đếm ngược quan trọng với nhiệm vụ lặp lại để khỏi quên chuẩn bị dần từng ngày.',
+      what: 'Cầu nối giữa các mốc hạn chót (thi, nộp đồ án, học bổng) và các thói quen/nhiệm vụ lặp lại chuẩn bị cho mốc đó.',
+      intent: 'Đếm ngược mà chỉ để đó nhìn số ngày giảm dần rất dễ gây lo lắng. Mình muốn nối thẳng nó vào việc nhỏ làm lặp lại hằng ngày để có cảm giác chủ động.',
+      steps: [
+        'Kiểm tra các mốc đếm ngược đang chạy gần nhất.',
+        'Gắn 1–2 nhiệm vụ lặp lại ngắn (ví dụ 25 phút ôn tập) phục vụ trực tiếp cho mốc đó.'
+      ],
+      goal: 'Biến áp lực từ deadline xa thành hành động nhỏ dễ làm mỗi ngày.'
+    },
+    engmatrix: {
+      title: 'Ma trận Năng lực (Độc lập)',
+      where: 'engineering/matrix',
+      category: 'engineering',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Bảng đối chiếu kỹ năng theo miền, cấp độ và số minh chứng; tách riêng khỏi Kho minh chứng để dễ rà soát lỗ hổng.',
+      what: 'Bảng tổng hợp từng kỹ năng kỹ thuật theo miền (domain), cấp độ hiện tại và số lượng minh chứng đã được liên kết.',
+      intent: 'Nếu nhìn Skill Tree thì thấy bức tranh lớn, còn khi chuẩn bị CV hoặc chọn môn/dự án tiếp theo, mình thích nhìn dạng bảng để thấy ngay kỹ năng nào đang "chưa có minh chứng nào".',
+      steps: [
+        'Duyệt cột "Minh chứng" để tìm các kỹ năng còn bằng 0.',
+        'Bấm "Mở Kho minh chứng →" để bổ sung dự án, báo cáo hoặc repo thực tế.',
+        'Dùng kết quả này để quyết định tuần/kỳ tới nên luyện kỹ năng nào.'
+      ],
+      goal: 'Biết chính xác năng lực nào đã có bằng chứng vững và năng lực nào mới dừng ở mức tự học/luyện tập.',
+      deepNote: 'Ma trận năng lực được tách độc lập khỏi Skill Tree Canvas và Kho minh chứng nhằm tránh việc thay đổi giao diện ở một nơi làm lẫn lộn dữ liệu bằng chứng.'
+    },
+    engevidence: {
+      title: 'Kho Minh chứng (Độc lập)',
+      where: 'engineering/evidence',
+      category: 'engineering',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Lưu dự án có số liệu/repo, tài liệu và cột mốc đã đạt để làm bằng chứng thật cho CV và Mastery.',
+      what: 'Kho lưu trữ tập trung các bằng chứng cụ thể gồm Dự án có số liệu/repo, Tài liệu kỹ thuật và Cột mốc đã đạt, có bộ lọc theo loại.',
+      intent: 'Kinh nghiệm của mình là tới lúc làm CV hay phỏng vấn rất hay quên mình từng làm được gì. Gom hết dự án, link repo và báo cáo vào đây giúp chứng minh năng lực bằng kết quả thật thay vì chỉ nói xuông.',
+      steps: [
+        'Mỗi khi xong 1 đồ án, bài lab lớn hoặc chứng chỉ, thêm ngay vào Kho minh chứng kèm link hoặc số liệu cụ thể.',
+        'Dùng bộ lọc bên trái (Dự án / Tài liệu / Cột mốc) để gom nhanh khi cần viết CV.',
+        'Quay lại Ma trận Năng lực để kiểm tra số minh chứng đã khớp.'
+      ],
+      goal: 'Xây dựng sẵn một bộ hồ sơ bằng chứng (portfolio) sống, cập nhật liên tục theo từng học kỳ.',
+      deepNote: 'Kho minh chứng là cơ sở quan trọng để xác nhận Mastery — điểm XP từ luyện tập trên Skill Tree không tự thay thế cho mục này.'
+    },
+    plan_hab: {
+      title: 'Lịch & Thói quen',
+      where: 'life/schedule',
+      category: 'life',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Tách rõ Thời khóa biểu tuần cố định, sự kiện một lần và thói quen lặp lại hằng ngày để khỏi rối lịch.',
+      what: 'Khu vực quản lý tập trung lịch trình, thời khóa biểu tuần, thói quen check-in, mốc đếm ngược và đồng hồ học.',
+      intent: 'Mình từng nhét chung mọi thứ vào một danh sách nên rất nhanh rối. Chia rõ "giờ cố định hằng tuần" (TKB), "việc xảy ra 1 lần" (lịch thi/hạn nộp) và "nhịp lặp mỗi ngày" (thói quen) giúp nhìn nhẹ hơn hẳn.',
+      steps: [
+        'Nhập các tiết học/ca làm cố định vào tab Thời khóa biểu tuần.',
+        'Thêm hạn nộp hoặc lịch thi vào phần sự kiện một lần.',
+        'Dùng tab Thói quen để check-in ngắn mỗi ngày, không đặt quá nhiều thói quen cùng lúc.'
+      ],
+      goal: 'Nhìn một màn hình biết ngay hôm nay rảnh khung giờ nào và đang giữ được nhịp thói quen ra sao.'
+    },
+    knowledge_lib: {
+      title: 'Thư viện Tri thức',
+      where: 'knowledge/docs',
+      category: 'knowledge',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Gom tài liệu, ghi chú ngắn và link tham khảo về một chỗ; gắn thẻ #tag để tìm lại nhanh.',
+      what: 'Kho lưu trữ tài liệu học tập, ghi chú cá nhân và thẻ nội dung, có liên kết sang Universal Editor và Đồ thị tri thức.',
+      intent: 'Ghi chép mà để rải rác trên nhiều tab trình duyệt hay chat thì đến lúc cần không bao giờ tìm lại được. Mình dùng Thư viện này như một cái kệ sách gọn — chỉ cần tiêu đề rõ và vài thẻ #tag là đủ.',
+      steps: [
+        'Khi gặp tài liệu đáng giữ, lưu vào đây kèm 1–2 câu tóm tắt "tài liệu này giúp ích gì".',
+        'Gắn thẻ ngắn (#pid, #plc, #nhat) để lọc nhanh khi làm đồ án.',
+        'Mở Universal Editor khi cần soạn thảo dài hơn.'
+      ],
+      goal: 'Xây dựng kho ghi chú cá nhân dễ tìm lại trong vài giây thay vì phải lưu lại từ đầu.'
+    },
+    lang_jp: {
+      title: 'Du học thạc sĩ Nhật & Ngoại ngữ',
+      where: 'academy/jp',
+      category: 'language',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Theo dõi checklist hồ sơ, bản nháp Research Proposal và tiến độ ngoại ngữ trung thực theo từng mốc.',
+      what: 'Không gian theo dõi lộ trình chuẩn bị du học thạc sĩ Nhật: CV, bản nháp Research Proposal và các yêu cầu hồ sơ liên quan.',
+      intent: 'Hồ sơ du học kéo dài nhiều tháng nên rất dễ rơi rớt chi tiết nhỏ. Mình gom hết vào đây để mỗi lần có ý tưởng về đề tài nghiên cứu hay thêm dự án mới đều cập nhật thẳng vào hồ sơ.',
+      steps: [
+        'Cập nhật CV và bản nháp Research Proposal mỗi khi xong một đồ án hoặc bài lab quan trọng.',
+        'Đối chiếu tiến độ học tiếng Nhật (phút học thật, từ vựng SRS) thay vì chỉ đánh dấu cho đẹp.'
+      ],
+      goal: 'Chuẩn bị sẵn bộ khung hồ sơ thật và từng bước hoàn thiện dần từ năm 2–3.'
+    },
+    project_board: {
+      title: 'Bảng Dự án (Kanban)',
+      where: 'projects/board',
+      category: 'projects',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Chia dự án theo 3 trạng thái Ý tưởng / Đang làm / Hoàn thành; nên giới hạn số dự án Đang làm.',
+      what: 'Bảng Kanban tổng quan đọc trực tiếp từ dữ liệu dự án hiện có, hỗ trợ theo dõi trạng thái và chuyển sang Lộ trình & Mốc hoặc Hồ sơ.',
+      intent: 'Mình rất dễ nảy ý tưởng mới nên tách riêng cột "Ý tưởng" để cất đó, tránh ôm quá nhiều dự án cùng lúc khiến không cái nào về đích.',
+      steps: [
+        'Ý tưởng mới cứ thả vào cột "Ý tưởng" để không bị quên.',
+        'Chỉ giữ tối đa 1–2 dự án ở cột "Đang làm" trong cùng một giai đoạn.',
+        'Khi hoàn thành, đưa link repo/báo cáo sang Kho minh chứng để làm hồ sơ.'
+      ],
+      goal: 'Hoàn tất trọn vẹn từng dự án thay vì làm dở dang nhiều thứ song song.'
+    },
+    project_gantt: {
+      title: 'Bảng chia kế hoạch Gantt Chart',
+      where: 'projects/roadmap',
+      category: 'projects',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Dùng Gantt để nhìn chồng lấn thời gian giữa các đầu việc dự án; kết hợp Plan A/B khi cần dự phòng.',
+      what: 'Biểu đồ tiến độ theo thời gian giúp chia nhỏ giai đoạn dự án, theo dõi thời lượng và phát hiện các đoạn trùng lịch.',
+      intent: 'Với đồ án nhiều tuần (như làm mạch, lập trình, viết báo cáo), danh sách việc không cho thấy rõ việc nào đang đè lên việc nào. Mình mở Gantt khi cần phân mốc thời gian thực tế.',
+      steps: [
+        'Chia dự án thành 3–5 mốc lớn (Khảo sát, Thiết kế, Thử nghiệm, Báo cáo).',
+        'Rà soát xem có 2 mốc nặng bị dồn vào cùng tuần thi hay không.',
+        'Điều chỉnh sớm ngay khi thấy một khâu có dấu hiệu trễ.'
+      ],
+      goal: 'Chủ động điều phối tiến độ đồ án trước hạn nộp, tránh dồn hết việc vào đêm cuối.'
+    },
+    grad_plan: {
+      title: 'Lộ trình toàn khóa đến tốt nghiệp',
+      where: 'academy/planner',
+      category: 'academic',
+      complexity: 'high',
+      risk: 'medium',
+      version: '1.0',
+      quickTip: 'Chọn Mốc TN, trình độ Tiếng Anh và tải TC/kỳ để mô phỏng toàn khóa tới lúc ra trường.',
+      what: 'Khung điều phối toàn bộ các học kỳ còn lại tới mốc tốt nghiệp mục tiêu (giới hạn TC/kỳ, trình độ Tiếng Anh, mốc TN).',
+      intent: 'Mình tạo khu này để nhìn toàn cảnh từ hiện tại tới lúc ra trường trên cùng một màn hình, khỏi phải nhớ rời rạc từng môn. Đây chỉ là cách sắp xếp mình thấy dễ hình dung nhất — bạn hoàn toàn có thể chỉnh lại theo lịch trường thực tế.',
+      steps: [
+        'Chọn Mốc TN và trình độ Tiếng Anh (IELTS / IELP) hiện tại.',
+        'Đặt giới hạn TC/kỳ (mặc định 22 TC, có thể tăng lên 25 TC khi cần chạy nước rút).',
+        'Bấm "Dò ngược tốt nghiệp (22 vs 25 TC)" để xem kết quả so sánh và sơ đồ gia phả ngang.'
+      ],
+      goal: 'Biết rõ mình còn bao nhiêu kỳ học thật, kỳ nào có nguy cơ quá tải (>20 TC), và có kịp mốc tốt nghiệp dự kiến hay không.'
+    },
+    conc_sel: {
+      title: 'Chọn chuyên ngành (Tự động hóa CN / Hệ thống ĐK)',
+      where: 'academy/planner → Thanh lộ trình & Sơ đồ gia phả',
+      category: 'academic',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Dùng để thử trước hướng Tự động hóa CN hoặc Hệ thống ĐK (đến năm 3 mới cần chốt chính thức).',
+      what: 'Lưu lại hướng chuyên sâu bạn đang nghiêng về (Tự động hóa công nghiệp hoặc Hệ thống điều khiển) để bộ dò lộ trình tham chiếu.',
+      intent: 'Thực tế phải tới năm 3 mới được hướng dẫn chọn chuyên ngành chính thức, nên mình để dropdown này luôn hiện sẵn (dù chưa chọn môn chuyên sâu). Mục đích là để bạn thử trước các kịch bản chứ không ép buộc chốt sớm.',
+      steps: [
+        'Chọn 1 trong 2 hướng để thử so sánh lịch học.',
+        'Bấm lại "Dò ngược tốt nghiệp" nếu muốn cập nhật lại bảng mô phỏng.'
+      ],
+      goal: 'Chủ động nắm trước những môn chuyên sâu nào có dây tiên quyết dài (như ACE 408 → ACE 412 ở hướng CS) trước khi bước vào năm 3.'
+    },
+    backward_check: {
+      title: 'Dò ngược tốt nghiệp (22 vs 25 TC)',
+      where: 'academy/planner → Lộ trình toàn khóa',
+      category: 'academic',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Dò ngược từ mốc tốt nghiệp về hiện tại để biết hạn chót muộn nhất của các môn xương sống.',
+      what: 'Chạy mô phỏng dò ngược từ mốc tốt nghiệp về hiện tại ở 2 mức tải (22 TC và 25 TC/kỳ), đồng thời mở Timeline và Sơ đồ gia phả ngang.',
+      intent: 'Thay vì xếp xuôi từ năm 1 rồi đến năm 4 mới phát hiện thiếu kỳ, mình thích dò ngược từ đích về trước để biết "hạn chót muộn nhất" cho từng môn then chốt.',
+      steps: [
+        'Đảm bảo đã cập nhật trạng thái done cho các môn đã qua.',
+        'Bấm "Dò ngược tốt nghiệp (22 vs 25 TC)".',
+        'So sánh thẻ 22 TC vs 25 TC xem mức nào không bị quá tải hoặc trễ hạn.'
+      ],
+      goal: 'Phát hiện sớm các nút thắt cổ chai (đồ án, thực tập, môn tiên quyết dài) ngay từ 1–2 kỳ trước khi đăng ký.'
+    },
+    genealogy_map: {
+      title: 'Sơ đồ gia phả ngang',
+      where: 'academy/planner → Kết quả dò ngược',
+      category: 'academic',
+      complexity: 'medium',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Đỏ san hô = 3 đồ án bắt buộc; vàng = trục chính; nét đứt = môn linh hoạt kỳ nào học cũng được.',
+      what: 'Hiển thị trực quan các môn theo từng cột học kỳ dự kiến, tô sáng dây nối tiên quyết giữa các môn và phân biệt 4 vai trò (Đồ án TN đỏ san hô, Trục chính vàng, Nối dây thường, Linh hoạt nét đứt).',
+      intent: 'Bảng chữ dễ gây rối khi có quá nhiều môn song song. Mình vẽ sơ đồ ngang theo kỳ để bạn chỉ cần liếc mắt là thấy ngay môn nào là "xương sống" không được rớt và môn nào nhét vào kỳ nào cũng được.',
+      steps: [
+        'Nhìn trục màu vàng (#f59e0b) nối sang 3 đồ án đỏ san hô (#f43f5e) để nắm xương sống chính.',
+        'Bấm vào bất kỳ môn nào trên sơ đồ để làm nổi bật toàn bộ dây tiên quyết liên quan (bấm lại lần nữa để bỏ chọn).',
+        'Chuyển đổi giữa 22 TC / 25 TC và nút zoom để soi kỹ các kỳ đông môn.'
+      ],
+      goal: 'Hiểu nhanh thứ tự ưu tiên khi đăng ký học phần: ưu tiên giữ nhịp cho trục xương sống và 3 đồ án trước, các môn nét đứt dùng để lấp tín chỉ.'
+    },
+    longest_chain: {
+      title: 'Nút Chuỗi dài nhất (9 kỳ)',
+      where: 'academy/planner → Thanh công cụ Sơ đồ gia phả ngang',
+      category: 'academic',
+      complexity: 'low',
+      risk: 'low',
+      version: '1.0',
+      quickTip: 'Bật/tắt đối chiếu chuỗi gốc 9 kỳ bắt buộc (ACE 493) và nhánh CS 8 kỳ (ACE 412).',
+      what: 'Bật/tắt khung đối chiếu 2 chuỗi tiên quyết dài nhất thực sự trong dữ liệu CTĐT (PROG0).',
+      intent: 'Vì sơ đồ gia phả mặc định chỉ dò các môn chưa học và ưu tiên chuỗi bắt buộc (bỏ qua chuyên sâu tự chọn), nhiều bạn sẽ thắc mắc chuỗi đầy đủ gốc thực sự dài bao nhiêu kỳ. Nút này giúp kiểm chứng ngay mà không làm rối sơ đồ chính.',
+      steps: [
+        'Bấm "🔍 Chuỗi dài nhất (9 kỳ)" khi muốn xem toàn bộ chuỗi gốc từ MATH 111.',
+        'Đối chiếu Chuỗi #1 (bắt buộc tới ACE 493 — 9 kỳ) với Chuỗi #2 (tự chọn hướng CS tới ACE 412 — 8 kỳ).',
+        'Bấm lại để thu gọn khi tiếp tục xếp lịch.'
+      ],
+      goal: 'Tự tính toán xem nếu chọn hướng CS có ACE 408 → ACE 412 thì có ảnh hưởng tới kế hoạch 4 năm hay không.'
+    },
+    fast_grade: {
+      title: 'Nhập điểm nhanh & Dán bảng điểm web trường',
+      where: 'academy/planner → Thanh thao tác trên cùng',
+      category: 'academic',
+      complexity: 'medium',
+      risk: 'high',
+      version: '1.0',
+      quickTip: 'Luôn bấm "Xem trước" trước khi áp dụng để kiểm tra mã môn và các môn không tính GPA (PED, IELP).',
+      what: 'Cho phép cập nhật điểm trực tiếp hoặc dán nguyên bảng điểm copy từ cổng thông tin trường, có nút "Xem trước" trước khi ghi.',
+      intent: 'Gõ tay từng môn rất tốn công và dễ sai. Mình thêm bước xem trước để bạn kiểm tra kỹ mã môn, điểm chữ, và đảm bảo các môn không tính GPA (như PED, IELP) không làm lệch trung bình.',
+      steps: [
+        'Copy bảng điểm từ web trường và dán vào ô nhập.',
+        'Bấm "Xem trước" để rà soát các dòng sẽ thay đổi.',
+        'Xác nhận áp dụng khi mọi thứ đã khớp.'
+      ],
+      goal: 'Đồng bộ nhanh toàn bộ lịch sử học tập sang Sơ đồ gia phả & tính GPA chính xác mà không sợ ghi đè nhầm.'
+    },
+    course_status: {
+      title: 'Danh sách môn & Đổi trạng thái tại dòng',
+      where: 'academy/grades & academy/planner',
+      category: 'academic',
+      complexity: 'low',
+      risk: 'medium',
+      version: '1.0',
+      quickTip: 'Đổi trực tiếp trạng thái từng môn ngay trên dòng; sơ đồ gia phả và kế hoạch sẽ tự cập nhật theo.',
+      what: 'Cho phép đổi trực tiếp trạng thái (Chưa học / Đang học / Đã xong) và điểm từng môn ngay trên dòng mà không đóng khung danh sách.',
+      intent: 'Mình muốn thao tác sửa trạng thái nhẹ nhàng nhất có thể — mỗi khi xong một môn chỉ cần 1 click, toàn bộ sơ đồ gia phả và kế hoạch tự cập nhật theo.',
+      steps: [
+        'Mở nhóm môn cần cập nhật.',
+        'Đổi trạng thái hoặc nhập điểm trực tiếp ở ô bên cạnh mã môn.'
+      ],
+      goal: 'Giữ trạng thái môn luôn sát thực tế để PEOS dò ngược và cảnh báo đúng các môn còn lại.'
+    }
+  };
+
+  function escHtml(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function injectCss(){
+    if(document.getElementById('peos-tips-css'))return;
+    var st=document.createElement('style');
+    st.id='peos-tips-css';
+    st.textContent=
+      '.peos-tip-btn{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:999px;border:1px solid rgba(148,163,184,.55);background:rgba(148,163,184,.12);color:var(--mut,#94a3b8);font-size:10.5px;font-weight:700;cursor:pointer;margin-left:4px;padding:0;line-height:1;vertical-align:middle;transition:all .15s}'+
+      '.peos-tip-btn:hover{border-color:var(--ac,#38bdf8);color:var(--ac,#38bdf8);background:rgba(56,189,248,.16)}'+
+      '.peos-tip-meta{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}'+
+      '.peos-tip-pill{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:var(--mut,#94a3b8);background:rgba(148,163,184,.08)}'+
+      '.peos-tip-pill.risk-high{border-color:rgba(244,63,94,.55);color:#fb7185;background:rgba(244,63,94,.12)}'+
+      '.peos-tip-pill.risk-medium{border-color:rgba(245,158,11,.5);color:#fbbf24;background:rgba(245,158,11,.1)}'+
+      '#peos-tip-modal{position:fixed;inset:0;z-index:10020;background:rgba(2,6,23,.68);display:flex;align-items:center;justify-content:center;padding:16px}'+
+      '.peos-tip-card{width:min(560px,95vw);max-height:86vh;overflow:auto;background:var(--card,#0f172a);color:var(--ink,#f1f5f9);border:1px solid var(--ln,#334155);border-radius:14px;padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-size:13px;line-height:1.55}'+
+      '.peos-tip-card h3{margin:0 0 2px;font-size:15px}'+
+      '.peos-tip-sub{font-size:11.5px;color:var(--mut,#94a3b8);margin-bottom:6px}'+
+      '.peos-tip-sec{margin-top:9px;padding:8px 10px;border-radius:9px;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.18)}'+
+      '.peos-tip-sec b{display:block;font-size:11.5px;margin-bottom:3px;color:var(--ac,#38bdf8)}'+
+      '.peos-tip-sec ol{margin:3px 0 0;padding-left:18px}'+
+      '.peos-guide-tips{margin-top:16px;padding-top:14px;border-top:1px solid var(--ln,#334155)}'+
+      '.peos-guide-tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:10px}'+
+      '.peos-guide-tip-item{background:var(--card,#0f172a);border:1px solid var(--ln,#334155);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.5}'+
+      '.peos-guide-tip-item h4{margin:0 0 3px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:6px}'+
+      '.peos-guide-tip-item ol{margin:4px 0;padding-left:18px}'+
+      '.peos-guide-deep{margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.22);font-size:11.5px}';
+    document.head.appendChild(st);
+  }
+
+  function metaHtml(t){
+    var rCls=t.risk==='high'?'risk-high':t.risk==='medium'?'risk-medium':'';
+    return '<div class="peos-tip-meta">'+
+      '<span class="peos-tip-pill">'+escHtml(t.category||'general')+'</span>'+
+      '<span class="peos-tip-pill">độ phức tạp: '+escHtml(t.complexity||'low')+'</span>'+
+      '<span class="peos-tip-pill '+rCls+'">rủi ro: '+escHtml(t.risk||'low')+'</span>'+
+      '<span class="peos-tip-pill">v'+escHtml(t.version||'1.0')+'</span>'+
+    '</div>';
+  }
+
+  function closeModal(){
+    var m=document.getElementById('peos-tip-modal');
+    if(m)m.remove();
+  }
+
+  function openTip(id){
+    injectCss();
+    var t=TIPS[id];if(!t)return;
+    closeModal();
+    var ov=document.createElement('div');
+    ov.id='peos-tip-modal';
+    ov.onclick=function(e){if(e.target===ov)closeModal();};
+    var openGuideJs='PEOS_TIPS.close();if(globalThis.PEOS_UX&&PEOS_UX.jump)PEOS_UX.jump(\'system/settings?mode=guide\',\'guide\');';
+    ov.innerHTML=
+      '<div class="peos-tip-card" role="dialog" aria-modal="true">'+
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'+
+          '<div><h3>? '+escHtml(t.title)+'</h3><div class="peos-tip-sub">Vị trí: <code>'+escHtml(t.where)+'</code> · Gợi ý theo góc nhìn tác giả (không nhất thiết là cách dùng duy nhất)</div>'+metaHtml(t)+'</div>'+
+          '<button type="button" class="chip" onclick="PEOS_TIPS.close()">Đóng</button>'+
+        '</div>'+
+        '<div class="peos-tip-sec"><b>Nút / khu vực này dùng để làm gì?</b>'+escHtml(t.what)+'</div>'+
+        '<div class="peos-tip-sec"><b>Ý đồ &amp; cảm nghĩ của mình</b>'+escHtml(t.intent)+'</div>'+
+        '<div class="peos-tip-sec"><b>Các bước gợi ý</b><ol>'+t.steps.map(function(s){return '<li>'+escHtml(s)+'</li>';}).join('')+'</ol></div>'+
+        '<div class="peos-tip-sec"><b>Kết quả mong muốn đạt được</b>'+escHtml(t.goal)+'</div>'+
+        (t.deepNote?'<div class="peos-guide-deep"><b>Ghi chú chuyên sâu &amp; an toàn dữ liệu:</b> '+escHtml(t.deepNote)+'</div>':'')+
+        '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">'+
+          '<button type="button" class="chip on" onclick="'+escHtml(openGuideJs)+'">Xem tổng hợp ở Bản đồ hướng dẫn →</button>'+
+        '</div>'+
+      '</div>';
+    document.body.appendChild(ov);
+  }
+
+  function btnHtml(id){
+    var t=TIPS[id];if(!t)return '';
+    var tipTitle=t.quickTip||t.title;
+    var jsClick='event.stopPropagation();event.preventDefault();PEOS_TIPS.open(\''+id+'\')';
+    return '<button type="button" class="peos-tip-btn" title="'+escHtml(tipTitle)+'" aria-label="Hướng dẫn '+escHtml(t.title)+'" onclick="'+escHtml(jsClick)+'">?</button>';
+  }
+
+  function renderGuideSection(){
+    var cards=Object.keys(TIPS).map(function(k,idx){
+      var t=TIPS[k];
+      var jsClick='PEOS_TIPS.open(\''+k+'\')';
+      return '<article class="peos-guide-tip-item">'+
+        '<h4><span>'+(idx+1)+'. '+escHtml(t.title)+'</span><button type="button" class="peos-tip-btn" onclick="'+escHtml(jsClick)+'" title="'+escHtml(t.quickTip||'Mở popup')+'">?</button></h4>'+
+        '<div class="mut" style="font-size:11px"><code>'+escHtml(t.where)+'</code></div>'+
+        metaHtml(t)+
+        (t.quickTip?'<div style="margin:4px 0 6px;font-size:12px"><i>Tóm tắt nhanh:</i> '+escHtml(t.quickTip)+'</div>':'')+
+        '<div><b>Dùng để:</b> '+escHtml(t.what)+'</div>'+
+        '<div style="margin-top:4px"><b>Ý đồ của mình:</b> '+escHtml(t.intent)+'</div>'+
+        '<div style="margin-top:4px"><b>Các bước gợi ý:</b><ol>'+t.steps.map(function(s){return '<li>'+escHtml(s)+'</li>';}).join('')+'</ol></div>'+
+        '<div style="margin-top:4px"><b>Kết quả mong muốn:</b> '+escHtml(t.goal)+'</div>'+
+        (t.deepNote?'<div class="peos-guide-deep"><b>Lưu ý chuyên sâu:</b> '+escHtml(t.deepNote)+'</div>':'')+
+      '</article>';
+    }).join('');
+    return '<section class="peos-guide-tips" aria-label="Hướng dẫn chi tiết &amp; Ý đồ thiết kế">'+
+      '<h3 style="margin:0 0 4px;font-size:15px">💡 Hướng dẫn chi tiết &amp; Ý đồ thiết kế (tổng hợp từ các nút <code>?</code>)</h3>'+
+      '<p class="mut" style="margin:0;font-size:12px">Đây là cách sử dụng mà mình nghĩ là hợp lý và dễ hiểu nhất khi thiết kế từng nút — không nhất thiết là cách dùng đúng duy nhất, bạn cứ linh hoạt tùy nhu cầu học thực tế.</p>'+
+      '<div class="peos-guide-tips-grid">'+cards+'</div>'+
+    '</section>';
+  }
+
+  global.PEOS_TIPS = { TIPS:TIPS, open:openTip, close:closeModal, btn:btnHtml, renderGuideSection:renderGuideSection, injectCss:injectCss };
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',injectCss);}else{injectCss();}
+})(window);
 </script>
 </body>
 </html>
