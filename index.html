@@ -25437,7 +25437,7 @@ var cloudP=cloudInit();
   var _tab = 'pool'; // 'insp' | 'pool'
   var _previewOn = false;
   var _multiTerm = false;
-  var _poolFilter = 'all'; // 'all' | 'ready' | 'new' | 'locked'
+  var _poolFilter = 'new'; // 'all' | 'new' | 'carry' | 'placed' | 'locked'
   var SPINE_SET = {'MATH 111':1,'MATH 112':1,'ECE 201':1,'ECE 211':1,'ACE 391':1,'ACE 392':1,'ACE 491':1,'ACE 492':1,'ACE 493':1};
 
   function escH(s){
@@ -25488,9 +25488,12 @@ var cloudP=cloudInit();
 
   /**
    * Pure read-only simulation:
-   * Given baseProg (S.prog), planTerms (P.terms), terms list, pivotTermId, and multiTerm flag,
-   * returns unlocked courses for the next term (T+1), newly unlocked courses (with unlock reason),
-   * total available credits, mandatory readiness, and creditHealth status.
+   * Splits eligible courses into 3 crystal-clear buckets:
+   *  - newlyUnlocked: newly unlocked ONLY because pivot term T (and/or prior terms in multiTerm mode) completes
+   *  - carryUnplaced: already eligible right now AND not yet placed in any term
+   *  - placedElsewhere: already placed in another term in planTerms
+   *  - locked: still missing prerequisites after pivot term T
+   * Health threshold (<10 / <12 / 12-14 / >=15) uses newlyUnlocked + carryUnplaced.
    */
   function simulateAfterTerm(baseProg, planTerms, terms, pivotTermId, multiTerm){
     baseProg = arr(baseProg);
@@ -25500,8 +25503,12 @@ var cloudP=cloudInit();
     for(var i=0;i<terms.length;i++){ if(terms[i] && terms[i].id === pivotTermId){ pIdx = i; break; } }
     if(pIdx < 0) pIdx = 0;
 
-    var assumedDone = {};
-    var realDone = {};
+    var placedMap = {};
+    Object.keys(planTerms).forEach(function(tid){
+      arr(planTerms[tid]).forEach(function(code){ if(code) placedMap[norm(code)] = tid; });
+    });
+
+    var realDone = {}, assumedDone = {};
     baseProg.forEach(function(c){
       if(!c || !c.code) return;
       var nc = norm(c.code);
@@ -25509,22 +25516,20 @@ var cloudP=cloudInit();
       else if(c.st === 'doing'){ assumedDone[nc] = true; }
     });
 
-    // Gather codes scheduled in pivot term (or up through pivot term if multiTerm is enabled)
     var startI = multiTerm ? 0 : pIdx;
     for(var j=startI; j<=pIdx; j++){
       var tid = (terms[j] || {}).id;
-      var list = arr(planTerms[tid]);
-      list.forEach(function(code){ if(code) assumedDone[norm(code)] = true; });
+      arr(planTerms[tid]).forEach(function(code){ if(code) assumedDone[norm(code)] = true; });
     }
 
     var byNorm = {};
     baseProg.forEach(function(c){ if(c && c.code) byNorm[norm(c.code)] = c; });
 
-    var readyNow = [], newlyUnlocked = [], locked = [];
+    var newlyUnlocked = [], carryUnplaced = [], placedElsewhere = [], locked = [];
     baseProg.forEach(function(c){
       if(!c || !c.code || realDone[norm(c.code)]) return;
       var nc = norm(c.code);
-      if(assumedDone[nc]) return; // already completed or planned up to pivot
+      if(assumedDone[nc]) return;
       var pres = parsePreCodes(c.pre).filter(function(p){ return !!byNorm[p.code]; });
       var metReal = pres.every(function(p){ return !!realDone[p.code]; });
       var missingAfter = pres.filter(function(p){ return !assumedDone[p.code]; });
@@ -25534,33 +25539,39 @@ var cloudP=cloudInit();
         cr: Number(c.cr) || 0,
         mand: isMandatory(c),
         isSpine: !!SPINE_SET[c.code],
+        placedIn: placedMap[nc] || '',
         missing: missingAfter.map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; })
       };
       if(missingAfter.length === 0){
         if(!metReal){
-          var unlockedBy = pres.filter(function(p){ return !realDone[p.code] && assumedDone[p.code]; })
-                               .map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
-          item.unlockedBy = unlockedBy;
+          item.unlockedBy = pres.filter(function(p){ return !realDone[p.code] && assumedDone[p.code]; })
+                                .map(function(p){ return byNorm[p.code] ? byNorm[p.code].code : p.raw; });
           newlyUnlocked.push(item);
+        } else if(item.placedIn){
+          placedElsewhere.push(item);
         } else {
-          readyNow.push(item);
+          carryUnplaced.push(item);
         }
       } else {
         locked.push(item);
       }
     });
 
-    var avail = readyNow.concat(newlyUnlocked);
-    var availCr = avail.reduce(function(a,x){ return a + x.cr; }, 0);
+    var newCr = newlyUnlocked.reduce(function(a,x){ return a + x.cr; }, 0);
+    var carryCr = carryUnplaced.reduce(function(a,x){ return a + x.cr; }, 0);
+    var availCr = newCr + carryCr;
+    var avail = newlyUnlocked.concat(carryUnplaced);
     var mandReady = avail.filter(function(x){ return x.mand; });
     var health = creditHealth(availCr, mandReady.length);
-    var nextTerm = terms[pIdx + 1] || null;
     return {
       pivotTerm: terms[pIdx] || null,
-      nextTerm: nextTerm,
-      readyNow: readyNow,
+      nextTerm: terms[pIdx + 1] || null,
       newlyUnlocked: newlyUnlocked,
+      carryUnplaced: carryUnplaced,
+      placedElsewhere: placedElsewhere,
       locked: locked,
+      newCr: newCr,
+      carryCr: carryCr,
       availCount: avail.length,
       availCr: availCr,
       mandReadyCount: mandReady.length,
@@ -25574,15 +25585,18 @@ var cloudP=cloudInit();
     st.id = 'peos-wb-css';
     st.textContent =
       '.peos-wb{border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--card);margin-bottom:10px}'+
-      '.peos-wb-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;margin-top:10px;align-items:start}'+
+      '.peos-wb-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.18);font-size:12px}'+
+      '.peos-wb-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;margin-top:10px;align-items:start}'+
       '@media(max-width:980px){.peos-wb-grid{grid-template-columns:1fr}}'+
       '.peos-wb-matrix{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:8px;overflow-x:auto}'+
       '@media(max-width:720px){.peos-wb-matrix{grid-template-columns:repeat(2,minmax(130px,1fr))}}'+
-      '.peos-wb-cell{border:1px solid var(--ln);border-radius:9px;padding:7px;background:var(--bg);min-height:92px;display:flex;flex-direction:column;gap:4px}'+
-      '.peos-wb-cell.is-target{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.35)}'+
+      '.peos-wb-cell{border:1px solid var(--ln);border-radius:9px;padding:7px;background:var(--bg);min-height:94px;display:flex;flex-direction:column;gap:4px}'+
+      '.peos-wb-cell.is-current{border:2px solid #38bdf8;background:rgba(14,165,233,.11);box-shadow:0 0 0 2px rgba(56,189,248,.22),0 6px 18px rgba(14,165,233,.16)}'+
+      '.peos-wb-cell.is-target:not(.is-current){border-color:#a855f7;box-shadow:0 0 0 1px rgba(168,85,247,.35)}'+
+      '.peos-wb-cur-badge{display:inline-block;padding:1px 6px;border-radius:999px;background:#0284c7;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.2px;margin-bottom:2px;align-self:flex-start}'+
       '.peos-wb-cell-hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;gap:4px}'+
       '.peos-wb-chip{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 6px;border-radius:6px;border:1px solid var(--ln);background:var(--card);font-size:11px;cursor:pointer;text-align:left}'+
-      '.peos-wb-chip.is-sel{border-color:#38bdf8;background:rgba(56,189,248,.14)}'+
+      '.peos-wb-chip.is-sel{border-color:#38bdf8;background:rgba(56,189,248,.16)}'+
       '.peos-wb-chip.is-cap{border-color:#f43f5e}'+
       '.peos-wb-chip.is-spine{border-color:#f59e0b}'+
       '.peos-wb-chip.is-done{opacity:.68;border-style:dashed;border-color:#34d399}'+
@@ -25630,6 +25644,50 @@ var cloudP=cloudInit();
     if(typeof global.draw === 'function') global.draw();
   }
 
+  function setCurrentTerm(tid){
+    var P = getPlan();
+    P.cur = tid;
+    _targetTerm = tid;
+    if(typeof global.save === 'function') global.save();
+    if(typeof global.draw === 'function') global.draw();
+  }
+
+  function setEnglish(val){
+    var S = global.S || {};
+    if(!S.set) S.set = {};
+    if(String(val).indexOf('ielts:') === 0){
+      S.set.engMode = 'ielts';
+      S.set.ieltsScore = parseFloat(val.split(':')[1]);
+    } else {
+      S.set.engMode = 'ielp';
+      S.set.ielpLv = parseInt(val.split(':')[1], 10);
+    }
+    global.gradBackPrev = null;
+    if(typeof global.save === 'function') global.save();
+    if(typeof global.draw === 'function') global.draw();
+  }
+
+  function openLegacySection(matchText){
+    global._legacyToolsOpen = true;
+    if(typeof global.draw === 'function') global.draw();
+    setTimeout(function(){
+      var det = document.getElementById('peos-legacy-tools');
+      if(det){
+        det.open = true;
+        if(matchText){
+          var els = det.querySelectorAll('h2, h3, summary, button');
+          for(var i=0;i<els.length;i++){
+            if((els[i].textContent||'').indexOf(matchText) >= 0){
+              els[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+              return;
+            }
+          }
+        }
+        det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  }
+
   function copyTargetTerm(){
     var P = getPlan(), terms = getTerms();
     var tid = _targetTerm || P.cur || (terms[0] && terms[0].id) || '';
@@ -25653,8 +25711,9 @@ var cloudP=cloudInit();
     var prog = arr(S.prog);
     var P = getPlan();
     var terms = getTerms();
+    var curId = (P.cur && terms.some(function(t){ return t.id === P.cur; })) ? P.cur : ((terms[0] && terms[0].id) || '');
     if(!_targetTerm || !terms.some(function(t){ return t.id === _targetTerm; })){
-      _targetTerm = P.cur && terms.some(function(t){ return t.id === P.cur; }) ? P.cur : ((terms[0] && terms[0].id) || '');
+      _targetTerm = curId;
     }
     var byCode = {}, byNorm = {}, unlocksMap = {};
     prog.forEach(function(c){ if(c && c.code){ byCode[c.code] = c; byNorm[norm(c.code)] = c; unlocksMap[norm(c.code)] = []; } });
@@ -25662,6 +25721,33 @@ var cloudP=cloudInit();
       if(!c || !c.pre) return;
       parsePreCodes(c.pre).forEach(function(p){ if(unlocksMap[p.code]) unlocksMap[p.code].push(c.code); });
     });
+
+    // Top important controls (always visible outside collapsed legacy tools)
+    var stSet = S.set || {};
+    var engVal = (stSet.engMode === 'ielp')
+      ? ('ielp:' + (Number(stSet.ielpLv) || 1))
+      : ((Number(stSet.ieltsScore || 6) < 6) ? 'ielts:5.5' : 'ielts:6.0');
+    var curOpts = terms.map(function(t){
+      return '<option value="' + escH(t.id) + '"' + (t.id === curId ? ' selected' : '') + '>' + escH(t.label) + '</option>';
+    }).join('');
+    var engOpts = [
+      ['ielts:6.0','IELTS ≥ 6.0'],
+      ['ielts:5.5','IELTS 5.5 (xong IELP 5)'],
+      ['ielp:5','Đang học IELP Lv 5'],
+      ['ielp:4','Đang học IELP Lv 4'],
+      ['ielp:3','Đang học IELP Lv 3'],
+      ['ielp:2','Đang học IELP Lv 2'],
+      ['ielp:1','Đang học IELP Lv 1']
+    ].map(function(o){
+      return '<option value="' + o[0] + '"' + (engVal === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('');
+
+    var controlsBar = '<div class="peos-wb-controls">'
+      + '<label style="display:inline-flex;align-items:center;gap:5px"><b>📍 Kỳ hiện tại:</b><select style="font-weight:600;padding:2px 6px" onchange="PEOS_WORKBENCH.setCurrent(this.value)">' + curOpts + '</select></label>'
+      + '<label style="display:inline-flex;align-items:center;gap:5px"><b>Tiếng Anh:</b><select style="padding:2px 6px" onchange="PEOS_WORKBENCH.setEnglish(this.value)">' + engOpts + '</select></label>'
+      + '<button type="button" class="chip" onclick="PEOS_WORKBENCH.openLegacy(\'So sánh\')" title="Mở nhanh phần so sánh lịch đăng ký môn">⚖️ So sánh ĐK môn</button>'
+      + '<button type="button" class="chip" onclick="if(typeof go===\'function\'){go(\'data\');}else{PEOS_WORKBENCH.openLegacy(\'CTĐT\');}" title="Mở nhanh khu vực nhập chương trình đào tạo / dữ liệu">📥 Nhập CTĐT</button>'
+      + '</div>';
 
     var sim = simulateAfterTerm(prog, P.terms, terms, _targetTerm, _multiTerm);
     var previewBanner = '';
@@ -25672,18 +25758,18 @@ var cloudP=cloudInit();
       }).join('');
       previewBanner = '<div class="peos-wb-preview-bar">'
         + '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">'
-        +   '<span><b>🔮 Đang ở chế độ giả định (chưa lưu vào dữ liệu thật)</b> · Mốc: <b>' + escH((sim.pivotTerm && sim.pivotTerm.label) || _targetTerm) + '</b>' + (_multiTerm ? ' (tích lũy nhiều kỳ)' : ' → <b>' + escH((sim.nextTerm && sim.nextTerm.label) || 'kỳ sau') + '</b>') + '</span>'
-        +   '<span style="font-weight:700;color:' + h.color + '">' + sim.availCount + ' môn · ' + sim.availCr + ' TC · ' + escH(h.label) + '</span>'
+        +   '<span><b>🔮 Giả định (chưa lưu)</b> · Mốc: <b>' + escH((sim.pivotTerm && sim.pivotTerm.label) || _targetTerm) + '</b>' + (_multiTerm ? ' (tích lũy nhiều kỳ)' : ' → <b>' + escH((sim.nextTerm && sim.nextTerm.label) || 'kỳ sau') + '</b>') + '</span>'
+        +   '<span style="font-weight:700;color:' + h.color + '">Mới mở ' + sim.newlyUnlocked.length + ' (' + sim.newCr + ' TC) + Tồn chưa xếp ' + sim.carryUnplaced.length + ' (' + sim.carryCr + ' TC) = ' + sim.availCr + ' TC · ' + escH(h.label) + '</span>'
         + '</div>'
-        + '<div style="margin-top:4px;font-size:11.5px">Mới mở khóa nhờ giả định (' + sim.newlyUnlocked.length + ' môn): ' + (newNames || '<span class="mut">chưa mở thêm môn mới nào</span>') + (sim.newlyUnlocked.length > 8 ? ' …' : '') + '</div>'
+        + '<div style="margin-top:4px;font-size:11.5px">Mới mở khóa nhờ giả định: ' + (newNames || '<span class="mut">chưa mở thêm môn mới</span>') + (sim.newlyUnlocked.length > 8 ? ' …' : '') + ' · <span class="mut">(' + sim.placedElsewhere.length + ' môn đủ ĐK đã xếp sẵn ở kỳ khác không cộng trùng)</span></div>'
         + '</div>';
     }
 
-    // Matrix cells (show up to 16 terms cleanly)
     var cells = terms.slice(0, 16).map(function(t){
       var list = arr(P.terms && P.terms[t.id]);
       var totCr = list.reduce(function(a, code){ return a + ((byCode[code] && Number(byCode[code].cr)) || 0); }, 0);
       var h = creditHealth(totCr, list.filter(function(code){ return isMandatory(byCode[code]); }).length);
+      var isCur = (t.id === curId);
       var chips = list.map(function(code){
         var c = byCode[code] || { code: code, cr: 0, st: 'todo' };
         var isCap = (code === 'ACE 491' || code === 'ACE 492' || code === 'ACE 493');
@@ -25692,7 +25778,8 @@ var cloudP=cloudInit();
         return '<button type="button" class="' + cls + '" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(code) + '\',\'' + escH(t.id) + '\')">'
           + '<span><b>' + escH(code) + '</b></span><span class="mut">' + (c.cr||0) + (c.st==='done'?' ✓':'') + '</span></button>';
       }).join('');
-      return '<div class="peos-wb-cell' + (t.id === _targetTerm ? ' is-target' : '') + '">'
+      return '<div class="peos-wb-cell' + (isCur ? ' is-current' : '') + (t.id === _targetTerm ? ' is-target' : '') + '">'
+        + (isCur ? '<span class="peos-wb-cur-badge">📍 KỲ HIỆN TẠI</span>' : '')
         + '<div class="peos-wb-cell-hd">'
         +   '<span style="cursor:pointer" onclick="PEOS_WORKBENCH.setTarget(\'' + escH(t.id) + '\')">' + escH(t.label.replace('Năm ','Y').replace(' · ','')) + '</span>'
         +   '<span style="display:flex;align-items:center;gap:4px"><span style="color:' + (totCr ? h.color : 'var(--mut)') + '">' + totCr + ' TC</span>'
@@ -25702,7 +25789,6 @@ var cloudP=cloudInit();
         + '</div>';
     }).join('');
 
-    // Right panel: Inspector or Course Pools
     var sideBody = '';
     if(_tab === 'insp'){
       var c = byCode[_selCode];
@@ -25732,20 +25818,29 @@ var cloudP=cloudInit();
       }
     } else {
       var poolList = [];
-      if(_poolFilter === 'ready') poolList = sim.readyNow.map(function(x){ return { item: x, kind: 'ready' }; });
-      else if(_poolFilter === 'new') poolList = sim.newlyUnlocked.map(function(x){ return { item: x, kind: 'new' }; });
+      if(_poolFilter === 'new') poolList = sim.newlyUnlocked.map(function(x){ return { item: x, kind: 'new' }; });
+      else if(_poolFilter === 'carry') poolList = sim.carryUnplaced.map(function(x){ return { item: x, kind: 'carry' }; });
+      else if(_poolFilter === 'placed') poolList = sim.placedElsewhere.map(function(x){ return { item: x, kind: 'placed' }; });
       else if(_poolFilter === 'locked') poolList = sim.locked.map(function(x){ return { item: x, kind: 'locked' }; });
       else poolList = sim.newlyUnlocked.map(function(x){ return { item: x, kind: 'new' }; })
-                        .concat(sim.readyNow.map(function(x){ return { item: x, kind: 'ready' }; }))
+                        .concat(sim.carryUnplaced.map(function(x){ return { item: x, kind: 'carry' }; }))
+                        .concat(sim.placedElsewhere.map(function(x){ return { item: x, kind: 'placed' }; }))
                         .concat(sim.locked.map(function(x){ return { item: x, kind: 'locked' }; }));
 
-      var fBtns = [['all','Tất cả'],['ready','Đủ ĐK ('+sim.readyNow.length+')'],['new','Mở T+1 ('+sim.newlyUnlocked.length+')'],['locked','Thiếu TQ ('+sim.locked.length+')']].map(function(p){
+      var fBtns = [
+        ['new','Mới mở ('+sim.newlyUnlocked.length+')'],
+        ['carry','Tồn chưa xếp ('+sim.carryUnplaced.length+')'],
+        ['placed','Đã xếp kỳ khác ('+sim.placedElsewhere.length+')'],
+        ['locked','Thiếu TQ ('+sim.locked.length+')'],
+        ['all','Tất cả']
+      ].map(function(p){
         return '<button type="button" class="chip'+(_poolFilter===p[0]?' on':'')+'" style="font-size:10.5px;padding:2px 6px" onclick="PEOS_WORKBENCH.setPoolFilter(\''+p[0]+'\')">'+p[1]+'</button>';
       }).join('');
       var rows = poolList.slice(0, 24).map(function(e){
         var x = e.item;
-        var badge = e.kind === 'new' ? '<span style="color:#34d399;font-size:10px">MỞ T+1</span>'
-                  : e.kind === 'ready' ? '<span style="color:#38bdf8;font-size:10px">ĐỦ ĐK</span>'
+        var badge = e.kind === 'new' ? '<span style="color:#34d399;font-size:10px">MỚI MỞ T+1</span>'
+                  : e.kind === 'carry' ? '<span style="color:#38bdf8;font-size:10px">TỒN CHƯA XẾP</span>'
+                  : e.kind === 'placed' ? '<span style="color:#fbbf24;font-size:10px">Ở ' + escH(x.placedIn) + '</span>'
                   : '<span class="mut" style="font-size:10px">Thiếu: ' + escH((x.missing||[]).slice(0,2).join(', ')) + '</span>';
         return '<div class="peos-wb-pool-item">'
           + '<div style="min-width:0;cursor:pointer" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(x.code) + '\',\'' + escH(_targetTerm) + '\')"><b>' + escH(x.code) + '</b> (' + x.cr + ' TC) ' + badge + '<div class="mut" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escH(x.name) + '</div></div>'
@@ -25767,13 +25862,14 @@ var cloudP=cloudInit();
       +     '<button type="button" class="chip" onclick="PEOS_WORKBENCH.copyTerm()">📋 Copy kỳ ' + escH(_targetTerm) + '</button>'
       +   '</div>'
       + '</div>'
+      + controlsBar
       + previewBanner
       + '<div class="peos-wb-grid">'
       +   '<div class="peos-wb-matrix">' + cells + '</div>'
       +   '<aside class="peos-wb-side">'
       +     '<div style="display:flex;gap:5px;margin-bottom:8px">'
       +       '<button type="button" class="chip' + (_tab==='insp'?' on':'') + '" style="flex:1" onclick="PEOS_WORKBENCH.setTab(\'insp\')">Chi tiết môn</button>'
-      +       '<button type="button" class="chip' + (_tab==='pool'?' on':'') + '" style="flex:1" onclick="PEOS_WORKBENCH.setTab(\'pool\')">Bể môn học</button>'
+      +       '<button type="button" class="chip' + (_tab==='pool'?' on':'') + '" style="flex:1" onclick="PEOS_WORKBENCH.setTab(\'pool\')">' + (_previewOn ? ('Có thể học T+1') : 'Bể môn học') + '</button>'
       +     '</div>'
       +     sideBody
       +   '</aside>'
@@ -25787,7 +25883,7 @@ var cloudP=cloudInit();
       var wrapped = function(){
         var legacyHtml = orig.apply(this, arguments);
         return renderWorkbench()
-          + '<details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">🧰 Các công cụ phân tích cũ (Dò ngược tốt nghiệp, Sơ đồ gia phả ngang, Kế hoạch giản dị, Gói ĐK &amp; What-if GPA)</summary><div style="margin-top:10px">'
+          + '<details id="peos-legacy-tools" class="card" style="margin-top:10px"' + (global._legacyToolsOpen ? ' open' : '') + ' ontoggle="window._legacyToolsOpen=this.open"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">🧰 Các công cụ phân tích cũ (Dò ngược tốt nghiệp, Sơ đồ gia phả ngang, Kế hoạch giản dị, Gói ĐK &amp; What-if GPA)</summary><div style="margin-top:10px">'
           + legacyHtml
           + '</div></details>';
       };
@@ -25801,10 +25897,13 @@ var cloudP=cloudInit();
     creditHealth: creditHealth,
     selectCourse: function(code, tid){ _selCode = code; if(tid) _targetTerm = tid; _tab = 'insp'; if(typeof global.draw==='function') global.draw(); },
     setTarget: function(tid){ _targetTerm = tid; if(typeof global.draw==='function') global.draw(); },
-    openAdd: function(tid){ _targetTerm = tid; _tab = 'pool'; _poolFilter = 'ready'; if(typeof global.draw==='function') global.draw(); },
+    setCurrent: setCurrentTerm,
+    setEnglish: setEnglish,
+    openLegacy: openLegacySection,
+    openAdd: function(tid){ _targetTerm = tid; _tab = 'pool'; _poolFilter = 'carry'; if(typeof global.draw==='function') global.draw(); },
     setTab: function(t){ _tab = t; if(typeof global.draw==='function') global.draw(); },
     setPoolFilter: function(f){ _poolFilter = f; if(typeof global.draw==='function') global.draw(); },
-    togglePreview: function(){ _previewOn = !_previewOn; if(_previewOn) _tab = 'pool'; if(typeof global.draw==='function') global.draw(); },
+    togglePreview: function(){ _previewOn = !_previewOn; if(_previewOn){ _tab = 'pool'; _poolFilter = 'new'; } if(typeof global.draw==='function') global.draw(); },
     toggleMulti: function(){ _multiTerm = !_multiTerm; if(typeof global.draw==='function') global.draw(); },
     add: function(tid, code){ mutatePlan('add', tid, code); },
     remove: function(code){ mutatePlan('remove', '', code); _selCode = ''; },
