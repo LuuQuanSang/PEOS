@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PEOS">
-<title>PEOS v2.25.3 – Quản trị cá nhân</title>
+<title>PEOS v2.25.4 – Quản trị cá nhân</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -11886,6 +11886,7 @@ var cloudP=cloudInit();
     { id: 'engineering', label: 'Kỹ thuật',   short: 'Eng Lab',  icon: '◈', defaultRoute: 'engineering/skills' },
     { id: 'language',    label: 'Ngoại ngữ',  short: 'Language', icon: 'あ', defaultRoute: 'language/srs' },
     { id: 'projects',    label: 'Dự án',      short: 'Projects', icon: '◫', defaultRoute: 'projects/board' },
+    { id: 'career',      label: 'Hồ sơ & Du học', short: 'Career', icon: '🚢', defaultRoute: 'projects/career' },
     { id: 'knowledge',   label: 'Tri thức',   short: 'Library',  icon: '▤', defaultRoute: 'knowledge/docs' },
     { id: 'life',        label: 'Chiến lược', short: 'Strategy', icon: '🧭', defaultRoute: 'life/strategy' },
     { id: 'character',   label: 'Nhân vật (RPG)', short: 'Character', icon: '⚔', defaultRoute: 'character/rpg' },
@@ -11909,7 +11910,7 @@ var cloudP=cloudInit();
 
     { route: 'projects/board',      region: 'projects',    label: 'Bảng dự án',          shell: 'workbench', archetype: 'D', legacyView: 'proj' },
     { route: 'projects/roadmap',    region: 'projects',    label: 'Lộ trình & Mốc',      shell: 'workbench', archetype: 'D', legacyView: 'gantt', modes: [{ id: 'gantt', label: 'Gantt', vw: 'gantt' }, { id: 'milestones', label: 'Cột mốc', vw: 'ms' }, { id: 'ab', label: 'Plan A/B', vw: 'ab' }] },
-    { route: 'projects/career',     region: 'projects',    label: 'Hồ sơ & Sự nghiệp',   shell: 'workbench', archetype: 'B', legacyView: 'hub' },
+    { route: 'projects/career',     region: 'career',      label: 'Hồ sơ & Du học',      shell: 'workbench', archetype: 'B', legacyView: 'hub' },
 
     { route: 'knowledge/docs',      region: 'knowledge',   label: 'Tài liệu & Soạn thảo',shell: 'workbench', archetype: 'B', legacyView: 'kho', modes: [{ id: 'docs', label: 'Kho', vw: 'kho' }, { id: 'split', label: 'Editor', vw: 'editor' }] },
     { route: 'knowledge/graph',     region: 'knowledge',   label: 'Đồ thị tri thức',     shell: 'workbench', archetype: 'C', legacyView: 'map' },
@@ -27369,7 +27370,7 @@ details > summary:hover{
     tex:         { z: 'proj', label: 'LaTeX & BibTeX' },
     tpl:         { z: 'proj', label: 'Mẫu đơn & Email' },
     editor:      { z: 'proj', label: 'Trình soạn thảo' },
-    hub:         { z: 'hub',  label: 'Hồ sơ, NCKH & Portfolio' },
+    hub:         { z: 'hub',  label: 'Hồ sơ & Du học' },
     jp:          { z: 'hub',  label: 'Du học Nhật' },
     plan:        { z: 'home', label: 'Lịch & TKB' },
     gantt:       { z: 'home', label: 'Gantt Chart' },
@@ -28439,7 +28440,7 @@ details > summary:hover{
 (function(global){
   'use strict';
 
-  global.PEOS_VER = 'v2.25.3';
+  global.PEOS_VER = 'v2.25.4';
 
   var _mode = 'docs';      // 'docs' | 'maps'
   var _layout = 'grid';    // 'grid' | 'list'
