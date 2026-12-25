@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PEOS">
-<title>PEOS v2.25.4 – Quản trị cá nhân</title>
+<title>PEOS v2.30.0 – Quản trị cá nhân</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -1189,7 +1189,7 @@ try{const r=localStorage.getItem(K);if(r){const o=JSON.parse(r);S=Object.assign(
 let tab='home',showAll=false,msg='';
 let undoStack=[],redoStack=[],lastSnap='',isRestoringHist=false,lastSavedAt=0,saveErr='';
 try{lastSnap=localStorage.getItem(K)||JSON.stringify(S)}catch(e){lastSnap=''}
-const rawSave=()=>{try{localStorage.setItem(K,JSON.stringify(S));saveErr='';lastSavedAt=Date.now()}catch(e){saveErr='Lỗi bộ nhớ trình duyệt'}};
+const rawSave=()=>{if(window.__PEOS_READONLY){saveErr='Chế độ chỉ đọc (dữ liệu schemaVer mới hơn app).';return;}try{S.rev=(Number(S.rev)||0)+1;S.revAt=Date.now();localStorage.setItem(K,JSON.stringify(S));saveErr='';lastSavedAt=Date.now()}catch(e){saveErr='Lỗi bộ nhớ trình duyệt'}};
 const save=()=>{
   if(!isRestoringHist){
     try{
@@ -1287,6 +1287,10 @@ function chkTog(k){S.chk[k]=!S.chk[k];upd()}
 /* ---- Phase 2 Core: Unified Event Bus & Progression Engine ---- */
 function peosEmit(evType,payload){
   const d=today(),p=payload||{};
+  const __ek = p.ledgerKey || (evType + ':' + (p.code||p.id||p.habit||p.label||'') + (evType==='habit:checked'?':'+d:''));
+  if(!S.ledger||typeof S.ledger!=='object')S.ledger={};
+  if(__ek && __ek.indexOf(':')>0 && S.ledger[__ek])return '';
+  if(__ek && __ek.indexOf(':')>0)S.ledger[__ek]=d;
   if(!st().length&&typeof seedStats==='function'){
     ['Trí tuệ','Kỹ thuật','Ngoại ngữ','Thể lực','Kỷ luật'].forEach(n=>{if(!st().some(s=>s.name===n))st().push({id:uid(),name:n,xp:0})});
   }
@@ -1391,7 +1395,7 @@ function addProj(){const n=val('pn');if(!n){msg='Nhập tên dự án.';return d
   S.projects.push({id:uid(),n,tech:val('pt'),role:val('pr'),res:val('pe'),repo:val('pl'),st:val('ps')});msg='';upd()}
 function setSt(id,v){const p=S.projects.find(x=>x.id===id);if(!p)return;const was=p.st;p.st=v;if(v==='Hoàn thành'&&was!=='Hoàn thành')peosEmit('project:done',{name:p.n});upd()}
 function hab(k){const d=today();S.habits[d]=S.habits[d]||{};S.habits[d][k]=!S.habits[d][k];if(S.habits[d][k])peosEmit('habit:checked',{habit:k});upd()}
-function doImport(){try{const o=JSON.parse(document.getElementById('imp').value);if(!o||typeof o!=='object')throw 0;if(o._type==='peos-curriculum'&&Array.isArray(o.prog)){let n=0;o.prog.forEach(c=>{if(c&&c.code&&!pget(c.code)){prog().push(Object.assign({},c,{st:'todo',sc:''}));n++}});if(o.req)S.set.req=o.req;if(o.gpaScale)S.set.gpaScale=o.gpaScale;if(o.planTemplate&&!Object.keys(plS().terms||{}).length){S.plan=Object.assign(plS(),o.planTemplate)}msg=`Đã nhập khung CTĐT (+${n} môn mới, giữ nguyên dữ liệu cá nhân).`;return upd()}if(!Array.isArray(o.courses))throw 0;S=Object.assign(S,o);S.set=Object.assign({gpa:3.6,jlpt:'N5',ielts:0},o.set||{});msg='Đã nhập dữ liệu.';upd()}catch(e){msg='JSON không hợp lệ, dữ liệu hiện tại giữ nguyên.';draw()}}
+function doImport(){try{const o=JSON.parse(document.getElementById('imp').value);if(!o||typeof o!=='object')throw 0;if(window.PEOS_SECURITY){const __vr=PEOS_SECURITY.validateBackup(o);if(!__vr.ok)throw 0;Object.keys(o).forEach(k=>{if(!(k in __vr.data))delete o[k]});if(__vr.newerSchema){window.__PEOS_READONLY=true;}if(__vr.stripped.length)toast('Đã lọc khóa nhạy cảm: '+__vr.stripped.join(', '));if(PEOS_DATA_COMPAT)PEOS_DATA_COMPAT.snapshotBeforeOverwrite('doImport');}if(o._type==='peos-curriculum'&&Array.isArray(o.prog)){let n=0;o.prog.forEach(c=>{if(c&&c.code&&!pget(c.code)){prog().push(Object.assign({},c,{st:'todo',sc:''}));n++}});if(o.req)S.set.req=o.req;if(o.gpaScale)S.set.gpaScale=o.gpaScale;if(o.planTemplate&&!Object.keys(plS().terms||{}).length){S.plan=Object.assign(plS(),o.planTemplate)}msg=`Đã nhập khung CTĐT (+${n} môn mới, giữ nguyên dữ liệu cá nhân).`;return upd()}if(!Array.isArray(o.courses))throw 0;S=Object.assign(S,o);S.set=Object.assign({gpa:3.6,jlpt:'N5',ielts:0},o.set||{});msg='Đã nhập dữ liệu.';upd()}catch(e){msg='JSON không hợp lệ, dữ liệu hiện tại giữ nguyên.';draw()}}
 function doReset(){if(document.getElementById('rs').checked){S={courses:[],logs:[],projects:[],habits:{},tasks:[],chk:{},docs:[],events:[],cards:[],set:{gpa:3.6,jlpt:'N5',ielts:0}};msg='Đã xóa dữ liệu.';upd()}else{msg='Tick ô xác nhận trước khi xóa.';draw()}}
 
 /* ---- giao diện ---- */
@@ -2561,7 +2565,7 @@ function normalizeS(){
   if(typeof S.strategy.vision!=='string')S.strategy.vision='';
   if(!Array.isArray(S.strategy.objectives))S.strategy.objectives=[];
   if(!S.set.dailyCapMins)S.set.dailyCapMins=240;
-  S.schemaVer=2;
+  if(Number(S.schemaVer)>2){window.__PEOS_READONLY=true;}else{S.schemaVer=2;}
   if(typeof S.scratch!=='string')S.scratch='';
   if(!Array.isArray(S.courses))S.courses=[];if(!Array.isArray(S.docs))S.docs=[];if(!Array.isArray(S.cards))S.cards=[];
   S.docs.forEach(d=>{if(!Array.isArray(d.tags))d.tags=[];if(!d.body&&d.b)d.body=d.b;if(!Array.isArray(d.hist))d.hist=[]})}
@@ -2695,7 +2699,24 @@ function gistSaveForm(){
   gistSaveCfg({tok,id,auto});msg='Đã lưu cấu hình GitHub Gist.';cloudUI();draw()}
 async function gistPush(){
   const c=gistCfg();if(!c.tok){msg='Nhập GitHub Token (quyền gist) trước.';return draw()}
+  if(window.__PEOS_READONLY){msg='Đang ở chế độ chỉ đọc (schemaVer mới hơn app), không đẩy lên Gist.';return draw()}
   try{
+    if(c.id){
+      try{
+        const rr=await fetch('https://api.github.com/gists/'+encodeURIComponent(c.id),{headers:{'Authorization':'Bearer '+c.tok}});
+        if(rr.ok){
+          const rj=await rr.json(),rf=rj.files&&rj.files['peos-backup.json'];
+          if(rf&&rf.content){
+            const ro=JSON.parse(rf.content);
+            const rRev=Number(ro.rev)||0,lRev=Number(S.rev)||0;
+            if(rRev>lRev){
+              const ok=typeof confirm==='function'?confirm('⚠ Xung đột đồng bộ Gist: bản trên Gist (rev '+rRev+') MỚI HƠN bản trên máy (rev '+lRev+').\nBạn vẫn muốn GHI ĐÈ lên Gist không?\n(Bấm Hủy rồi chọn Kéo về để an toàn)'):false;
+              if(!ok){msg='Đã hủy đẩy Gist để tránh ghi đè dữ liệu mới hơn (rev '+rRev+' > '+lRev+').';return draw()}
+            }
+          }
+        }
+      }catch(_chk){}
+    }
     const body=JSON.stringify({description:'PEOS Backup',public:false,files:{'peos-backup.json':{content:JSON.stringify(S)}}});
     const url=c.id?'https://api.github.com/gists/'+encodeURIComponent(c.id):'https://api.github.com/gists';
     const r=await fetch(url,{method:c.id?'PATCH':'POST',headers:{'Authorization':'Bearer '+c.tok,'Content-Type':'application/json'},body});
@@ -2712,6 +2733,14 @@ async function gistPull(){
     const j=await r.json(),f=j.files&&j.files['peos-backup.json'];
     if(!f||!f.content)throw new Error('Không thấy peos-backup.json trong Gist');
     const o=JSON.parse(f.content);if(!Array.isArray(o.courses))throw new Error('Dữ liệu không hợp lệ');
+    if(window.PEOS_SECURITY){
+      const vr=PEOS_SECURITY.validateBackup(o);
+      if(!vr.ok)throw new Error(vr.reason||'Dữ liệu không hợp lệ');
+      Object.keys(o).forEach(k=>{if(!(k in vr.data))delete o[k]});
+      if(vr.newerSchema){window.__PEOS_READONLY=true;}
+      if(vr.stripped.length&&typeof toast==='function')toast('Gist Pull đã lọc: '+vr.stripped.join(', '));
+      if(window.PEOS_DATA_COMPAT)PEOS_DATA_COMPAT.snapshotBeforeOverwrite('gistPull');
+    }
     S=Object.assign(S,o);S.set=Object.assign({gpa:3.6,jlpt:'N5',ielts:0},o.set||{});rawSave();
     msg='Đã khôi phục dữ liệu từ GitHub Gist.';
   }catch(e){msg='Lỗi kéo Gist: '+e.message}
@@ -28109,6 +28138,15 @@ details > summary:hover{
     if(!t) return false;
     t.done = !t.done;
     if(t.done){
+      s.ledger = (s.ledger && typeof s.ledger === 'object') ? s.ledger : {};
+      var __mKey = 'mit:' + String(t.id);
+      if(s.ledger[__mKey]){
+        try{ if(typeof save === 'function') save(); }catch(_){}
+        try{ if(typeof draw === 'function') draw(); }catch(_){}
+        renderPanel();
+        return true;
+      }
+      s.ledger[__mKey] = todayKey();
       // Update linked project progress if set
       if(t.projectId && Array.isArray(s.projects)){
         for(var j = 0; j < s.projects.length; j++){
@@ -28440,7 +28478,7 @@ details > summary:hover{
 (function(global){
   'use strict';
 
-  global.PEOS_VER = 'v2.25.4';
+  global.PEOS_VER = 'v2.30.0';
 
   var _mode = 'docs';      // 'docs' | 'maps'
   var _layout = 'grid';    // 'grid' | 'list'
@@ -29048,5 +29086,1001 @@ details > summary:hover{
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <!-- PEOS_WORLD_MAP_V2_END -->
+
+<!-- PEOS_V226_START -->
+<script id="peos-v226-hardening">
+/* PEOS v2.26.0 — P0/P1 Reliability & Security Hardening
+   1. validateBackup(obj, opts): strips __* keys, prompts confirm() before keeping ext plugins
+   2. S.ledger idempotency helper (no daily XP cap per user preference)
+   3. Read-only notice banner when loaded S.schemaVer > APP_SCHEMA_VER (2)
+*/
+(function(global){
+  'use strict';
+  var APP_SCHEMA_VER = 2;
+
+  function validateBackup(obj, opts){
+    var o = opts || {};
+    if(!obj || typeof obj !== 'object' || Array.isArray(obj)){
+      return { ok: false, reason: 'Dữ liệu JSON không hợp lệ (phải là object).', data: null, stripped: [] };
+    }
+    var clean = {};
+    var stripped = [];
+    var keys = Object.keys(obj);
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      if(k.indexOf('__') === 0 || k === 'constructor' || k === 'prototype'){
+        stripped.push(k);
+        continue;
+      }
+      if(k === 'ext' && Array.isArray(obj.ext) && obj.ext.length){
+        var hasOn = obj.ext.some(function(x){ return x && x.on; });
+        var allowExt = false;
+        if(typeof o.allowExt === 'boolean'){
+          allowExt = o.allowExt;
+        }else if(hasOn){
+          var msg = 'Bản sao lưu chứa ' + obj.ext.length + ' plugin mã (ext) có thể chạy mã tùy ý.\nBạn có chắc chắn muốn GIỮ các plugin này không?\n(Bấm Hủy để bỏ qua ext cho an toàn)';
+          try{ allowExt = (typeof global.confirm === 'function') ? !!global.confirm(msg) : false; }catch(_){ allowExt = false; }
+        }
+        if(!allowExt){
+          stripped.push('ext');
+          continue;
+        }
+      }
+      clean[k] = obj[k];
+    }
+    if(Number(clean.schemaVer) > APP_SCHEMA_VER){
+      return { ok: true, newerSchema: true, data: clean, stripped: stripped };
+    }
+    return { ok: true, newerSchema: false, data: clean, stripped: stripped };
+  }
+
+  function showReadOnlyBanner(){
+    if(!global.__PEOS_READONLY || !global.document || !global.document.body) return;
+    if(global.document.getElementById('peos-ro-banner')) return;
+    var b = global.document.createElement('div');
+    b.id = 'peos-ro-banner';
+    b.style.cssText = 'position:sticky;top:0;z-index:99;padding:8px 14px;background:#78350f;color:#fef3c7;font-size:12.5px;font-weight:600;text-align:center;border-bottom:1px solid #f59e0b';
+    b.textContent = '⚠ Chế độ CHỈ ĐỌC: dữ liệu hiện tại có schemaVer mới hơn phiên bản PEOS này (' + APP_SCHEMA_VER + '). Mọi thao tác ghi đã tạm khóa để tránh hỏng dữ liệu.';
+    global.document.body.insertBefore(b, global.document.body.firstChild);
+  }
+
+
+  var SNAP_KEY = 'peos-v1.bak.prev';
+  function snapshotBeforeOverwrite(reason){
+    try{
+      if(global.__PEOS_READONLY) return false;
+      var sObj = (typeof S !== 'undefined') ? S : global.S;
+      if(!sObj) return false;
+      var payload = JSON.stringify({ at: Date.now(), reason: String(reason || 'manual'), rev: Number(sObj.rev) || 0, data: sObj });
+      global.localStorage.setItem(SNAP_KEY, payload);
+      return true;
+    }catch(_){ return false; }
+  }
+  function getSnapshotInfo(){
+    try{
+      var raw = global.localStorage.getItem(SNAP_KEY);
+      if(!raw) return null;
+      var obj = JSON.parse(raw);
+      return obj && obj.data ? { at: obj.at, reason: obj.reason, rev: obj.rev } : null;
+    }catch(_){ return null; }
+  }
+  function rollbackSnapshot(){
+    try{
+      var raw = global.localStorage.getItem(SNAP_KEY);
+      if(!raw){ if(typeof toast==='function') toast('Chưa có snapshot trước đó để khôi phục.'); return false; }
+      var obj = JSON.parse(raw);
+      if(!obj || !obj.data || typeof obj.data !== 'object') return false;
+      var ok = (typeof global.confirm === 'function')
+        ? global.confirm('Khôi phục snapshot trước lần ' + (obj.reason||'import') + ' (rev ' + (obj.rev||0) + ')?')
+        : false;
+      if(!ok) return false;
+      if(typeof S !== 'undefined'){
+        Object.keys(S).forEach(function(k){ delete S[k]; });
+        Object.assign(S, obj.data);
+      }
+      if(typeof rawSave === 'function') rawSave();
+      if(typeof draw === 'function') draw();
+      if(typeof toast === 'function') toast('↩ Đã khôi phục snapshot trước đó!');
+      return true;
+    }catch(_){ return false; }
+  }
+  global.PEOS_DATA_COMPAT = {
+    SNAP_KEY: SNAP_KEY,
+    snapshotBeforeOverwrite: snapshotBeforeOverwrite,
+    getSnapshotInfo: getSnapshotInfo,
+    rollback: rollbackSnapshot,
+    checkOfflineLibs: function(){
+      return {
+        xlsx: typeof global.XLSX !== 'undefined',
+        katex: typeof global.katex !== 'undefined',
+        online: (typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
+      };
+    }
+  };
+
+  global.PEOS_SECURITY = {
+    APP_SCHEMA_VER: APP_SCHEMA_VER,
+    validateBackup: validateBackup,
+    isReadOnly: function(){ return !!global.__PEOS_READONLY; }
+  };
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', showReadOnlyBanner);
+  }else{
+    setTimeout(showReadOnlyBanner, 50);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V226_END -->
+
+<!-- PEOS_RPG_FUN_START -->
+<style id="peos-rpg-fun-style">
+.prpg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:0 0 14px}
+.prpg-card{position:relative;overflow:hidden;border-radius:16px;padding:16px;border:1px solid rgba(148,163,184,.22);background:linear-gradient(145deg,rgba(15,23,42,.92),rgba(11,14,22,.96));color:#f1f5f9;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.prpg-boss-card{border-color:rgba(244,63,94,.42);box-shadow:0 10px 30px rgba(244,63,94,.16)}
+.prpg-boss-card.is-dead{border-color:rgba(16,185,129,.45);box-shadow:0 10px 30px rgba(16,185,129,.14)}
+.prpg-shop-card{border-color:rgba(245,158,11,.38);box-shadow:0 10px 30px rgba(245,158,11,.12)}
+.prpg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.prpg-title{font-size:15px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
+.prpg-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(244,63,94,.2);color:#fda4af;border:1px solid rgba(244,63,94,.35);white-space:nowrap}
+.prpg-pill.ok{background:rgba(16,185,129,.2);color:#6ee7b7;border-color:rgba(16,185,129,.35)}
+.prpg-pill.gold{background:rgba(245,158,11,.2);color:#fcd34d;border-color:rgba(245,158,11,.4)}
+.prpg-hp-wrap{position:relative;height:16px;border-radius:999px;background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.2);overflow:hidden;margin:10px 0 8px}
+.prpg-hp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#e11d48,#f97316,#facc15);transition:width .38s cubic-bezier(.22,1,.36,1)}
+.prpg-hp-fill.ok{background:linear-gradient(90deg,#10b981,#34d399)}
+.prpg-meta{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cbd5e1;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.prpg-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.prpg-btn{cursor:pointer;border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:6px 11px;font-size:12px;font-weight:700;background:rgba(30,41,59,.85);color:#f8fafc;transition:transform .12s,background .15s}
+.prpg-btn:hover{transform:translateY(-1px);background:rgba(51,65,85,.95)}
+.prpg-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.prpg-btn.atk{background:linear-gradient(135deg,#e11d48,#f97316);border-color:transparent;color:#fff}
+.prpg-btn.gold{background:linear-gradient(135deg,#d97706,#f59e0b);border-color:transparent;color:#0b0e16}
+.prpg-shop-list{display:flex;flex-direction:column;gap:7px;margin:8px 0 10px}
+.prpg-shop-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:rgba(30,41,59,.62);border:1px solid rgba(148,163,184,.16)}
+.prpg-shop-name{font-size:12.5px;font-weight:600;color:#f1f5f9;min-width:0;overflow-wrap:anywhere}
+.prpg-shop-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.prpg-add-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.prpg-add-row input{background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.28);color:#f8fafc;border-radius:9px;padding:6px 9px;font-size:12px}
+.prpg-hist{margin-top:8px;font-size:11.5px;color:#cbd5e1}
+.prpg-hist summary{cursor:pointer;color:#fcd34d;font-weight:600}
+.prpg-dmg-layer{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}
+.prpg-dmg-pop{position:fixed;font-weight:900;font-size:18px;text-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;animation:prpgDmgUp 1.05s cubic-bezier(.2,.8,.2,1) forwards;z-index:9999}
+.prpg-dmg-pop.crit{font-size:23px;color:#fde047}
+.prpg-dmg-pop.normal{color:#fb7185}
+.prpg-dmg-pop.gold{color:#fcd34d}
+@keyframes prpgDmgUp{0%{opacity:0;transform:translate(-50%,0) scale(.8)}15%{opacity:1;transform:translate(-50%,-18px) scale(1.12)}100%{opacity:0;transform:translate(-50%,-78px) scale(.92)}}
+.prpg-toast-wrap{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none;max-width:min(320px,90vw)}
+.prpg-toast{padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700;color:#fff;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);box-shadow:0 10px 24px rgba(0,0,0,.35);animation:prpgToastIn .22s ease-out}
+.prpg-toast.crit{border-color:#facc15;background:linear-gradient(135deg,rgba(120,53,15,.96),rgba(15,23,42,.96));color:#fef08a}
+.prpg-toast.boss{border-color:#10b981;background:linear-gradient(135deg,rgba(6,78,59,.96),rgba(15,23,42,.96));color:#a7f3d0}
+@keyframes prpgToastIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.prpg-confetti{position:fixed;top:-12px;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:9999;animation:prpgFall 1.5s linear forwards}
+@keyframes prpgFall{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(96vh) rotate(540deg)}}
+</style>
+<script id="peos-rpg-fun">
+(function(global){
+  'use strict';
+
+  var BOSS_NAMES = [
+    'Quái Vật Trì Hoãn',
+    'Rồng Deadline',
+    'Bóng Ma Lướt Điện Thoại',
+    'Golem Đống Bài Tập',
+    'Ma Vương Học Dồn'
+  ];
+
+  function isoWeekKey(dt){
+    var d = dt ? new Date(dt) : new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+    var week1 = new Date(d.getFullYear(), 0, 4);
+    var w = 1 + Math.round(((d.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+    return d.getFullYear() + '-W' + (w < 10 ? '0' + w : w);
+  }
+
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function getStateObj(){
+    return (typeof S !== 'undefined' && S) ? S : global.S;
+  }
+
+  function ensureFunState(){
+    var sObj = getStateObj();
+    if(!sObj) return null;
+    if(!sObj.rpgFun || typeof sObj.rpgFun !== 'object'){
+      sObj.rpgFun = {};
+    }
+    var f = sObj.rpgFun;
+    if(typeof f.gold !== 'number' || isNaN(f.gold)) f.gold = 0;
+    if(!Array.isArray(f.shop)){
+      f.shop = [
+        { id: 'r_game', title: '30 phút chơi game / giải trí', cost: 50 },
+        { id: 'r_drink', title: '1 ly trà sữa / cà phê yêu thích', cost: 120 },
+        { id: 'r_show', title: '1 tập phim / anime thả ga', cost: 90 },
+        { id: 'r_rest', title: 'Nghỉ ngơi trọn 1 buổi tối', cost: 250 }
+      ];
+    }
+    if(!Array.isArray(f.history)) f.history = [];
+    var wk = isoWeekKey();
+    if(!f.boss || typeof f.boss !== 'object'){
+      f.boss = { name: BOSS_NAMES[0], hp: 200, maxHp: 200, defeated: false, kills: 0 };
+      f.weekKey = wk;
+    }else if(f.weekKey !== wk){
+      var nextIdx = (Number(f.boss.kills) || 0) % BOSS_NAMES.length;
+      f.boss.name = BOSS_NAMES[nextIdx];
+      f.boss.maxHp = 200;
+      f.boss.hp = 200;
+      f.boss.defeated = false;
+      f.weekKey = wk;
+    }
+    if(typeof f.boss.maxHp !== 'number' || f.boss.maxHp <= 0) f.boss.maxHp = 200;
+    if(typeof f.boss.hp !== 'number' || f.boss.hp < 0) f.boss.hp = 0;
+    if(typeof f.boss.kills !== 'number' || f.boss.kills < 0) f.boss.kills = 0;
+    return f;
+  }
+
+  function totalXpNow(){
+    try{
+      if(typeof st === 'function'){
+        return (st() || []).reduce(function(a, x){ return a + (Number(x.xp) || 0); }, 0);
+      }
+    }catch(_){}
+    return 0;
+  }
+
+  function currentLevel(){
+    try{
+      if(typeof lvOf === 'function') return lvOf(totalXpNow());
+    }catch(_){}
+    return 1;
+  }
+
+  function getMult(){
+    try{
+      if(global.PEOS_QUEST_LOOP && typeof global.PEOS_QUEST_LOOP.multiplierOf === 'function'){
+        return Number(global.PEOS_QUEST_LOOP.multiplierOf()) || 1;
+      }
+    }catch(_){}
+    return 1;
+  }
+
+  function showGameToast(text, kind){
+    try{
+      if(!global.document || !global.document.body) return;
+      var wrap = global.document.getElementById('prpg-toast-wrap');
+      if(!wrap){
+        wrap = global.document.createElement('div');
+        wrap.id = 'prpg-toast-wrap';
+        wrap.className = 'prpg-toast-wrap';
+        global.document.body.appendChild(wrap);
+      }
+      var el = global.document.createElement('div');
+      el.className = 'prpg-toast' + (kind ? ' ' + kind : '');
+      el.textContent = text;
+      wrap.appendChild(el);
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2800);
+    }catch(_){}
+  }
+
+  function popFloatingText(text, kind){
+    try{
+      if(!global.document || !global.document.body) return;
+      var el = global.document.createElement('div');
+      el.className = 'prpg-dmg-pop ' + (kind || 'normal');
+      el.textContent = text;
+      var x = 42 + Math.random() * 16;
+      var y = 36 + Math.random() * 10;
+      el.style.left = x + 'vw';
+      el.style.top = y + 'vh';
+      global.document.body.appendChild(el);
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 1100);
+    }catch(_){}
+  }
+
+  function launchConfetti(){
+    try{
+      if(!global.document || !global.document.body) return;
+      var colors = ['#38bdf8','#f43f5e','#facc15','#10b981','#a78bfa','#fb923c'];
+      for(var i = 0; i < 28; i++){
+        var p = global.document.createElement('div');
+        p.className = 'prpg-confetti';
+        p.style.left = (Math.random() * 100) + 'vw';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDelay = (Math.random() * 0.35) + 's';
+        p.style.animationDuration = (1.1 + Math.random() * 0.7) + 's';
+        global.document.body.appendChild(p);
+        (function(node){
+          setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 2000);
+        })(p);
+      }
+    }catch(_){}
+  }
+
+  function saveAndDraw(){
+    try{ if(typeof rawSave === 'function') rawSave(); }catch(_){}
+    try{ if(typeof draw === 'function') draw(); }catch(_){}
+  }
+
+  function awardGold(amount, silent){
+    var f = ensureFunState();
+    if(!f || !(amount > 0)) return 0;
+    var add = Math.round(amount);
+    f.gold += add;
+    if(!silent) showGameToast('+' + add + ' Gold!', 'gold');
+    return add;
+  }
+
+  function dealBossDamage(baseDmg, sourceLabel, opts){
+    var f = ensureFunState();
+    var sObj = getStateObj();
+    if(!f || !sObj) return { dealt: 0, defeated: false, gold: 0 };
+    var o = opts || {};
+    var mult = (typeof o.mult === 'number' ? o.mult : getMult());
+    var isCrit = mult >= 1.2;
+    var dealt = Math.max(1, Math.round((Number(baseDmg) || 20) * mult));
+    var goldGain = Math.max(5, Math.round(dealt * 0.5));
+    var defeatedNow = false;
+
+    if(!f.boss.defeated){
+      f.boss.hp = Math.max(0, f.boss.hp - dealt);
+      if(f.boss.hp === 0){
+        f.boss.defeated = true;
+        defeatedNow = true;
+        f.boss.kills = (Number(f.boss.kills) || 0) + 1;
+        if(!sObj.ledger || typeof sObj.ledger !== 'object') sObj.ledger = {};
+        var bKey = 'rpg_boss_kill:' + f.weekKey;
+        if(!sObj.ledger[bKey]){
+          sObj.ledger[bKey] = (typeof today === 'function' ? today() : new Date().toISOString().slice(0,10));
+          goldGain += 100;
+        }
+      }
+    }
+
+    f.gold += goldGain;
+
+    if(!o.silent){
+      if(defeatedNow){
+        popFloatingText('KO! +100 GOLD', 'crit');
+        showGameToast('🏆 Hạ gục ' + f.boss.name + '! +' + goldGain + ' Gold', 'boss');
+        launchConfetti();
+      }else if(!f.boss.defeated || o.forcePop){
+        popFloatingText((isCrit ? 'CRIT ' : '') + '-' + dealt + ' HP', isCrit ? 'crit' : 'normal');
+        showGameToast((isCrit ? '⚡ CRIT ×' + mult + ' · ' : '⚔ ') + (sourceLabel || 'Tấn công') + ' (-' + dealt + ' HP, +' + goldGain + ' Gold)', isCrit ? 'crit' : '');
+      }else{
+        showGameToast('💰 +' + goldGain + ' Gold (' + (sourceLabel || 'Hoàn thành') + ')', '');
+      }
+    }
+    return { dealt: dealt, defeated: defeatedNow, gold: goldGain, crit: isCrit };
+  }
+
+  function manualHit(){
+    dealBossDamage(20, 'Đánh nhanh');
+    saveAndDraw();
+  }
+
+  function resetBoss(){
+    var f = ensureFunState();
+    if(!f) return;
+    var ok = (typeof global.confirm === 'function')
+      ? global.confirm('Đổi sang Boss mới (200 HP) cho tuần này?')
+      : true;
+    if(!ok) return;
+    var nextIdx = (Math.floor(Math.random() * BOSS_NAMES.length));
+    f.boss.name = BOSS_NAMES[nextIdx];
+    f.boss.maxHp = 200;
+    f.boss.hp = 200;
+    f.boss.defeated = false;
+    showGameToast('👹 Boss mới xuất hiện: ' + f.boss.name + ' (200 HP)', '');
+    saveAndDraw();
+  }
+
+  function renameBoss(){
+    var f = ensureFunState();
+    if(!f || typeof global.prompt !== 'function') return;
+    var nm = global.prompt('Nhập tên Boss tuần này:', f.boss.name);
+    if(!nm || !nm.trim()) return;
+    f.boss.name = nm.trim().slice(0, 60);
+    saveAndDraw();
+  }
+
+  function redeemItem(id){
+    var f = ensureFunState();
+    if(!f) return false;
+    var item = f.shop.find(function(x){ return x.id === id; });
+    if(!item) return false;
+    if(f.gold < item.cost){
+      showGameToast('Chưa đủ Gold! Cần ' + item.cost + ' Gold.', '');
+      return false;
+    }
+    f.gold -= item.cost;
+    f.history.unshift({
+      at: new Date().toISOString().slice(0,16).replace('T',' '),
+      title: item.title,
+      cost: item.cost
+    });
+    if(f.history.length > 30) f.history.length = 30;
+    popFloatingText('-' + item.cost + ' GOLD', 'gold');
+    showGameToast('🎁 Đã đổi thưởng: ' + item.title, 'boss');
+    saveAndDraw();
+    return true;
+  }
+
+  function addShopItem(){
+    var f = ensureFunState();
+    if(!f || !global.document) return false;
+    var nameEl = global.document.getElementById('prpg-shop-new-name');
+    var costEl = global.document.getElementById('prpg-shop-new-cost');
+    var title = nameEl ? nameEl.value.trim() : '';
+    var cost = costEl ? Math.max(5, Math.round(Number(costEl.value) || 0)) : 50;
+    if(!title) return false;
+    f.shop.push({ id: 'r_' + Date.now().toString(36), title: title.slice(0, 80), cost: cost });
+    if(nameEl) nameEl.value = '';
+    showGameToast('Đã thêm phần thưởng: ' + title, '');
+    saveAndDraw();
+    return true;
+  }
+
+  function delShopItem(id){
+    var f = ensureFunState();
+    if(!f) return;
+    f.shop = f.shop.filter(function(x){ return x.id !== id; });
+    saveAndDraw();
+  }
+
+  function renderPanelHtml(){
+    var f = ensureFunState();
+    if(!f) return '';
+    var b = f.boss;
+    var pct = Math.max(0, Math.min(100, Math.round((b.hp / b.maxHp) * 100)));
+    var mult = getMult();
+
+    var shopHtml = f.shop.map(function(item){
+      var can = f.gold >= item.cost;
+      return '<div class="prpg-shop-item">'
+        + '<span class="prpg-shop-name">' + escHtml(item.title) + '</span>'
+        + '<span class="prpg-shop-right">'
+        +   '<span class="prpg-pill gold">' + item.cost + ' G</span>'
+        +   '<button type="button" class="prpg-btn gold"' + (can ? '' : ' disabled') + ' onclick="PEOS_RPG_FUN.redeemItem(\'' + escHtml(item.id) + '\')">Đổi</button>'
+        +   '<button type="button" class="prpg-btn" style="padding:5px 7px" title="Xóa" onclick="PEOS_RPG_FUN.delShopItem(\'' + escHtml(item.id) + '\')">✕</button>'
+        + '</span>'
+        + '</div>';
+    }).join('');
+
+    var histHtml = f.history.length
+      ? '<details class="prpg-hist"><summary>Lịch sử đổi thưởng (' + f.history.length + ')</summary><div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">'
+        + f.history.slice(0, 10).map(function(h){
+            return '<div>• <b>' + escHtml(h.title) + '</b> (-' + h.cost + ' G) · <span style="opacity:.75">' + escHtml(h.at) + '</span></div>';
+          }).join('')
+        + '</div></details>'
+      : '';
+
+    return '<div class="prpg-grid" id="peos-rpg-fun-panel">'
+      + '<div class="prpg-card prpg-boss-card' + (b.defeated ? ' is-dead' : '') + '">'
+      +   '<div class="prpg-head">'
+      +     '<div class="prpg-title">' + (b.defeated ? '🏆 ' : '👹 ') + escHtml(b.name) + '</div>'
+      +     '<span class="prpg-pill' + (b.defeated ? ' ok' : '') + '">' + (b.defeated ? 'ĐÃ HẠ TUẦN NÀY' : 'ĐANG CHIẾN · ×' + mult) + '</span>'
+      +   '</div>'
+      +   '<div class="prpg-hp-wrap"><div class="prpg-hp-fill' + (b.defeated ? ' ok' : '') + '" style="width:' + pct + '%"></div></div>'
+      +   '<div class="prpg-meta"><span>HP: <b>' + b.hp + ' / ' + b.maxHp + '</b> (' + pct + '%)</span><span>Tuần ' + escHtml(f.weekKey) + ' · Đã hạ: <b>' + b.kills + '</b></span></div>'
+      +   '<div style="font-size:11.5px;color:#94a3b8">Mỗi lần hoàn thành nhiệm vụ / habit / phiên học sẽ tự gây sát thương & rơi Gold.</div>'
+      +   '<div class="prpg-actions">'
+      +     '<button type="button" class="prpg-btn atk" onclick="PEOS_RPG_FUN.manualHit()">⚔ Đánh nhanh (-20 HP)</button>'
+      +     '<button type="button" class="prpg-btn" onclick="PEOS_RPG_FUN.renameBoss()">✎ Đổi tên</button>'
+      +     '<button type="button" class="prpg-btn" onclick="PEOS_RPG_FUN.resetBoss()">↻ Boss mới</button>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="prpg-card prpg-shop-card">'
+      +   '<div class="prpg-head">'
+      +     '<div class="prpg-title">🛒 Cửa hàng Phần thưởng</div>'
+      +     '<span class="prpg-pill gold">💰 ' + f.gold + ' Gold</span>'
+      +   '</div>'
+      +   '<div class="prpg-shop-list">' + (shopHtml || '<div style="font-size:12px;color:#94a3b8">Chưa có phần thưởng. Thêm món tự thưởng bên dưới nhé.</div>') + '</div>'
+      +   '<div class="prpg-add-row">'
+      +     '<input id="prpg-shop-new-name" style="flex:1;min-width:140px" placeholder="Tên phần thưởng đời thực..." onkeydown="if(event.key===\'Enter\')PEOS_RPG_FUN.addShopItem()">'
+      +     '<input id="prpg-shop-new-cost" type="number" min="5" value="80" style="width:74px" aria-label="Giá Gold">'
+      +     '<button type="button" class="prpg-btn gold" onclick="PEOS_RPG_FUN.addShopItem()">+ Thêm</button>'
+      +   '</div>'
+      +   histHtml
+      + '</div>'
+      + '</div>';
+  }
+
+  function wrapRpgView(){
+    if(global.__peosRpgFunWrapped) return;
+    if(typeof VW !== 'undefined' && VW.rpg && typeof VW.rpg[1] === 'function'){
+      var origRpg = VW.rpg[1];
+      VW.rpg[1] = function(){
+        var baseHtml = origRpg.apply(this, arguments);
+        return renderPanelHtml() + baseHtml;
+      };
+      global.__peosRpgFunWrapped = true;
+    }
+  }
+
+  function hookPeosEmit(){
+    if(global.__peosRpgEmitHooked) return;
+    if(typeof global.peosEmit === 'function'){
+      var origEmit = global.peosEmit;
+      global.peosEmit = function(evType, payload){
+        var lvBefore = currentLevel();
+        var res = origEmit.apply(this, arguments);
+        if(res && String(res).trim()){
+          var dmgMap = {
+            'project:done': 45,
+            'course:done': 40,
+            'habit:checked': 20,
+            'mit:done': 30,
+            'session:done': 25
+          };
+          var base = dmgMap[evType] || 15;
+          dealBossDamage(base, (payload && payload.label) || evType);
+          var lvAfter = currentLevel();
+          if(lvAfter > lvBefore){
+            awardGold(60, true);
+            launchConfetti();
+            showGameToast('🎉 LÊN CẤP Lv ' + lvAfter + '! (+60 Gold)', 'boss');
+          }
+        }
+        return res;
+      };
+      global.__peosRpgEmitHooked = true;
+    }
+  }
+
+  function init(){
+    ensureFunState();
+    wrapRpgView();
+    hookPeosEmit();
+    setTimeout(function(){ wrapRpgView(); hookPeosEmit(); }, 400);
+  }
+
+  global.PEOS_RPG_FUN = {
+    BOSS_NAMES: BOSS_NAMES,
+    isoWeekKey: isoWeekKey,
+    ensureFunState: ensureFunState,
+    awardGold: awardGold,
+    dealBossDamage: dealBossDamage,
+    manualHit: manualHit,
+    resetBoss: resetBoss,
+    renameBoss: renameBoss,
+    redeemItem: redeemItem,
+    addShopItem: addShopItem,
+    delShopItem: delShopItem,
+    launchConfetti: launchConfetti,
+    renderPanelHtml: renderPanelHtml
+  };
+
+  if(global.document && global.document.readyState === 'loading'){
+    global.document.addEventListener('DOMContentLoaded', init);
+  }else{
+    setTimeout(init, 0);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_RPG_FUN_END -->
+
+<!-- PEOS_V230_START -->
+<style id="peos-v230-style">
+/* Floating quick action pills (bottom-left, subtle, non-overlapping with Alt+Q fab on bottom-right) */
+#pv230-dock{position:fixed;left:auto;right:148px;bottom:16px;z-index:88;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.uw-focus #pv230-dock{display:none!important}
+@media (max-width:640px){#pv230-dock{right:12px;bottom:62px}}
+.pv230-fab{cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.38);box-shadow:0 8px 22px rgba(0,0,0,.32);backdrop-filter:blur(8px);transition:transform .12s,border-color .15s}
+.pv230-fab:hover{transform:translateY(-1px);border-color:rgba(56,189,248,.75)}
+.pv230-fab kbd{font-size:10px;padding:1px 5px;border-radius:5px;background:rgba(51,65,85,.85);color:#cbd5e1;font-family:inherit}
+
+/* Command Palette Modal */
+#peos-cmd-pal{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-start;justify-content:center;padding-top:11vh;background:rgba(2,6,23,.68);backdrop-filter:blur(6px)}
+#peos-cmd-pal.open{display:flex}
+.pv230-pal-box{width:min(560px,92vw);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#0f172a,#0b0e16);border:1px solid rgba(56,189,248,.38);box-shadow:0 24px 60px rgba(0,0,0,.55);color:#f1f5f9}
+#pv230-pal-input{width:100%;box-sizing:border-box;padding:14px 16px;font-size:14.5px;border:0;border-bottom:1px solid rgba(148,163,184,.2);background:transparent;color:#f8fafc;outline:none}
+.pv230-pal-list{max-height:340px;overflow-y:auto;padding:6px}
+.pv230-pal-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:13px;color:#e2e8f0}
+.pv230-pal-item:hover,.pv230-pal-item.sel{background:rgba(56,189,248,.16);color:#fff}
+.pv230-pal-hint{font-size:11px;color:#94a3b8;white-space:nowrap}
+.pv230-pal-foot{padding:7px 14px;font-size:11px;color:#64748b;border-top:1px solid rgba(148,163,184,.14);display:flex;justify-content:space-between}
+
+/* Lazy-load Tool Hub Modal */
+#peos-tool-hub{position:fixed;inset:0;z-index:9985;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.72);backdrop-filter:blur(6px)}
+#peos-tool-hub.open{display:flex}
+.pv230-hub-box{width:min(1040px,96vw);height:min(760px,90vh);display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#0b0e16;border:1px solid rgba(148,163,184,.28);box-shadow:0 24px 60px rgba(0,0,0,.6);color:#f1f5f9}
+.pv230-hub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#0f172a;border-bottom:1px solid rgba(148,163,184,.2);flex-wrap:wrap}
+.pv230-hub-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pv230-tab{cursor:pointer;padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;background:rgba(30,41,59,.85);color:#cbd5e1;border:1px solid rgba(148,163,184,.2)}
+.pv230-tab.on{background:rgba(56,189,248,.22);color:#7dd3fc;border-color:rgba(56,189,248,.55)}
+.pv230-hub-body{flex:1;position:relative;display:flex;flex-direction:column;min-height:0;background:#020617}
+#pv230-hub-frame{flex:1;width:100%;border:0;background:#fff}
+.pv230-hub-empty{padding:28px;text-align:center;color:#94a3b8;font-size:13px;margin:auto}
+.pv230-hub-links{display:flex;align-items:center;gap:6px;padding:8px 14px;background:#0f172a;border-top:1px solid rgba(148,163,184,.2);flex-wrap:wrap}
+.pv230-ext{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11.5px;font-weight:600;color:#e2e8f0;text-decoration:none;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.22)}
+.pv230-ext:hover{border-color:#38bdf8;color:#7dd3fc}
+
+/* Data Safety / Snapshot & Offline Status Card */
+.pv230-sys-card{border-radius:14px;padding:14px;margin:0 0 12px;background:linear-gradient(145deg,rgba(15,23,42,.9),rgba(11,14,22,.94));border:1px solid rgba(56,189,248,.28);color:#f1f5f9}
+.pv230-leds{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.pv230-led{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(30,41,59,.85);border:1px solid rgba(148,163,184,.22)}
+.pv230-dot{width:8px;height:8px;border-radius:50%;background:#10b981}
+.pv230-dot.off{background:#f43f5e}
+.pv230-dot.warn{background:#f59e0b}
+
+/* RPG Class & Badges Card */
+.pv230-hero-card{border-radius:16px;padding:14px 16px;margin:0 0 14px;background:linear-gradient(135deg,rgba(15,23,42,.94),rgba(30,27,75,.86));border:1px solid rgba(167,139,250,.4);color:#f1f5f9;box-shadow:0 10px 26px rgba(139,92,246,.14)}
+.pv230-badges{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.pv230-badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.22);background:rgba(30,41,59,.65);color:#64748b}
+.pv230-badge.on{background:rgba(167,139,250,.22);border-color:rgba(167,139,250,.55);color:#ede9fe}
+
+/* Home Mini HUD Strip */
+#peos-v230-mini-hud{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;cursor:pointer;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,41,59,.9));border:1px solid rgba(245,158,11,.38);color:#f8fafc;margin-top:6px;font-variant-numeric:tabular-nums}
+#peos-v230-mini-hud:hover{border-color:rgba(245,158,11,.78)}
+</style>
+<script id="peos-v230">
+(function(global){
+  'use strict';
+
+  var EMBED_TOOLS = [
+    { id: 'desmos', label: 'Desmos Đồ thị', url: 'https://www.desmos.com/calculator' },
+    { id: 'geogebra', label: 'GeoGebra', url: 'https://www.geogebra.org/calculator' },
+    { id: 'excalidraw', label: 'Excalidraw', url: 'https://excalidraw.com/' }
+  ];
+
+  var EXT_TOOLS = [
+    { label: 'Overleaf', url: 'https://www.overleaf.com/' },
+    { label: 'GitHub', url: 'https://github.com/' },
+    { label: 'Google Drive', url: 'https://drive.google.com/' },
+    { label: 'Notion', url: 'https://www.notion.so/' },
+    { label: 'Wokwi', url: 'https://wokwi.com/' },
+    { label: 'MATLAB Online', url: 'https://matlab.mathworks.com/' }
+  ];
+
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function safeGo(route){
+    try{
+      if(typeof go === 'function'){ go(route); return; }
+      if(typeof global.__peosGo === 'function'){ global.__peosGo(route); return; }
+    }catch(_){}
+  }
+
+  function computeHeroProfile(){
+    var stats = [];
+    try{ if(typeof st === 'function') stats = st() || []; }catch(_){}
+    var totXp = stats.reduce(function(a, x){ return a + (Number(x.xp) || 0); }, 0);
+    var top = stats.slice().sort(function(a, b){ return (Number(b.xp)||0) - (Number(a.xp)||0); })[0];
+    var topName = top && (Number(top.xp) || 0) > 0 ? String(top.name || '').toLowerCase() : '';
+
+    var cls = { title: 'Nhà Khám Phá', icon: '🧭', color: '#38bdf8' };
+    if(topName.indexOf('trí') >= 0 || topName.indexOf('học') >= 0 || topName.indexOf('toán') >= 0){
+      cls = { title: 'Kỹ sư Học thuật', icon: '🎓', color: '#38bdf8' };
+    }else if(topName.indexOf('kỹ') >= 0 || topName.indexOf('dự') >= 0 || topName.indexOf('code') >= 0){
+      cls = { title: 'Kiến trúc sư Dự án', icon: '⚙️', color: '#f59e0b' };
+    }else if(topName.indexOf('ngoại') >= 0 || topName.indexOf('nhật') >= 0 || topName.indexOf('anh') >= 0){
+      cls = { title: 'Ngôn ngữ sư', icon: '🗣️', color: '#fb7185' };
+    }else if(topName.indexOf('kỷ') >= 0 || topName.indexOf('chiến') >= 0 || topName.indexOf('thể') >= 0){
+      cls = { title: 'Chiến lược gia', icon: '🛡️', color: '#a78bfa' };
+    }
+
+    var strk = 0;
+    try{ if(typeof streak === 'function') strk = Number(streak()) || 0; }catch(_){}
+    var fun = (global.PEOS_RPG_FUN && typeof global.PEOS_RPG_FUN.ensureFunState === 'function')
+      ? global.PEOS_RPG_FUN.ensureFunState()
+      : null;
+    var kills = fun && fun.boss ? (Number(fun.boss.kills) || 0) : 0;
+    var gold = fun ? (Number(fun.gold) || 0) : 0;
+
+    var badges = [
+      { id: 'start', label: 'Khởi hành', icon: '🌱', unlocked: totXp >= 10 || kills > 0 },
+      { id: 'boss1', label: 'Sát thủ Boss', icon: '🏆', unlocked: kills >= 1 },
+      { id: 'streak3', label: 'Bền bỉ 3 ngày', icon: '🔥', unlocked: strk >= 3 },
+      { id: 'streak7', label: 'Bất bại 7 ngày', icon: '⚡', unlocked: strk >= 7 },
+      { id: 'xp1000', label: 'Mốc 1.000 XP', icon: '💎', unlocked: totXp >= 1000 },
+      { id: 'gold500', label: 'Đại gia 500G', icon: '💰', unlocked: gold >= 500 }
+    ];
+
+    return { cls: cls, totXp: totXp, streak: strk, kills: kills, gold: gold, badges: badges };
+  }
+
+  function renderHeroCardHtml(){
+    var prof = computeHeroProfile();
+    var unlockedN = prof.badges.filter(function(b){ return b.unlocked; }).length;
+    var badgesHtml = prof.badges.map(function(b){
+      return '<span class="pv230-badge' + (b.unlocked ? ' on' : '') + '">' + b.icon + ' ' + escHtml(b.label) + '</span>';
+    }).join('');
+    return '<div class="pv230-hero-card" id="peos-v230-hero-card">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+      +   '<div style="font-size:14.5px;font-weight:800">' + prof.cls.icon + ' Hệ nhân vật: <span style="color:' + prof.cls.color + '">' + escHtml(prof.cls.title) + '</span></div>'
+      +   '<span style="font-size:11.5px;color:#cbd5e1;font-variant-numeric:tabular-nums">Huy hiệu: <b>' + unlockedN + '/' + prof.badges.length + '</b> · <b>' + prof.totXp + ' XP</b></span>'
+      + '</div>'
+      + '<div class="pv230-badges">' + badgesHtml + '</div>'
+      + '</div>';
+  }
+
+  function renderDataSafetyCardHtml(){
+    var compat = global.PEOS_DATA_COMPAT;
+    var info = compat && typeof compat.getSnapshotInfo === 'function' ? compat.getSnapshotInfo() : null;
+    var libs = compat && typeof compat.checkOfflineLibs === 'function'
+      ? compat.checkOfflineLibs()
+      : { xlsx: false, katex: false, online: true };
+
+    var snapText = info
+      ? 'Lần gần nhất: <b>' + escHtml(info.reason || 'backup') + '</b> · rev <b>' + (info.rev || 0) + '</b> · ' + new Date(info.at || 0).toLocaleString('vi-VN')
+      : 'Chưa có snapshot trước đó (tự tạo khi Import JSON hoặc Gist Pull).';
+
+    return '<div class="pv230-sys-card" id="peos-v230-safety-card">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+      +   '<div style="font-size:13.5px;font-weight:800">🛡️ An toàn Dữ liệu & Trạng thái Offline</div>'
+      +   '<button type="button" class="pv230-tab' + (info ? ' on' : '') + '"' + (info ? '' : ' disabled') + ' onclick="PEOS_DATA_COMPAT&&PEOS_DATA_COMPAT.rollback()">↩ Khôi phục Snapshot</button>'
+      + '</div>'
+      + '<div class="pv230-leds">'
+      +   '<span class="pv230-led"><i class="pv230-dot' + (libs.online ? '' : ' off') + '"></i>' + (libs.online ? 'Online' : 'Offline') + '</span>'
+      +   '<span class="pv230-led"><i class="pv230-dot' + (libs.xlsx ? '' : ' warn') + '"></i>XLSX: ' + (libs.xlsx ? 'Sẵn sàng' : 'Chưa tải') + '</span>'
+      +   '<span class="pv230-led"><i class="pv230-dot' + (libs.katex ? '' : ' warn') + '"></i>KaTeX: ' + (libs.katex ? 'Sẵn sàng' : 'Chưa tải') + '</span>'
+      + '</div>'
+      + '<div style="font-size:12px;color:#cbd5e1">' + snapText + '</div>'
+      + '</div>';
+  }
+
+  function injectHomeMiniHud(){
+    if(!global.document) return;
+    var strip = global.document.getElementById('peos-home-today-strip');
+    if(!strip) return;
+    var prof = computeHeroProfile();
+    var fun = (global.PEOS_RPG_FUN && typeof global.PEOS_RPG_FUN.ensureFunState === 'function')
+      ? global.PEOS_RPG_FUN.ensureFunState()
+      : null;
+    var hpTxt = fun && fun.boss ? (fun.boss.defeated ? 'Boss: ĐÃ HẠ' : 'Boss: ' + fun.boss.hp + '/' + fun.boss.maxHp + ' HP') : 'Boss: --';
+    var hud = global.document.getElementById('peos-v230-mini-hud');
+    if(!hud){
+      hud = global.document.createElement('div');
+      hud.id = 'peos-v230-mini-hud';
+      hud.title = 'Mở Nhân vật (RPG) & Boss Tuần';
+      hud.onclick = function(){ safeGo('rpg'); };
+      strip.appendChild(hud);
+    }
+    hud.textContent = prof.cls.icon + ' ' + prof.cls.title + ' · 💰 ' + prof.gold + ' G · 👹 ' + hpTxt;
+  }
+
+  // Command Palette actions
+  function getCommands(){
+    return [
+      { id: 'home', label: 'Trang chủ (Home)', hint: 'Điều hướng', run: function(){ safeGo('home'); } },
+      { id: 'rpg', label: 'Nhân vật (RPG), Boss Tuần & Gold Shop', hint: 'Game', run: function(){ safeGo('rpg'); } },
+      { id: 'hit_boss', label: '⚔ Đánh Boss nhanh (-20 HP)', hint: 'Hành động', run: function(){ if(global.PEOS_RPG_FUN) global.PEOS_RPG_FUN.manualHit(); } },
+      { id: 'tools', label: '🛠 Mở Tool Hub (Lazy-load Desmos/Excalidraw)', hint: 'Tầng 2', run: function(){ openToolHub(); } },
+      { id: 'qc', label: '⚡ Mở Quick-Check / Quick-Log', hint: 'Alt+Q', run: function(){ if(global.PEOS_QUEST_LOOP) global.PEOS_QUEST_LOOP.toggle(); } },
+      { id: 'budget', label: 'Chi tiêu (Budget)', hint: 'Điều hướng', run: function(){ safeGo('budget'); } },
+      { id: 'plan', label: 'Lịch & Kế hoạch', hint: 'Điều hướng', run: function(){ safeGo('plan'); } },
+      { id: 'proj', label: 'Dự án & Kỹ thuật', hint: 'Điều hướng', run: function(){ safeGo('proj'); } },
+      { id: 'hub', label: 'Hồ sơ & Du học', hint: 'Điều hướng', run: function(){ safeGo('hub'); } },
+      { id: 'strat', label: 'Chiến lược', hint: 'Điều hướng', run: function(){ safeGo('strat'); } },
+      { id: 'data', label: 'Dữ liệu, Sao lưu & Snapshot', hint: 'Hệ thống', run: function(){ safeGo('data'); } },
+      { id: 'rollback', label: '↩ Khôi phục Snapshot (peos-v1.bak.prev)', hint: 'An toàn', run: function(){ if(global.PEOS_DATA_COMPAT) global.PEOS_DATA_COMPAT.rollback(); } }
+    ];
+  }
+
+  var _palOpen = false, _palIdx = 0, _palFiltered = [];
+  var _hubOpen = false, _hubActiveUrl = '';
+
+  function renderPalList(q){
+    if(!global.document) return;
+    var listEl = global.document.getElementById('pv230-pal-list');
+    if(!listEl) return;
+    var kw = String(q || '').trim().toLowerCase();
+    _palFiltered = getCommands().filter(function(c){
+      return !kw || c.label.toLowerCase().indexOf(kw) >= 0 || c.hint.toLowerCase().indexOf(kw) >= 0;
+    });
+    if(_palIdx >= _palFiltered.length) _palIdx = 0;
+    listEl.innerHTML = _palFiltered.length
+      ? _palFiltered.map(function(c, i){
+          return '<div class="pv230-pal-item' + (i === _palIdx ? ' sel' : '') + '" data-idx="' + i + '">'
+            + '<span>' + escHtml(c.label) + '</span>'
+            + '<span class="pv230-pal-hint">' + escHtml(c.hint) + '</span>'
+            + '</div>';
+        }).join('')
+      : '<div style="padding:14px;text-align:center;color:#94a3b8;font-size:12.5px">Không tìm thấy lệnh phù hợp.</div>';
+    var items = listEl.querySelectorAll('.pv230-pal-item');
+    for(var i = 0; i < items.length; i++){
+      items[i].onclick = function(){
+        var idx = Number(this.getAttribute('data-idx')) || 0;
+        execPalItem(idx);
+      };
+    }
+  }
+
+  function execPalItem(idx){
+    var item = _palFiltered[idx];
+    closePalette();
+    if(item && typeof item.run === 'function') item.run();
+  }
+
+  function openPalette(){
+    ensureModals();
+    var el = global.document && global.document.getElementById('peos-cmd-pal');
+    if(!el) return;
+    _palOpen = true;
+    _palIdx = 0;
+    el.classList.add('open');
+    var inp = global.document.getElementById('pv230-pal-input');
+    if(inp){ inp.value = ''; setTimeout(function(){ inp.focus(); }, 20); }
+    renderPalList('');
+  }
+
+  function closePalette(){
+    var el = global.document && global.document.getElementById('peos-cmd-pal');
+    if(el) el.classList.remove('open');
+    _palOpen = false;
+  }
+
+  // Lazy-load Tool Hub (0 RAM when closed — iframe src cleared on close!)
+  function openToolHub(toolId){
+    ensureModals();
+    var el = global.document && global.document.getElementById('peos-tool-hub');
+    if(!el) return;
+    _hubOpen = true;
+    el.classList.add('open');
+    if(toolId) loadHubTool(toolId);
+  }
+
+  function closeToolHub(){
+    var el = global.document && global.document.getElementById('peos-tool-hub');
+    if(el) el.classList.remove('open');
+    var fr = global.document && global.document.getElementById('pv230-hub-frame');
+    if(fr){ fr.removeAttribute('src'); fr.style.display = 'none'; }
+    var emp = global.document && global.document.getElementById('pv230-hub-empty');
+    if(emp) emp.style.display = 'block';
+    _hubActiveUrl = '';
+    _hubOpen = false;
+  }
+
+  function loadHubTool(urlOrId){
+    var tool = EMBED_TOOLS.find(function(t){ return t.id === urlOrId; });
+    var url = tool ? tool.url : String(urlOrId || '').trim();
+    if(!url || !/^https?:\/\//i.test(url)) return;
+    _hubActiveUrl = url;
+    var fr = global.document && global.document.getElementById('pv230-hub-frame');
+    var emp = global.document && global.document.getElementById('pv230-hub-empty');
+    if(emp) emp.style.display = 'none';
+    if(fr){
+      fr.style.display = 'block';
+      fr.src = url;
+    }
+    var tabs = global.document ? global.document.querySelectorAll('.pv230-tab[data-tool]') : [];
+    for(var i = 0; i < tabs.length; i++){
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tool') === urlOrId);
+    }
+  }
+
+  function ensureModals(){
+    if(!global.document || !global.document.body) return;
+
+    if(!global.document.getElementById('pv230-dock')){
+      var dock = global.document.createElement('div');
+      dock.id = 'pv230-dock';
+      dock.innerHTML = '<button type="button" class="pv230-fab" onclick="PEOS_V230.openPalette()">🔎 Lệnh nhanh <kbd>Ctrl+K</kbd></button>'
+        + '<button type="button" class="pv230-fab" onclick="PEOS_V230.openToolHub()">🛠 Tool Hub</button>';
+      global.document.body.appendChild(dock);
+    }
+
+    if(!global.document.getElementById('peos-cmd-pal')){
+      var pal = global.document.createElement('div');
+      pal.id = 'peos-cmd-pal';
+      pal.innerHTML = '<div class="pv230-pal-box">'
+        + '<input id="pv230-pal-input" placeholder="Gõ để tìm mục hoặc chạy lệnh nhanh (vd: Boss, Tool, Chi tiêu, Snapshot)...">'
+        + '<div class="pv230-pal-list" id="pv230-pal-list"></div>'
+        + '<div class="pv230-pal-foot"><span>↑↓ di chuyển · Enter chọn</span><span>Esc đóng</span></div>'
+        + '</div>';
+      pal.onclick = function(e){ if(e.target === pal) closePalette(); };
+      global.document.body.appendChild(pal);
+      var inp = global.document.getElementById('pv230-pal-input');
+      inp.oninput = function(){ _palIdx = 0; renderPalList(inp.value); };
+      inp.onkeydown = function(e){
+        if(e.key === 'ArrowDown'){ e.preventDefault(); _palIdx = Math.min(_palFiltered.length - 1, _palIdx + 1); renderPalList(inp.value); }
+        else if(e.key === 'ArrowUp'){ e.preventDefault(); _palIdx = Math.max(0, _palIdx - 1); renderPalList(inp.value); }
+        else if(e.key === 'Enter'){ e.preventDefault(); execPalItem(_palIdx); }
+        else if(e.key === 'Escape'){ closePalette(); }
+      };
+    }
+
+    if(!global.document.getElementById('peos-tool-hub')){
+      var hub = global.document.createElement('div');
+      hub.id = 'peos-tool-hub';
+      var tabsHtml = EMBED_TOOLS.map(function(t){
+        return '<button type="button" class="pv230-tab" data-tool="' + t.id + '" onclick="PEOS_V230.loadHubTool(\'' + t.id + '\')">' + escHtml(t.label) + '</button>';
+      }).join('');
+      var extHtml = EXT_TOOLS.map(function(t){
+        return '<a class="pv230-ext" href="' + t.url + '" target="_blank" rel="noopener">↗ ' + escHtml(t.label) + '</a>';
+      }).join('');
+      hub.innerHTML = '<div class="pv230-hub-box">'
+        + '<div class="pv230-hub-head">'
+        +   '<div class="pv230-hub-tabs">' + tabsHtml + '</div>'
+        +   '<button type="button" class="pv230-tab" onclick="PEOS_V230.closeToolHub()">✕ Đóng & Giải phóng RAM</button>'
+        + '</div>'
+        + '<div class="pv230-hub-body">'
+        +   '<div class="pv230-hub-empty" id="pv230-hub-empty">Chọn một công cụ phía trên để tải ngay trong PEOS.<br><span style="font-size:11.5px;opacity:.8">Khi chưa chọn hoặc đã đóng, iframe hoàn toàn trống (0 MB RAM).</span></div>'
+        +   '<iframe id="pv230-hub-frame" style="display:none" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>'
+        + '</div>'
+        + '<div class="pv230-hub-links"><span style="font-size:11px;color:#94a3b8;font-weight:700">Mở ngoài 1 chạm:</span>' + extHtml + '</div>'
+        + '</div>';
+      hub.onclick = function(e){ if(e.target === hub) closeToolHub(); };
+      global.document.body.appendChild(hub);
+    }
+  }
+
+  function wrapViews(){
+    if(typeof VW !== 'undefined'){
+      if(!global.__peosV230DataWrapped && VW.data && typeof VW.data[1] === 'function'){
+        var origData = VW.data[1];
+        VW.data[1] = function(){
+          return renderDataSafetyCardHtml() + origData.apply(this, arguments);
+        };
+        global.__peosV230DataWrapped = true;
+      }
+      if(!global.__peosV230RpgWrapped && VW.rpg && typeof VW.rpg[1] === 'function'){
+        var origRpg = VW.rpg[1];
+        VW.rpg[1] = function(){
+          return renderHeroCardHtml() + origRpg.apply(this, arguments);
+        };
+        global.__peosV230RpgWrapped = true;
+      }
+    }
+  }
+
+  global.addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')){
+      e.preventDefault();
+      if(_palOpen) closePalette(); else openPalette();
+    }else if(e.key === 'Escape'){
+      if(_palOpen) closePalette();
+      else if(_hubOpen) closeToolHub();
+    }
+  });
+
+  function init(){
+    ensureModals();
+    wrapViews();
+    injectHomeMiniHud();
+    if(typeof global.draw === 'function' && !global.__peosV230DrawHooked){
+      var origDraw = global.draw;
+      global.draw = function(){
+        var r = origDraw.apply(this, arguments);
+        setTimeout(injectHomeMiniHud, 20);
+        return r;
+      };
+      global.__peosV230DrawHooked = true;
+    }
+    setTimeout(function(){ wrapViews(); injectHomeMiniHud(); }, 500);
+  }
+
+  global.PEOS_V230 = {
+    EMBED_TOOLS: EMBED_TOOLS,
+    EXT_TOOLS: EXT_TOOLS,
+    computeHeroProfile: computeHeroProfile,
+    renderHeroCardHtml: renderHeroCardHtml,
+    renderDataSafetyCardHtml: renderDataSafetyCardHtml,
+    openPalette: openPalette,
+    closePalette: closePalette,
+    openToolHub: openToolHub,
+    closeToolHub: closeToolHub,
+    loadHubTool: loadHubTool,
+    injectHomeMiniHud: injectHomeMiniHud,
+    isHubOpen: function(){ return _hubOpen; },
+    getHubUrl: function(){ return _hubActiveUrl; }
+  };
+
+  if(global.document && global.document.readyState === 'loading'){
+    global.document.addEventListener('DOMContentLoaded', init);
+  }else{
+    setTimeout(init, 0);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V230_END -->
 </body>
 </html>
