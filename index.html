@@ -900,56 +900,14 @@ function lang(){
   h+=`<div class="card"><h2>Gần đây</h2>`+(r.length?r.map(l=>`<div class="item"><span>${l.d} · ${esc(l.lang)} · ${l.m} phút</span><button class="l" onclick="delFrom('logs','${l.id}')">Xóa</button></div>`).join(''):`<div class="empty">Chưa có lần học nào. Ghi 15 phút đầu tiên.</div>`)+`</div>`;
   return (window.PEOS_LANG_SRS_OS?PEOS_LANG_SRS_OS.renderStrip():'')+h}
 function proj(){
-  const list=Array.isArray(S.projects)?S.projects:[];
-  const nDoing=list.filter(p=>p&&p.st==='Đang làm').length;
-  const nDone=list.filter(p=>p&&p.st==='Hoàn thành').length;
-  const stCls=s=>s==='Hoàn thành'?'is-done':(s==='Đang làm'?'is-doing':'is-idea');
-
-  let h=`<section class="ds-cmd-head ds-proj-wb-head" aria-label="Projects Workbench">
-    <div class="ds-cmd-title-wrap">
-      <div class="ds-cmd-kicker">PEOS Projects Workbench</div>
-      <h2 class="ds-cmd-title">Dự án</h2>
-      <div class="ds-cmd-sub">Theo dõi vòng đời ý tưởng → đang làm → kết quả đo được</div>
-    </div>
-    <div class="ds-cmd-kpis">
-      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${list.length}</span><span class="ds-kpi-lbl">Tổng dự án</span></div>
-      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${nDoing}</span><span class="ds-kpi-lbl">Đang làm</span></div>
-      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${nDone}</span><span class="ds-kpi-lbl">Hoàn thành</span></div>
-    </div>
-  </section>`;
-
-  const cardsHtml=list.length
-    ?`<div class="ds-proj-list">${list.map(p=>`<article class="card ds-proj-card">
-        <div class="ds-proj-top">
-          <div class="ds-proj-title-row">
-            <h3 class="ds-proj-name">${esc(p.n)}</h3>
-            <span class="ds-st-badge ${stCls(p.st)}">${esc(p.st||'Ý tưởng')}</span>
-          </div>
-          <div class="ds-proj-actions">
-            <select aria-label="Trạng thái" onchange="setSt('${p.id}',this.value)">${['Ý tưởng','Đang làm','Hoàn thành'].map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select>
-            <button class="l" onclick="edit('projects','${p.id}')">Sửa</button>
-            <button class="l" onclick="delFrom('projects','${p.id}')">Xóa</button>
-          </div>
-        </div>
-        ${(p.tech||p.role)?`<div class="ds-proj-meta">${esc(p.tech||'')}${p.role?(p.tech?' · ':'')+'Vai trò: '+esc(p.role):''}</div>`:''}
-        ${p.res?`<div class="ds-proj-res"><b>Kết quả:</b> ${esc(p.res)}</div>`:''}
-        ${p.repo?`<div class="ds-proj-repo">${/^https:\/\//.test(p.repo)?`<a href="${esc(p.repo)}" target="_blank" rel="noopener noreferrer">${esc(p.repo)}</a>`:esc(p.repo)}</div>`:''}
-        <details class="ds-proj-story"><summary class="mut">Hai cách kể (Học thuật &amp; Nghề nghiệp)</summary><p><b>Bản học thuật:</b> mục tiêu, phương pháp (${esc(p.tech)||'chưa ghi'}), kết quả đo được: ${esc(p.res)||'chưa ghi'}.</p><p><b>Bản nghề nghiệp:</b> hệ thống chạy được, vai trò "${esc(p.role)||'chưa ghi'}", công nghệ ${esc(p.tech)||'chưa ghi'}, repo ${esc(p.repo)||'chưa có'}.</p></details>
-      </article>`).join('')}</div>`
-    :`<div class="card empty">Chưa có dự án nào. Mở form bên phải để thêm dự án đầu tiên.</div>`;
-
-  const inspector=`<aside class="ds-cmd-rail" aria-label="Tạo & Quản lý dự án">
-    <details class="card ds-rail-card" id="peos-add-proj-det"${list.length===0?' open':''}><summary class="ds-det-sum">+ Thêm dự án mới</summary><div class="ds-form-stack" style="margin-top:10px"><input id="pn" placeholder="Tên dự án"><input id="pt" placeholder="Công nghệ (PLC, STM32...)"><input id="pr" placeholder="Vai trò của bạn"><input id="pl" placeholder="Link repo (https://...)"><input id="pe" placeholder="Kết quả đo được (số liệu cụ thể)"><select id="ps"><option>Ý tưởng</option><option>Đang làm</option><option>Hoàn thành</option></select><button type="button" class="b" onclick="addProj()">+ Thêm dự án</button></div></details>
-    <details class="card ds-rail-card" id="peos-legacy-pos-det"><summary class="ds-det-sum mut">Dữ liệu cũ: Project OS v2.24.2</summary><div class="ds-rail-actions" style="margin-top:8px"><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')">Mở Project OS cũ</button><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')">+ Tạo Study / Project</button><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')">Bản đồ nhanh</button></div></details>
-  </aside>`;
-
-  return h+`<div class="ds-acad-grid"><div class="ds-cmd-main">${cardsHtml}</div>${inspector}</div>`;
+  if(window.PEOS_PROJ_WB&&typeof PEOS_PROJ_WB.render==='function') return PEOS_PROJ_WB.render();
+  return '<div class="card empty">Project Workbench đang khởi tạo…</div>';
 }
 function habits(){
   const d=today(),h0=S.habits[d]||{},H=[['sleep','Ngủ đủ 7 tiếng'],['ex','Vận động 20 phút'],['focus','Học tập trung 1 tiếng']];
   let h=`<div class="card"><h2>Hôm nay</h2>${H.map(x=>`<label class="ck"><input type="checkbox" ${h0[x[0]]?'checked':''} onchange="hab('${x[0]}')"><span>${x[1]}</span></label>`).join('')}<div class="mut">Ngưỡng tối thiểu cố định, không cần vượt mức.</div></div>`;
   h+=`<div class="card"><h2>7 ngày qua</h2>${H.map(x=>`<div class="item"><span>${x[1]}</span><span class="dots">${[6,5,4,3,2,1,0].map(i=>`<b class="${(S.habits[back(i)]||{})[x[0]]?'y':''}" title="${back(i)}"></b>`).join('')}</span></div>`).join('')}</div>`;
-  return (window.PEOS_PROJECT_HUB_OS?PEOS_PROJECT_HUB_OS.renderStrip():'')+h}
+  return h}
 function data(){
   const lsHtml=(typeof window!=='undefined'&&window.PEOS_POLISH&&PEOS_POLISH.renderStorageMeter)?PEOS_POLISH.renderStorageMeter():'';
   return lsHtml+`<div class="card"><h2>Sao lưu${window.PEOS_TIPS?PEOS_TIPS.btn('data_backup'):''}</h2><p class="mut">Dữ liệu lưu trong trình duyệt này. Sao chép đoạn dưới và cất vào file riêng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.</p><textarea readonly aria-label="Dữ liệu JSON" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea></div>
@@ -1323,10 +1281,17 @@ function edit(k,id){ed={k,id};draw();window.scrollTo(0,0)}
 function edForm(){
   if(!ed)return'';const it=(S[ed.k]||[]).find(x=>x.id===ed.id);if(!it){ed=null;return''}
   return `<div class="card" style="border-color:var(--ac)"><h2>Sửa mục</h2>${EF[ed.k].map(([p,l,t,o],i)=>{const v=it[p]??'';
-    return `<div class="row"><label for="ef${i}" class="mut" style="width:140px">${l}</label>`+(t==='chk'?`<input id="ef${i}" type="checkbox" ${v?'checked':''}>`:t==='sel'?`<select id="ef${i}">${(typeof o==='function'?o():o).map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="ef${i}" class="f1" type="${t==='num'?'number':t||'text'}" ${t==='num'?'step="any"':''} value="${esc(v)}">`)+`</div>`}).join('')}<div class="row"><button class="b" onclick="edSave()">Lưu thay đổi</button><button class="l" onclick="ed=null;draw()">Hủy</button></div></div>`}
+    return `<div class="row"><label for="ef${i}" class="mut" style="width:140px">${l}</label>`+(t==='chk'?`<input id="ef${i}" type="checkbox" ${v?'checked':''}>`:t==='sel'?`<select id="ef${i}">${(typeof o==='function'?o():o).map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input id="ef${i}" class="f1" type="${t==='num'?'number':t||'text'}" ${t==='num'?'step="any"':''} value="${esc(v)}">`)+`</div>`}).join('')}${ed.k==='projects'?(()=>{
+  const pDocs=(window.PEOS_PROJECT_HUB_OS&&PEOS_PROJECT_HUB_OS.getDocsForProject)?PEOS_PROJECT_HUB_OS.getDocsForProject(it.id):[];
+  return `<div class="row"><label for="ef_next" class="mut" style="width:140px">Bước tiếp theo</label><input id="ef_next" class="f1" type="text" value="${esc(it.nextStep||'')}" placeholder="Việc làm dở / bước kế tiếp..."></div>`
+    +`<div class="row"><label for="ef_blk" class="mut" style="width:140px">Chỗ đang vướng</label><input id="ef_blk" class="f1" type="text" value="${esc(it.blocker||'')}" placeholder="Đang kẹt lỗi nào / thiếu gì?"></div>`
+    +`<div class="row"><label for="ef_les" class="mut" style="width:140px">Bài học rút ra</label><input id="ef_les" class="f1" type="text" value="${esc(it.lesson||'')}" placeholder="Điều làm tốt / cần làm khác..."></div>`
+    +`<div class="row"><span class="mut" style="width:140px">Tài liệu Kho (${pDocs.length})</span><span class="f1" style="font-size:12px">${pDocs.length?pDocs.slice(0,4).map(d=>esc(d.t||'Ghi chú')).join(' · '):'Chưa gắn tài liệu nào.'}</span><button type="button" class="l" onclick="ed=null;if(window.PEOS_PROJ_WB){PEOS_PROJ_WB.select('${esc(it.id)}');}if(typeof go==='function')go('proj')">Mở bàn làm việc</button></div>`;
+})():''}<div class="row"><button class="b" onclick="edSave()">Lưu thay đổi</button><button class="l" onclick="ed=null;draw()">Hủy</button></div></div>`}
 function edSave(){
   const it=S[ed.k].find(x=>x.id===ed.id),o={};
   EF[ed.k].forEach(([p,l,t],i)=>{const e=document.getElementById('ef'+i);let v=t==='chk'?e.checked:e.value.trim();if(t==='num'||(t==='sel'&&typeof it[p]==='number'))v=(t==='num'&&v==='')?'':+v;o[p]=v});
+  if(ed.k==='projects'){const en=document.getElementById('ef_next'),eb=document.getElementById('ef_blk'),el=document.getElementById('ef_les');if(en)o.nextStep=en.value.trim();if(eb)o.blocker=eb.value.trim();if(el)o.lesson=el.value.trim();o.updatedAt=new Date().toISOString();}
   const bad=!o[EF[ed.k][0][0]]||(ed.k==='courses'&&!(o.cr>0&&o.sc!==''&&o.sc>=0&&o.sc<=4))||((ed.k==='events'||ed.k==='cds')&&!o.d)||(ed.k==='prog'&&o.sc!==''&&!(o.sc>=0&&o.sc<=4))||(ed.k==='goals'&&((o.rep&&!(String(o.type).startsWith('p:')||o.type==='manual'))||(!o.rep&&String(o.type).startsWith('p:'))));
   if(bad){msg='Kiểm tra lại: tên không được trống, ngày không được trống, tín chỉ > 0, điểm từ 0 đến 4. Nhiệm vụ lặp lại phải dùng điều kiện "Lặp lại: ..." hoặc tự xác nhận, còn điều kiện "Lặp lại" thì cần chọn Hằng ngày, tuần hoặc tháng.';return draw()}
   Object.assign(it,o);ed=null;msg='';upd()}
@@ -1716,7 +1681,7 @@ function addChore(){const t=val('tc');if(!t)return;S.tasks.push({id:uid(),t,tier
 function choreCard(){
   const L=S.tasks.filter(t=>!t.done&&t.tier===0);
   return `<details class="card" ${SO.chores===false?'':'open'} ontoggle="SO.chores=this.open"><summary>Việc vặt (${L.length})</summary><div class="row" style="margin-top:8px"><input id="tc" class="f1" aria-label="Việc vặt" placeholder="Thêm việc vặt (Enter): giặt đồ, trả sách, mua bút..." onkeydown="if(event.key==='Enter')addChore()"><button class="b" onclick="addChore()">Thêm</button></div>${L.length?L.map(t=>`<div class="item"><label class="ck"><input type="checkbox" onchange="tog('${t.id}')"><span>${esc(t.t)}</span></label><span><button class="l" aria-label="Sửa việc" onclick="edit('tasks','${t.id}')">Sửa</button><button class="l" aria-label="Xóa việc" onclick="delFrom('tasks','${t.id}')">Xóa</button></span></div>`).join(''):'<div class="empty">Không có việc vặt nào.</div>'}</details>`}
-const APP_VER='2026-12-26 (v3.4.1)';
+const APP_VER='2026-12-26 (v3.8.1)';
 function normalizeS(){
   ['courses','logs','projects','tasks','docs','events','cards','cust','maps','cds','ms','stats','goals','folders','dones','prog','sess','apps','contacts','rlog','tt','ext','gantt','legal','pubs','jobs','tplCustom','bib','budget','reg','rewards'].forEach(k=>{
     if(S[k]===undefined)return;
@@ -2489,9 +2454,10 @@ function regApplyTT(chosen){
   let n=0;
   chosen.forEach(c=>c.slots.forEach(sl=>{
     const title=c.code+' ('+c.cls+')';
-    const dayVal=sl.d||sl.day, startVal=sl.s||sl.start, endVal=sl.e||sl.end;
-    if(!tt.some(x=>(x.title||x.t)===title&&+(x.day||x.d)===+dayVal&&(x.start||x.s)===startVal)){
-      tt.push({id:uid(),day:+dayVal,start:startVal,end:endVal,title:title,room:sl.room||'',kind:'Học trên lớp',d:+dayVal,s:startVal,e:endVal,t:title});n++;
+    const rawDay=+(sl.d!=null?sl.d:sl.day), normDay=(rawDay>=2&&rawDay<=8)?(rawDay-1):rawDay;
+    const startVal=sl.s||sl.start, endVal=sl.e||sl.end;
+    if(!tt.some(x=>(x.title||x.t)===title&&+(x.day!=null?x.day:x.d)===normDay&&(x.start||x.s)===startVal)){
+      tt.push({id:uid(),day:normDay,start:startVal,end:endVal,title:title,room:sl.room||'',kind:'Học trên lớp',d:normDay,s:startVal,e:endVal,t:title});n++;
     }
   }));
   save();toast(n?`Đã đẩy ${n} buổi học vào Thời khóa biểu tuần`:'Các buổi này đã có trong Thời khóa biểu');
@@ -12330,6 +12296,7 @@ var cloudP=cloudInit();
           var items = ttAll.filter(function (x) {
             if (!x) return false;
             var xd = +(x.day != null ? x.day : x.d);
+            if (x.d != null && +x.d >= 2 && +x.d <= 8 && (x.day == null || +x.day === +x.d) && (x.kind === 'Học trên lớp' || !x.kind)) xd = xd - 1;
             if (xd !== dy.d) return false;
             var xs = x.start || x.s || '8:00';
             var hh = parseInt(String(xs).split(':')[0], 10);
@@ -12413,9 +12380,9 @@ var cloudP=cloudInit();
       className: 'px-cell px-ch-card ds-hub-wide',
       bodyHtml: '<div class="px-cell-head"><h3 class="px-cell-title">📅 Thời khóa biểu · Lịch · Gantt</h3>'
         + '<div class="ds-hub-tabs" role="tablist" aria-label="Chế độ xem lịch">'
-        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'tkb' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'tkb\';draw()">TKB (Ma trận)</button>'
-        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'cal' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'cal\';draw()">Lịch thường (Timeline)</button>'
-        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'gantt' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'gantt\';draw()">Gantt Chart</button>'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'tkb' ? ' is-on' : '') + '" onclick="window.__peosSwitchSchedTab(\'tkb\')">TKB (Ma trận)</button>'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'cal' ? ' is-on' : '') + '" onclick="window.__peosSwitchSchedTab(\'cal\')">Lịch thường (Timeline)</button>'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'gantt' ? ' is-on' : '') + '" onclick="window.__peosSwitchSchedTab(\'gantt\')">Gantt Chart</button>'
         + '</div></div>'
         + schedBody
     });
@@ -15400,7 +15367,7 @@ var cloudP=cloudInit();
 (function (global) {
   'use strict';
 
-  var LEGACY_CHANGELOG = [["Gen 3 · v3.6.4 (PATCH)", "Đồng bộ TKB So sánh ĐK môn → Trang chủ & Timeline nằm ngang xen kẽ", "Sửa regApplyTT() ghi đủ khóa chuẩn day/start/end/title (kèm d/s/e/t tương thích cũ) và chuẩn hóa bộ lọc TKB Trang chủ đọc được ngay cả dữ liệu cũ. Chuyển Timeline .ds-tl sang dạng nằm ngang xen kẽ trên/dưới giống mẫu infographic (0 !important)."], ["Gen 3 · v3.6.3 (PATCH)", "Gắn trực tiếp lưới TKB so sánh lớp có màu (khSchedView) vào So sánh ĐK môn", "Tái sử dụng nguyên bản global.khSchedView() (lưới màu theo môn T2→CN × giờ, phát hiện trùng lịch đỏ .sk-clash) ngay trong tab So sánh ĐK môn — không nhân đôi logic và không cần vào mục con."], ["Gen 3 · v3.6.2 (HOTFIX)", "Sửa ReferenceError: terms is not defined tại tab Học thuật (kh)", "Chuyển khối lưới ma trận peos-cmp-grid từ hàm wrapped VW.kh[1] về đúng bên trong renderAcadCompareTab() nơi biến terms, P, prog và audit tồn tại, đồng thời thêm Gate 44 kiểm tra hồi quy."], ["Gen 3 · v3.6.1 (PATCH)", "Thêm Ma trận trực quan cho So sánh ĐK môn & sửa nhãn tab bị cắt (image_498bc5.png)", "Bổ sung lưới ma trận trực quan (Học kỳ × Tín chỉ / Số môn / Thanh tải trọng / Pill trạng thái Đỏ-Vàng-Xanh-Xám) ngay trong So sánh ĐK môn. Sửa tabifyContainer hết cắt chữ giữa chừng ở 26 ký tự và đổi fallback Công cụ 1/8 sang tiêu đề thật."], ["Gen 3 · v3.6.0 (Đợt 1c + Đợt 2)", "Tách 3 nhóm SRS, sửa cắt chữ thông báo & liên kết Dự án↔Kho (doc.projectId)", "uwCollectNotifs() và PEOS_LANG_SRS_OS tách rõ Quá hạn thật / Đúng hạn hôm nay / Mới chưa học (0 nhầm thẻ mới box=0 thành quá hạn). Chống cắt chữ thông báo. Thêm ô ghi nhanh ngay trong Dự án với Lưu vào Kho (dùng S.docs + doc.projectId tùy chọn, giữ schemaVer=2), nút + SRS, và công tắc mật độ PEOS_TOGGLE_DENSITY (0 khóa localStorage mới)."], ["Gen 3 · v3.5.3 (Đợt 1b · Bố cục gọn)", "Dọn 6 nút nổi → 1 cụm dock gọn, bỏ tab modes chồng ở Học thuật & xóa 2 route lặp", "Ẩn các nút nổi trùng (.px-hub-fab, .px-qhome-fab, .px-minimap), chỉ giữ cụm dock gọn (Ctrl+K · Tool Hub · Tick nhanh). Bỏ thanh modes chồng trên .ds-acad-tabs tại academy/planner và xóa 2 route lặp character/skills & life/rpg (chuyển alias rpg về character/rpg)."], ["Gen 3 · v3.5.2 (Đợt 1a · CSS-only)", "Nền A (--zone sáng/tối đối xứng), tách màu vùng/trạng thái & tabular-nums", "Chỉ bổ sung CSS ở cuối #peos-ds-v3 (không đụng JS, dữ liệu S hay schemaVer=2): 5 màu vùng --zone, 4 màu trạng thái tách biệt (--st-overdue/soon/done/idle), nền thẻ đặc cho cả Sáng & Tối, và tabular-nums cho số liệu."], ["Gen 3 · v3.5.1 (PATCH)", "Sửa đè nút góc phải dưới (Tick nhanh / Hub / Home)", "Tách dọc gọn gàng trên cả máy tính & điện thoại: #peos-qc-fab (18px) < .px-hub-fab (76px) < .px-qhome-fab (136px), kèm popup căn tương ứng (0 !important)."], ["Gen 3 · v3.5.0-pha3", "Hoàn tất Pha 3: Dọn !important còn 1, chuẩn hóa focus bàn phím & safe-area mobile", "Giảm !important toàn app xuống đúng 1 (chỉ còn @media print), bổ sung vòng focus-visible cho bàn phím, overflow-x:clip và padding-bottom safe-area trên điện thoại. Xác minh lại snapshot peos-v1.bak.prev, validateBackup, schemaVersion và gistPull/gistPush."], ["Gen 3 · v3.5.0-pha2", "Tái cấu trúc Pha 2 (Vùng 1–3): Gộp 43 <style> → 3 & gom <script> liền kề", "Hợp nhất 43 khối CSS rời vào #peos-ds-v3 (0 !important, nén sạch comment), giảm !important 215→6 (-97%), display:none!important 16→2 (-88%), và gộp các cụm <script> liền kề giữ nguyên toàn bộ marker module và thứ tự thực thi. Vùng cấm nguyên vẹn."], ["Gen 3 · v3.4.1 (PATCH · SemVer Audit)", "Sửa lỗi render đúp Trang chủ & đính chính SemVer", "Sửa lỗi render lặp Bản đồ 4 đảo + Thói quen + XP + Chi tiêu quanh Boss HUD bằng cờ toàn cục + chống lặp HTML. Ghi chú SemVer: mốc v3.0.0→v3.4.0 là nâng cấp tính năng (tương đương MINOR), chưa phá vỡ schema S."], ["Gen 3 · v3.4.0 (MINOR)", "Gói Tiếng Nhật JLPT N5 offline trọn bộ (PEOS_JP_N5)", "138 mục N5 (60 Từ vựng, 30 Ngữ pháp, 48 Kanji) với khử trùng theo loại (kind|face) và nạp thẳng vào S.cards."], ["Gen 3 · v3.3.0 (MINOR)", "Trung tâm Dự án→CV & Điều phối ôn SRS 7 ngày", "Thêm PEOS_PROJECT_HUB_OS và PEOS_LANG_SRS_OS (0 khóa localStorage mới)."], ["Gen 3 · v3.1.0 (MINOR)", "Chu trình Tri thức 6 chặng & Thẻ sức khỏe dữ liệu", "Gắn PEOS_CORE.renderHealthCard() vào Dữ liệu; thêm PEOS_ACADEMIC_OS."], ["Gen 3 · v3.0.0 (Lưu ý SemVer: MINOR)", "Lớp đọc chuẩn SSOT PEOS_CORE", "Thêm window.PEOS_CORE không tạo khóa localStorage mới; tương phản Dark/Light cho <a>."], ["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19 (SemVer: v2.18.1)", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16 (SemVer: v2.15.1)", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14 (SemVer: v2.13.1)", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
+  var LEGACY_CHANGELOG = [["Gen 3 · v3.8.1 (PATCH)", "Sửa tabifyContainer, mở rộng modal Sửa mục Dự án, thêm lịch sử hoàn thành & khôi phục Hai cách kể", "Thay fallback Mục N trống bằng chữ thật cắt gọn theo từ (<=34 ký tự) trong tabifyContainer. Thêm ô Bước tiếp theo, Chỗ đang vướng, Bài học rút ra và danh sách Tài liệu Kho liên kết ngay trong modal Sửa mục của Dự án (lưu kèm updatedAt). Thêm mục thu gọn Lịch sử đã hoàn thành (tối đa 12 việc) trong Quest Check-in và khôi phục Hai cách kể (Học thuật & Nghề nghiệp) trong tab Nhật ký phiên."], ["Gen 3 · v3.8.0 (MINOR)", "Hợp nhất Project OS Workbench 2 cột (PEOS_PROJ_WB) & dời khỏi habits()", "Gỡ PEOS_PROJECT_HUB_OS.renderStrip() khỏi habits(), đưa về đúng tab Dự án. Dựng bàn làm việc 2 cột (lọc Hôm nay/Tất cả, nhắc mềm WIP >5, nhãn nguội >7 ngày, liên kết môn học 1 chiều, Bước tiếp theo + nút Làm hôm nay, Chỗ đang vướng). Tích hợp Copy Prompt AI / Chia lại (đã vá 5 quy tắc), parser Markdown checklist + xem trước + Hoàn tác (_planUndo) + Nhật ký dùng AI. Tái sử dụng Kho v2 (S.docs + doc.projectId), + SRS, Chòm sao Tri thức, Excalidraw, renderStorageMeter(), Tài liệu tham khảo + xuất BibTeX, Minh chứng ngoài, Báo cáo phiên, Lưu trữ vào Kho, Gói minh chứng (MD), xuất CV / Kỹ năng đã học. Giữ nguyên schemaVer=2, 0 key localStorage mới."], ["Gen 3 · v3.7.0 (FIX)", "Sửa lệch TKB +1 ngày, khôi phục Thông báo/Công cụ/Tìm toàn app, Quest Check-in hiện nhiệm vụ chưa xong, chống nhảy cuộn & cuộn ngang Gantt", "Sửa regApplyTT() quy đổi SK_DAYS 2..8 sang chuẩn 1..7 (tự hiệu chỉnh cả dữ liệu cũ trên Trang chủ). Khôi phục nút 🔔 Báo, 🧰 Công cụ và 🔎 Tìm (universal) trong dock duy nhất. Thêm mục Nhiệm vụ đang chờ (S.tasks chưa xong) vào Quest Check-in. Giữ nguyên vị trí cuộn khi đổi tab lịch và thêm thanh cuộn ngang cho Gantt."], ["Gen 3 · v3.6.4 (PATCH)", "Đồng bộ TKB So sánh ĐK môn → Trang chủ & Timeline nằm ngang xen kẽ", "Sửa regApplyTT() ghi đủ khóa chuẩn day/start/end/title (kèm d/s/e/t tương thích cũ) và chuẩn hóa bộ lọc TKB Trang chủ đọc được ngay cả dữ liệu cũ. Chuyển Timeline .ds-tl sang dạng nằm ngang xen kẽ trên/dưới giống mẫu infographic (clean rules)."], ["Gen 3 · v3.6.3 (PATCH)", "Gắn trực tiếp lưới TKB so sánh lớp có màu (khSchedView) vào So sánh ĐK môn", "Tái sử dụng nguyên bản global.khSchedView() (lưới màu theo môn T2→CN × giờ, phát hiện trùng lịch đỏ .sk-clash) ngay trong tab So sánh ĐK môn — không nhân đôi logic và không cần vào mục con."], ["Gen 3 · v3.6.2 (HOTFIX)", "Sửa ReferenceError: terms is not defined tại tab Học thuật (kh)", "Chuyển khối lưới ma trận peos-cmp-grid từ hàm wrapped VW.kh[1] về đúng bên trong renderAcadCompareTab() nơi biến terms, P, prog và audit tồn tại, đồng thời thêm Gate 44 kiểm tra hồi quy."], ["Gen 3 · v3.6.1 (PATCH)", "Thêm Ma trận trực quan cho So sánh ĐK môn & sửa nhãn tab bị cắt (image_498bc5.png)", "Bổ sung lưới ma trận trực quan (Học kỳ × Tín chỉ / Số môn / Thanh tải trọng / Pill trạng thái Đỏ-Vàng-Xanh-Xám) ngay trong So sánh ĐK môn. Sửa tabifyContainer hết cắt chữ giữa chừng ở 26 ký tự và đổi fallback Công cụ 1/8 sang tiêu đề thật."], ["Gen 3 · v3.6.0 (Đợt 1c + Đợt 2)", "Tách 3 nhóm SRS, sửa cắt chữ thông báo & liên kết Dự án↔Kho (doc.projectId)", "uwCollectNotifs() và PEOS_LANG_SRS_OS tách rõ Quá hạn thật / Đúng hạn hôm nay / Mới chưa học (0 nhầm thẻ mới box=0 thành quá hạn). Chống cắt chữ thông báo. Thêm ô ghi nhanh ngay trong Dự án với Lưu vào Kho (dùng S.docs + doc.projectId tùy chọn, giữ schemaVer=2), nút + SRS, và công tắc mật độ PEOS_TOGGLE_DENSITY (0 khóa localStorage mới)."], ["Gen 3 · v3.5.3 (Đợt 1b · Bố cục gọn)", "Dọn 6 nút nổi → 1 cụm dock gọn, bỏ tab modes chồng ở Học thuật & xóa 2 route lặp", "Ẩn các nút nổi trùng (.px-hub-fab, .px-qhome-fab, .px-minimap), chỉ giữ cụm dock gọn (Ctrl+K · Tool Hub · Tick nhanh). Bỏ thanh modes chồng trên .ds-acad-tabs tại academy/planner và xóa 2 route lặp character/skills & life/rpg (chuyển alias rpg về character/rpg)."], ["Gen 3 · v3.5.2 (Đợt 1a · CSS-only)", "Nền A (--zone sáng/tối đối xứng), tách màu vùng/trạng thái & tabular-nums", "Chỉ bổ sung CSS ở cuối #peos-ds-v3 (không đụng JS, dữ liệu S hay schemaVer=2): 5 màu vùng --zone, 4 màu trạng thái tách biệt (--st-overdue/soon/done/idle), nền thẻ đặc cho cả Sáng & Tối, và tabular-nums cho số liệu."], ["Gen 3 · v3.5.1 (PATCH)", "Sửa đè nút góc phải dưới (Tick nhanh / Hub / Home)", "Tách dọc gọn gàng trên cả máy tính & điện thoại: #peos-qc-fab (18px) < .px-hub-fab (76px) < .px-qhome-fab (136px), kèm popup căn tương ứng (0 !important)."], ["Gen 3 · v3.5.0-pha3", "Hoàn tất Pha 3: Dọn !important còn 1, chuẩn hóa focus bàn phím & safe-area mobile", "Giảm !important toàn app xuống đúng 1 (chỉ còn @media print), bổ sung vòng focus-visible cho bàn phím, overflow-x:clip và padding-bottom safe-area trên điện thoại. Xác minh lại snapshot peos-v1.bak.prev, validateBackup, schemaVersion và gistPull/gistPush."], ["Gen 3 · v3.5.0-pha2", "Tái cấu trúc Pha 2 (Vùng 1–3): Gộp 43 <style> → 3 & gom <script> liền kề", "Hợp nhất 43 khối CSS rời vào #peos-ds-v3 (0 !important, nén sạch comment), giảm !important 215→6 (-97%), display:none!important 16→2 (-88%), và gộp các cụm <script> liền kề giữ nguyên toàn bộ marker module và thứ tự thực thi. Vùng cấm nguyên vẹn."], ["Gen 3 · v3.4.1 (PATCH · SemVer Audit)", "Sửa lỗi render đúp Trang chủ & đính chính SemVer", "Sửa lỗi render lặp Bản đồ 4 đảo + Thói quen + XP + Chi tiêu quanh Boss HUD bằng cờ toàn cục + chống lặp HTML. Ghi chú SemVer: mốc v3.0.0→v3.4.0 là nâng cấp tính năng (tương đương MINOR), chưa phá vỡ schema S."], ["Gen 3 · v3.4.0 (MINOR)", "Gói Tiếng Nhật JLPT N5 offline trọn bộ (PEOS_JP_N5)", "138 mục N5 (60 Từ vựng, 30 Ngữ pháp, 48 Kanji) với khử trùng theo loại (kind|face) và nạp thẳng vào S.cards."], ["Gen 3 · v3.3.0 (MINOR)", "Trung tâm Dự án→CV & Điều phối ôn SRS 7 ngày", "Thêm PEOS_PROJECT_HUB_OS và PEOS_LANG_SRS_OS (0 khóa localStorage mới)."], ["Gen 3 · v3.1.0 (MINOR)", "Chu trình Tri thức 6 chặng & Thẻ sức khỏe dữ liệu", "Gắn PEOS_CORE.renderHealthCard() vào Dữ liệu; thêm PEOS_ACADEMIC_OS."], ["Gen 3 · v3.0.0 (Lưu ý SemVer: MINOR)", "Lớp đọc chuẩn SSOT PEOS_CORE", "Thêm window.PEOS_CORE không tạo khóa localStorage mới; tương phản Dark/Light cho <a>."], ["Gen 2 · v2.43.1", "Tab So sánh / Nhập CTĐT riêng biệt & điều hướng trực tiếp không giật", "Tách riêng tab So sánh ĐK môn và Nhập CTĐT, bỏ giật khi chuyển tuyến trực tiếp."], ["Gen 2 · v2.43.0", "Ma trận TKB, Timeline, Gantt sạch, đa chấm Forgetting Curve & đồng bộ báo cáo S.prog", "Bổ sung lưới TKB, Timeline, Gantt gọn, đa chấm đường cong quên và đồng bộ báo cáo tiến độ CTĐT."], ["Gen 2 · v2.42.0", "Home Hub 3 tab, SVG đường cong quên, Tier-3 Backlog & Học thuật 4 tab", "Chuẩn hóa bố cục Trang chủ 3 tab, biểu đồ SVG đường cong quên, backlog tầng 3 và Học thuật 4 tab."], ["Gen 2 · v2.41.1", "autoFixPrereqs, tái sử dụng backlog course:done & khử trùng lặp KPI Dự án", "Tự động sửa liên kết tiên quyết, dùng lại backlog môn đã xong và bỏ KPI lặp ở Dự án."], ["Gen 2 · v2.41.0", "PEOS_COURSE_REPORT CRUD, autoMatch, saveToKho & ghi chú SemVer", "Quản lý báo cáo môn học (thêm/sửa/xóa), tự khớp môn, lưu sang Kho và chuẩn hóa ghi chú SemVer."], ["Gen 2 · v2.40.0", "Làm đẹp khung đọc Kho, trạng thái rỗng & nhịp bảng trong peos-ds-v3", "Chỉnh độ thoáng khung đọc Kho, trạng thái rỗng rõ ràng và căn dòng bảng."], ["Gen 2 · v2.39.0", "Bàn làm việc Dự án master-detail & sửa link go('proj') ở Trang chủ", "Nâng cấp tab Dự án sang master-detail và trỏ đúng nút Dự án ở Trang chủ về go('proj')."], ["Gen 2 · v2.38.0", "Bàn làm việc Học thuật master-detail & không thêm <style> mới", "Nâng cấp tab Học thuật sang master-detail, giữ nguyên ID cũ và không phát sinh thẻ style mới."], ["Gen 2 · v2.37.0", "Header Home Command Center, segmented tabs & lưới 2 cột", "Bổ sung thanh tiêu đề Command Center ở Trang chủ, segmented tabs và lưới 2 cột."], ["Gen 2 · v2.36.0", "Hợp nhất peos-ds-v3, gỡ style rời & giảm !important", "Gom CSS thiết kế vào hệ biến peos-ds-v3, dọn style phân mảnh và giảm mạnh !important."], ["Gen 2 · v2.35.0", "CSS hybrid thương mại, nút 3D & nâng cấp icon SVG offline", "Áp phong cách hybrid thương mại, nút nổi khối 3D và bộ icon SVG hoạt động offline."], ["Gen 2 · v2.34.0", "Global action deck, ánh xạ view & chống trùng lặp", "Bổ sung thanh thao tác nhanh toàn app, chuẩn hóa ánh xạ tuyến và chặn trùng lặp."], ["Gen 2 · v2.33.0", "Action deck lớn, phân cấp tương phản nút & template mẫu", "Phân cấp rõ nút chính/phụ, tăng tương phản và thêm mẫu khởi tạo nhanh."], ["Gen 2 · v2.32.0", "Thu gọn banner Project OS, chặn năm hạn chót, nới khoảng dock & bỏ tab studio trùng", "Gọn hóa giao diện Project OS cũ, kiểm tra hợp lệ năm hạn chót, nới khoảng đáy dock và dọn tab lặp."], ["Gen 2 · v2.31.0", "Project Auto-Hub, Gantt SVG & tabifyContainer", "Tự động gom ngữ cảnh dự án, vẽ Gantt SVG gọn và gộp các công cụ cũ qua tabifyContainer."], ["Gen 2 · v2.30.0", "Command Palette, Tool Hub, Data Safety Card & computeHeroProfile()", "Thêm bảng lệnh nhanh Ctrl+K, Tool Hub, thẻ an toàn dữ liệu và hồ sơ nhân vật tính tự động."], ["Gen 2 · v2.24.2", "Mốc phiên bản gốc PEOS.html trước chuỗi nâng cấp v2.30+ / v3.x", "Mốc ổn định giữ nguyên schemaVer=2 dùng làm bản sao lưu chỉ đọc (PEOS.html)."], ["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19 (SemVer: v2.18.1)", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16 (SemVer: v2.15.1)", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14 (SemVer: v2.13.1)", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
 
   var _toolOpen = false;
   var _toolTab = 'lint'; // 'lint' | 'jp' | 'calc'
@@ -15438,7 +15405,7 @@ var cloudP=cloudInit();
     var curVer = (typeof global.APP_VER === 'string' && global.APP_VER) ? global.APP_VER : '2026-12-19 (v2.23)';
     var v222 = ''
       + '<div class="px-s3-item">'
-      + '  <div class="px-cl-ver"><span>2026-12-19 (v2.23)</span><span class="px-cl-badge">Hiện tại</span></div>'
+      + '  <div class="px-cl-ver"><span>2026-12-19 (v2.23)</span><span class="px-cl-badge" style="background:#52525b">Đã qua</span></div>'
       + '  <ul class="px-cl-list">'
       + '    <li>Bộ 8 tiện ích Everyday Convenience (PEOS_V223): Unit Converter kỹ thuật, Text Toolkit &amp; Diff, Quick Format Check (5 preset), Quick Translate UI, Timer/Stopwatch (25/5, 50/10, 90/15), Tra cứu kỹ thuật, Image Toolkit offline (&lt;canvas&gt;), và PDF metadata inspector.</li>'
       + '  </ul>'
@@ -15463,9 +15430,10 @@ var cloudP=cloudInit();
 
     return ''
       + '<section class="px-s3-card" id="px-changelog" aria-label="Lịch sử phiên bản đầy đủ">'
-      + '  <div class="px-s3-head"><div><h3 class="px-s3-title">Lịch sử Phiên bản Đầy đủ (v0.1 → v2.22)</h3>'
+      + '  <div class="px-s3-head"><div><h3 class="px-s3-title">Lịch sử Phiên bản Đầy đủ (v0.1 → v3.8.1)</h3>'
       + '    <p class="px-s3-sub">Đang chạy: <code>' + esc(curVer) + '</code> · Tổng cộng <strong>' + (LEGACY_CHANGELOG.length + 2) + '</strong> phiên bản · Phase 1-B: <strong>BLOCKED</strong>.</p></div></div>'
       + '  <div style="display:flex;flex-direction:column;gap:8px">'
+      +      renderLegacyGroup('Gen 3 (v3.0 → v3.8.1) — Hiện tại', function (r) { return r[0].indexOf('Gen 3') !== -1; }, true)
       +      v222
       +      renderLegacyGroup('Gen 2 (v2.0 → v2.20)', function (r) { return r[0].indexOf('Gen 2') !== -1; }, false)
       +      renderLegacyGroup('Gen 1 (v1.0 → v1.4)', function (r) { return r[0].indexOf('Gen 1') !== -1; }, false)
@@ -26652,7 +26620,27 @@ var cloudP=cloudInit();
       +   '<span>🔥 Chuỗi <b>' + streak + ' ngày</b> · <b>×' + mult + ' XP</b></span>'
       +   '<button type="button" class="pqc-shield-btn"' + (shieldOk ? '' : ' disabled') + ' onclick="PEOS_QUEST_LOOP.useShieldToday()">🛡 ' + (shieldOk ? 'Dùng khiên (1/1)' : 'Đã dùng tuần này') + '</button>'
       + '</div>'
+      
+      + (function(){
+          var pend = (global.S && Array.isArray(global.S.tasks) ? global.S.tasks : []).filter(function(tk){ return tk && !tk.done; }).slice(0, 8);
+          if(!pend.length) return '';
+          var rows = pend.map(function(tk){
+            var tid = String(tk.id || '').replace(/'/g, '');
+            var lbl = String(tk.t || tk.title || 'Nhiệm vụ').replace(/</g, '&lt;');
+            return '<label class="pqc-item"><input type="checkbox" onchange="if(typeof tkToggle===\'function\'){tkToggle(\''+tid+'\');}else if(global.S&&Array.isArray(global.S.tasks)){var x=global.S.tasks.find(function(z){return z&&String(z.id)===\''+tid+'\'});if(x){x.done=true;if(typeof save===\'function\')save();}}if(typeof PEOS_QUEST_LOOP!==\'undefined\'&&PEOS_QUEST_LOOP.renderPanel)PEOS_QUEST_LOOP.renderPanel();if(typeof draw===\'function\')draw();"><span>' + lbl + '</span></label>';
+          }).join('');
+          return '<div class="pqc-sec">Nhiệm vụ đang chờ (' + pend.length + ')</div>' + rows;
+        })()
       + '<div class="pqc-sec">3 MIT hôm nay (+25 XP)</div>' + mitHtml
+      + (function(){
+          var done = (global.S && Array.isArray(global.S.tasks) ? global.S.tasks : []).filter(function(tk){ return tk && tk.done; }).slice(0, 12);
+          if(!done.length) return '';
+          var drows = done.map(function(tk){
+            var lbl = String(tk.t || tk.n || tk.name || 'Việc').replace(/</g,'&lt;');
+            return '<div style="font-size:12px;opacity:.72;text-decoration:line-through;padding:2px 0">✓ ' + lbl + '</div>';
+          }).join('');
+          return '<details style="margin:6px 0"><summary class="pqc-sec" style="cursor:pointer;margin:0">Lịch sử đã hoàn thành (' + done.length + ')</summary>' + drows + '</details>';
+        })()
       + '<div class="pqc-sec">Thói quen cốt lõi</div>' + habHtml
       + '<div class="pqc-log">'
       +   '<div class="pqc-sec" style="margin:0">+ Ghi nhận nhanh việc vừa xong (+15 XP)</div>'
@@ -28074,8 +28062,10 @@ var cloudP=cloudInit();
     if(!global.document.getElementById('pv230-dock')){
       var dock = global.document.createElement('div');
       dock.id = 'pv230-dock';
-      dock.innerHTML = '<button type="button" class="pv230-fab" onclick="PEOS_V230.openPalette()">🔎 Lệnh nhanh <kbd>Ctrl+K</kbd></button>'
-        + '<button type="button" class="pv230-fab" onclick="PEOS_V230.openToolHub()">🛠 Tool Hub</button>';
+      dock.innerHTML = '<button type="button" class="pv230-fab" onclick="if(typeof notifOpen===\'function\')notifOpen()" title="Thông báo">🔔 Báo</button>'
+        + '<button type="button" class="pv230-fab" onclick="if(typeof PEOS_HUB!==\'undefined\'&&PEOS_HUB.toggle){PEOS_HUB.toggle()}else if(typeof PEOS_V230!==\'undefined\'){PEOS_V230.openToolHub()}" title="Bộ công cụ nhanh">🧰 Công cụ</button>'
+        + '<button type="button" class="pv230-fab" onclick="if(typeof qOpen===\'function\'){qOpen()}else{PEOS_V230.openPalette()}" title="Tìm kiếm toàn app (Universal)">🔎 Tìm <kbd>Ctrl+K</kbd></button>'
+        + '<button type="button" class="pv230-fab" onclick="PEOS_V230.openToolHub()" title="Desmos / GeoGebra / Excalidraw">🛠 Tool Hub</button>';
       global.document.body.appendChild(dock);
     }
 
@@ -28404,7 +28394,10 @@ var cloudP=cloudInit();
     var btns = cards.map(function(card, idx){
       var h = card.querySelector('h1,h2,h3,h4,summary,strong,b');
       var rawTitle = (card.getAttribute('data-title') || card.getAttribute('aria-label') || (h ? h.textContent : '') || '').replace(/\s+/g, ' ').trim();
-      var title = rawTitle ? (rawTitle.length > 42 ? rawTitle.slice(0, 40) + '…' : rawTitle) : ('Mục ' + (idx + 1));
+      var txtFallback = (card.textContent || '').replace(/\s+/g, ' ').trim();
+      var chosen = rawTitle || txtFallback;
+      if(!chosen){ chosen = 'Nhóm ' + (idx + 1); }
+      var title = chosen.length > 34 ? chosen.slice(0, 32).replace(/\s+\S*$/, '') + '…' : chosen;
       var b = global.document.createElement('button');
       b.type = 'button';
       b.className = 'pv231-tbtn' + (idx === 0 ? ' on' : '');
@@ -31824,6 +31817,62 @@ body.peos-density-compact .peos-proj-kho-bar{gap:6px;margin-top:8px;padding-top:
 .ds-tl-top{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}
 .ds-tl-date{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.85}
 .ds-tl-title{font-size:12px;line-height:1.3;word-break:break-word}
+
+/* === v3.7.0: Thanh kéo ngang cho Gantt & tinh chỉnh dock gọn === */
+.ds-gantt,.px-ch-gantt,.ds-gantt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.ds-gantt-row{min-width:680px}
+#pv230-dock{flex-wrap:nowrap;gap:6px;max-width:calc(100vw - 220px);overflow-x:auto}
+#pv230-dock .pv230-fab{white-space:nowrap;flex-shrink:0}
+@media (max-width:768px){
+  #pv230-dock{right:12px;left:12px;max-width:none;justify-content:flex-start}
+}
+
+/* === PEOS v3.8.0 Project OS Unified 2-Column Workbench (clean rules) === */
+.pwb-wrap{display:flex;flex-direction:column;gap:12px}
+.pwb-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--st-soon,#f59e0b);background:rgba(245,158,11,.10);font-size:12.5px}
+.pwb-top-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.pwb-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pwb-pill{padding:5px 11px;border-radius:999px;border:1px solid var(--ln,rgba(148,163,184,.28));background:transparent;color:inherit;font-size:12px;cursor:pointer}
+.pwb-pill.on{background:var(--zone-accent,#38bdf8);color:#0b1220;border-color:transparent;font-weight:600}
+.pwb-grid{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:12px;align-items:start}
+.pwb-list-col{display:flex;flex-direction:column;gap:8px}
+.pwb-group-hd{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7;margin:6px 2px 2px}
+.pwb-row{display:flex;flex-direction:column;gap:4px;padding:10px 11px;border-radius:10px;border:1px solid var(--ln,rgba(148,163,184,.22));background:var(--card,#121826);cursor:pointer;text-align:left;width:100%;color:inherit}
+.pwb-row:hover{border-color:var(--zone-accent,#38bdf8)}
+.pwb-row.is-sel{border-color:var(--zone-accent,#38bdf8);box-shadow:0 0 0 1px var(--zone-accent,#38bdf8) inset}
+.pwb-row-top{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.pwb-dot{width:8px;height:8px;border-radius:999px;flex:0 0 auto;background:var(--st-idle,#64748b)}
+.pwb-dot.st-doing{background:var(--st-soon,#38bdf8)}
+.pwb-dot.st-done{background:var(--st-done,#22c55e)}
+.pwb-dot.st-paused{background:var(--st-idle,#94a3b8)}
+.pwb-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwb-tag{font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--ln,rgba(148,163,184,.28));opacity:.85;white-space:nowrap}
+.pwb-tag.is-cold{border-color:var(--st-overdue,#ef4444);color:var(--st-overdue,#ef4444);opacity:1}
+.pwb-tag.is-warn{border-color:var(--st-soon,#f59e0b);color:var(--st-soon,#f59e0b);opacity:1}
+.pwb-row-next{font-size:11.5px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwb-detail{display:flex;flex-direction:column;gap:12px}
+.pwb-head-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pwb-head-fields select,.pwb-head-fields input[type="date"]{padding:5px 8px;font-size:12px;border-radius:8px}
+.pwb-next-box{border:1px solid var(--zone-accent,#38bdf8);background:rgba(56,189,248,.07);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pwb-next-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pwb-next-row input{flex:1;min-width:180px;font-size:13.5px;font-weight:600}
+.pwb-blk-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;border-radius:8px;border:1px dashed var(--st-overdue,#ef4444);background:rgba(239,68,68,.06)}
+.pwb-blk-row input{flex:1;min-width:180px;font-size:12.5px}
+.pwb-tabs{display:flex;gap:6px;border-bottom:1px solid var(--ln,rgba(148,163,184,.2));padding-bottom:8px;flex-wrap:wrap}
+.pwb-ta{width:100%;min-height:110px;resize:vertical;font-family:inherit;font-size:13px;line-height:1.5;padding:9px 10px;border-radius:8px}
+.pwb-ta-sm{width:100%;min-height:68px;resize:vertical;font-family:inherit;font-size:12.5px;padding:8px 9px;border-radius:8px}
+.pwb-mini-list{display:flex;flex-direction:column;gap:6px}
+.pwb-mini-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid var(--ln,rgba(148,163,184,.18));font-size:12.5px}
+.pwb-step-meta{font-size:11px;opacity:.72;margin-top:2px}
+.pwb-prev-box{border:1px solid var(--ln,rgba(148,163,184,.28));border-radius:8px;padding:9px 11px;background:rgba(15,23,42,.22);display:flex;flex-direction:column;gap:6px;font-size:12px}
+.pwb-err{color:var(--st-overdue,#ef4444);font-size:12px}
+.pwb-btn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pwb-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+@media(max-width:820px){
+  .pwb-grid{grid-template-columns:1fr}
+}
+
+#px-changelog,#px-changelog .px-s3-item,#px-changelog .px-cl-list,#px-changelog .px-cl-list li{max-width:100%;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 </style>
 <!-- PEOS_V241_START -->
 <script>
@@ -32829,6 +32878,924 @@ body.peos-density-compact .peos-proj-kho-bar{gap:6px;margin-top:8px;padding-top:
       renderStrip: renderStrip
     };
   }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* === PEOS v3.8.0 — PEOS_PROJ_WB (Unified Project OS Workbench) ===
+ * Strict guardrails: schemaVer = 2 unchanged, 0 new localStorage keys.
+ * All new fields on S.projects[] are optional:
+ *   kind ('project'|'study'), courseId, due, nextStep, blocker, lesson,
+ *   updatedAt, draftNote, planSteps[], _planUndo, aiLog[], refs[], evidences[], sessions[]
+ */
+(function(global){
+  'use strict';
+  if(global.PEOS_PROJ_WB) return;
+
+  var _selId = '';
+  var _filter = 'today'; // 'today' | 'all'
+  var _tab = 'work';     // 'work' | 'log'
+  var _preview = null;   // { pid, raw, changes[], stages[], errors[], mode }
+  var _showAi = false;
+  var _showRefForm = false;
+  var _showEvForm = false;
+  var _showEndSess = false;
+
+  function S(){ return global.S || (global.S = {}); }
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function esc(s){
+    if(typeof global.esc === 'function') return global.esc(String(s == null ? '' : s));
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+  function uid(pref){
+    if(typeof global.uid === 'function') return global.uid();
+    return (pref || 'id') + '_' + Date.now() + '_' + Math.floor(Math.random()*999);
+  }
+  function tdIso(){
+    try{ if(typeof global.today === 'function') return global.today(); }catch(_){}
+    return new Date().toISOString().slice(0,10);
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function save(){ try{ if(typeof global.save === 'function') global.save(); }catch(_){} }
+  function draw(){ try{ if(typeof global.draw === 'function') global.draw(); }catch(_){} }
+  function toast(m){ try{ if(typeof global.toast === 'function') global.toast(m); }catch(_){} }
+  function copyText(txt, okMsg){
+    try{
+      if(global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText){
+        global.navigator.clipboard.writeText(txt).then(function(){ toast(okMsg || 'Đã copy ✓'); }).catch(function(){ fallbackCopy(txt, okMsg); });
+        return true;
+      }
+    }catch(_){}
+    return fallbackCopy(txt, okMsg);
+  }
+  function fallbackCopy(txt, okMsg){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(okMsg || 'Đã copy ✓');
+      return true;
+    }catch(_){
+      toast('Không copy tự động được — hãy copy thủ công.');
+      return false;
+    }
+  }
+  function projects(){ return arr(S().projects).filter(Boolean); }
+  function findProj(pid){ return projects().find(function(p){ return String(p.id) === String(pid); }) || null; }
+  function touch(p){ if(p) p.updatedAt = nowIso(); }
+
+  function isCold(p){
+    if(!p || p.st === 'Hoàn thành') return false;
+    var ref = p.updatedAt;
+    if(!ref) return false;
+    var diff = (Date.now() - new Date(ref).getTime()) / 86400000;
+    return diff >= 7;
+  }
+  function hasTodayMit(pid){
+    var td = tdIso();
+    return arr(S().tasks).some(function(t){
+      return t && !t.done && String(t.projectId || '') === String(pid) && (!t.d || t.d <= td);
+    });
+  }
+  function isDueSoon(p){
+    if(!p || !p.due || p.st === 'Hoàn thành') return false;
+    var diff = (new Date(p.due + 'T23:59:59').getTime() - Date.now()) / 86400000;
+    return diff <= 5;
+  }
+  function matchesTodayFilter(p){
+    if(!p) return false;
+    if(p.st === 'Đang làm') return true;
+    if(hasTodayMit(p.id)) return true;
+    if(isDueSoon(p)) return true;
+    return false;
+  }
+  function stKey(st){
+    if(st === 'Hoàn thành') return 'done';
+    if(st === 'Đang làm') return 'doing';
+    if(st === 'Tạm dừng') return 'paused';
+    return 'idea';
+  }
+  function courseName(cid){
+    if(!cid) return '';
+    var c = arr(S().courses).find(function(x){ return x && String(x.id || x.code || '') === String(cid); });
+    return c ? (c.code ? (c.code + (c.name ? (' · ' + c.name) : '')) : (c.name || c.n || String(cid))) : String(cid);
+  }
+  function getDocs(pid){
+    if(global.PEOS_PROJECT_HUB_OS && typeof global.PEOS_PROJECT_HUB_OS.getDocsForProject === 'function'){
+      return global.PEOS_PROJECT_HUB_OS.getDocsForProject(pid);
+    }
+    return arr(S().docs).filter(function(d){ return d && String(d.projectId || '') === String(pid); });
+  }
+
+  /* --- Prompt Builders (includes all 5 agreed patches) --- */
+  function buildPromptFirst(pid){
+    var p = findProj(pid);
+    if(!p) return '';
+    var kindLbl = p.kind === 'study' ? 'Tự học' : 'Đồ án / Bài tập / Báo cáo';
+    var doneSteps = arr(p.planSteps).filter(function(s){ return s && s.done; }).map(function(s){ return '- ' + s.text; }).join('\n');
+    return [
+      'Bạn là trợ lý lập kế hoạch học tập và dự án. Hãy chia dự án dưới đây thành giai đoạn và việc nhỏ để tôi làm hằng ngày.',
+      '',
+      'THÔNG TIN DỰ ÁN',
+      '- Tên: ' + (p.n || p.t || 'Dự án'),
+      '- Loại: ' + kindLbl,
+      '- Mục tiêu cuối cùng và đầu ra mong muốn: ' + (p.res || '[điền mục tiêu / đầu ra]'),
+      '- Hạn chót: ' + (p.due || '[điền ngày hoặc "không có"]'),
+      '- Môn học liên quan (nếu có): ' + (courseName(p.courseId) || '[không]'),
+      '- Thời gian tôi có: [ví dụ 1.5–2 giờ/ngày trong tuần, 3–4 giờ cuối tuần]',
+      '- Sản phẩm / dữ liệu đầu vào đã có (không cần làm lại): ' + (doneSteps ? ('\n' + doneSteps) : '[ví dụ report đã nộp, số liệu đo, code, ảnh mạch]'),
+      '- Ràng buộc hoặc tài liệu bắt buộc: ' + (p.tech || '[yêu cầu giảng viên, công cụ, link đề bài]'),
+      (p.blocker ? ('- Chỗ đang vướng: ' + p.blocker) : '- Chỗ đang vướng: [nếu có]'),
+      '',
+      'QUY TẮC CHIA VIỆC',
+      '1. Chia thành 3–6 giai đoạn, mỗi giai đoạn có một mục tiêu rõ ràng.',
+      '2. Mỗi việc phải làm xong trong 30–90 phút. Việc nào lớn hơn thì tách nhỏ.',
+      '3. Mỗi việc bắt đầu bằng một động từ cụ thể (đọc, viết, đối chiếu, chạy thử, vẽ, đo, sửa...).',
+      '4. Mỗi việc có tiêu chí "xong khi" mà tôi tự kiểm tra được, không dùng cụm mơ hồ như "hiểu rõ" hay "nắm vững".',
+      '5. Có việc kiểm tra hoặc rà soát ở cuối mỗi giai đoạn.',
+      '6. Chừa khoảng đệm khoảng 20% tổng thời gian cho việc phát sinh, và để dành ít nhất 1 ngày trước hạn chót cho rà soát cuối.',
+      '7. Nếu tổng thời gian cần vượt quá thời gian tôi có, hãy nói rõ và đề xuất phần có thể cắt.',
+      '8. Không bịa thông tin mà tôi chưa cung cấp. Nếu thiếu thông tin quan trọng, hãy hỏi tối đa 3 câu ngắn rồi dừng, chưa lập kế hoạch.',
+      '9. Nếu Loại là "Tự học" và không có hạn chót, chỉ cần 2–3 giai đoạn ngắn, bỏ qua ràng buộc 1 ngày trước hạn.',
+      '10. Không dùng ký tự "|" bên trong nội dung từng cột (dùng ";" hoặc "/" thay thế). Ghi rõ minh chứng/file đầu ra ngay trong tiêu chí "Xong khi" nếu là bài tập hoặc báo cáo.',
+      '',
+      'ĐỊNH DẠNG ĐẦU RA (bắt buộc, để tôi dán vào ứng dụng)',
+      'Trả lời đúng một khối mã (code block) duy nhất, không thêm lời dẫn trước hoặc sau, theo mẫu sau:',
+      '',
+      '# Dự án: ' + (p.n || p.t || 'Dự án'),
+      'Tóm tắt: [1–2 câu]',
+      'Rủi ro: [tối đa 3 ý, cách nhau bằng dấu chấm phẩy]',
+      '',
+      '## Giai đoạn 1: [tên] | Mục tiêu: [một câu]',
+      '- [ ] [Tên việc] | 45p | Xong khi: [tiêu chí kiểm tra được] | Loại: [học/làm/viết/kiểm tra]',
+      '- [ ] [Tên việc] | 60p | Xong khi: [tiêu chí] | Loại: [học/làm/viết/kiểm tra]',
+      '',
+      'Mỗi việc chỉ nằm trên một dòng, các phần cách nhau bằng dấu "|", thời lượng ghi theo dạng 30p, 45p, 90p.'
+    ].join('\n');
+  }
+
+  function buildPromptReplan(pid){
+    var p = findProj(pid);
+    if(!p) return '';
+    var done = arr(p.planSteps).filter(function(s){ return s && s.done; }).map(function(s){ return '- [x] ' + s.text; }).join('\n') || '(Chưa có)';
+    var rem = arr(p.planSteps).filter(function(s){ return s && !s.done; }).map(function(s){
+      return '- [ ] ' + s.text + ' | ' + (s.estMin || 45) + 'p | Xong khi: ' + (s.doneWhen || 'hoàn thành') + ' | Loại: ' + (s.kind || 'làm');
+    }).join('\n') || '(Chưa có)';
+    return [
+      'Tôi đang làm dự án "' + (p.n || p.t || 'Dự án') + '". Hãy điều chỉnh kế hoạch còn lại dựa trên tình hình thực tế.',
+      '',
+      'TÌNH HÌNH HIỆN TẠI',
+      '- Hạn chót: ' + (p.due || '[chưa đặt]') + ' (hôm nay là ' + tdIso() + ')',
+      '- Thời gian tôi có từ giờ: [ví dụ 1.5 giờ/ngày]',
+      '- Đã xong:\n' + done,
+      '- Đang kẹt: ' + (p.blocker || '(không có)'),
+      '- Việc thực tế mất nhiều thời gian hơn dự kiến: [ghi nếu có]',
+      '- Thay đổi yêu cầu hoặc điều tôi muốn đổi: [nếu có]',
+      '- Kế hoạch hiện tại chưa làm:\n' + rem,
+      '',
+      'YÊU CẦU',
+      '1. Giữ nguyên các việc đã xong, không viết lại chúng.',
+      '2. Chỉ điều chỉnh phần chưa làm: gộp, tách, đổi thứ tự, bỏ bớt hoặc thêm việc.',
+      '3. Áp dụng cùng quy tắc: mỗi việc 30–90 phút, có tiêu chí "xong khi", có rà soát cuối giai đoạn, chừa khoảng đệm.',
+      '4. Nếu không kịp hạn, nói thẳng và đề xuất phần ưu tiên giữ, phần có thể bỏ.',
+      '5. Cuối cùng liệt kê ngắn những gì bạn đã đổi và lý do.',
+      '',
+      'ĐỊNH DẠNG ĐẦU RA',
+      'Trả lời một khối mã duy nhất, dùng đúng định dạng giai đoạn và dòng việc như lần trước (mỗi việc một dòng, các phần cách nhau bằng "|").',
+      'Đặt phần liệt kê thay đổi ở đầu khối mã, dưới tiêu đề "## Thay đổi".',
+      'Trong "## Thay đổi", chỉ dùng gạch đầu dòng thường "- " (KHÔNG dùng "- [ ]" và KHÔNG dùng "|"). Không dùng ký tự "|" bên trong nội dung từng cột của danh sách việc.'
+    ].join('\n');
+  }
+
+  /* --- Strict Markdown Checklist Parser --- */
+  function parseAiPlan(rawText){
+    var text = String(rawText || '').replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```\s*$/, '');
+    var lines = text.split(/\r?\n/);
+    var inChanges = false;
+    var curStage = 'Kế hoạch AI';
+    var changes = [];
+    var stages = [];
+    var stageMap = {};
+    var errors = [];
+    var steps = [];
+
+    lines.forEach(function(rawLine, idx){
+      var line = rawLine.trim();
+      if(!line) return;
+      if(/^##\s*Thay\s*đổi/i.test(line)){ inChanges = true; return; }
+      if(/^##\s+/.test(line)){
+        inChanges = false;
+        var stTitle = line.replace(/^##\s+/, '').split('|')[0].trim();
+        curStage = stTitle || 'Giai đoạn';
+        if(!stageMap[curStage]){ stageMap[curStage] = { name: curStage, items: [] }; stages.push(stageMap[curStage]); }
+        return;
+      }
+      if(inChanges){
+        if(/^[-*]\s+/.test(line) && !/^[-*]\s*\[[ xX]\]/.test(line)){
+          changes.push(line.replace(/^[-*]\s+/, '').trim());
+        }
+        return;
+      }
+      if(/^[-*]\s*\[[ xX]\]\s+/.test(line)){
+        var checked = /^[-*]\s*\[[xX]\]/.test(line);
+        var body = line.replace(/^[-*]\s*\[[ xX]\]\s+/, '').trim();
+        var parts = body.split('|').map(function(x){ return x.trim(); });
+        if(parts.length > 4){
+          errors.push('Dòng ' + (idx + 1) + ': có hơn 4 cột (kiểm tra xem có dư dấu "|" trong nội dung không).');
+        }
+        var tName = parts[0] || '';
+        if(!tName){ errors.push('Dòng ' + (idx + 1) + ': thiếu tên việc.'); return; }
+        var estRaw = parts[1] || '45p';
+        var estM = estRaw.match(/(\d+)/);
+        var estMin = estM ? parseInt(estM[1], 10) : 45;
+        if(estMin < 5 || estMin > 240) estMin = 45;
+        var doneWhen = (parts[2] || '').replace(/^Xong\s*khi\s*:\s*/i, '').trim();
+        var kind = (parts[3] || 'làm').replace(/^Loại\s*:\s*/i, '').trim();
+        var item = {
+          id: uid('stp'),
+          stage: curStage,
+          text: tName,
+          estMin: estMin,
+          doneWhen: doneWhen,
+          kind: kind || 'làm',
+          done: checked
+        };
+        steps.push(item);
+        if(!stageMap[curStage]){ stageMap[curStage] = { name: curStage, items: [] }; stages.push(stageMap[curStage]); }
+        stageMap[curStage].items.push(item);
+      }
+    });
+
+    return { changes: changes, stages: stages, steps: steps, errors: errors };
+  }
+
+  /* --- Actions --- */
+  function selectProj(pid){ _selId = pid; _preview = null; draw(); }
+  function setFilter(f){ _filter = f; draw(); }
+  function setTab(t){ _tab = t; draw(); }
+  function togglePanel(key){
+    if(key === 'ai') _showAi = !_showAi;
+    else if(key === 'ref') _showRefForm = !_showRefForm;
+    else if(key === 'ev') _showEvForm = !_showEvForm;
+    else if(key === 'sess') _showEndSess = !_showEndSess;
+    draw();
+  }
+  function updateField(pid, field, val){
+    var p = findProj(pid);
+    if(!p) return;
+    p[field] = val;
+    touch(p);
+    save();
+    if(field === 'st' || field === 'kind' || field === 'courseId' || field === 'due') draw();
+  }
+  function saveDraftInline(pid, val){
+    var p = findProj(pid);
+    if(!p) return;
+    p.draftNote = val;
+    touch(p);
+    save();
+  }
+  function makeTodayMit(pid){
+    var p = findProj(pid);
+    if(!p) return null;
+    var stepText = String(p.nextStep || '').trim();
+    if(!stepText){
+      var firstOpen = arr(p.planSteps).find(function(s){ return s && !s.done; });
+      stepText = firstOpen ? firstOpen.text : ('Làm tiếp: ' + (p.n || p.t || 'Dự án'));
+      p.nextStep = stepText;
+    }
+    if(!Array.isArray(S().tasks)) S().tasks = [];
+    var tk = {
+      id: uid('tk'),
+      t: '[' + (p.n || 'DA') + '] ' + stepText,
+      d: tdIso(),
+      done: false,
+      projectId: p.id
+    };
+    S().tasks.unshift(tk);
+    touch(p);
+    save();
+    toast('Đã đưa vào MIT hôm nay ✓');
+    draw();
+    return tk;
+  }
+  function toggleStep(pid, sid){
+    var p = findProj(pid);
+    if(!p) return;
+    var s = arr(p.planSteps).find(function(x){ return x && String(x.id) === String(sid); });
+    if(!s) return;
+    s.done = !s.done;
+    var nextOpen = arr(p.planSteps).find(function(x){ return x && !x.done; });
+    if(s.done && nextOpen && p.nextStep === s.text){ p.nextStep = nextOpen.text; }
+    touch(p);
+    save();
+    draw();
+  }
+  function deleteStep(pid, sid){
+    var p = findProj(pid);
+    if(!p) return;
+    p.planSteps = arr(p.planSteps).filter(function(x){ return !x || String(x.id) !== String(sid); });
+    touch(p); save(); draw();
+  }
+  function pushStepToMit(pid, sid){
+    var p = findProj(pid);
+    if(!p) return;
+    var s = arr(p.planSteps).find(function(x){ return x && String(x.id) === String(sid); });
+    if(!s) return;
+    p.nextStep = s.text;
+    makeTodayMit(pid);
+  }
+  function copyPrompt(pid, mode){
+    var p = findProj(pid);
+    if(!p) return;
+    var txt = mode === 'replan' ? buildPromptReplan(pid) : buildPromptFirst(pid);
+    if(!Array.isArray(p.aiLog)) p.aiLog = [];
+    p.aiLog.unshift({
+      at: nowIso(),
+      type: mode === 'replan' ? 'Copy Prompt Chia lại' : 'Copy Prompt Chia việc',
+      summary: 'Soạn sẵn cho "' + (p.n || 'Dự án') + '"'
+    });
+    if(p.aiLog.length > 30) p.aiLog.length = 30;
+    touch(p); save();
+    copyText(txt, mode === 'replan' ? 'Đã copy Prompt Chia lại ✓' : 'Đã copy Prompt AI ✓');
+  }
+  function previewPlanFromUi(pid){
+    var el = document.getElementById('pwb-ai-inp');
+    var raw = el ? el.value : '';
+    var parsed = parseAiPlan(raw);
+    _preview = {
+      pid: pid,
+      raw: raw,
+      changes: parsed.changes,
+      stages: parsed.stages,
+      steps: parsed.steps,
+      errors: parsed.errors
+    };
+    draw();
+  }
+  function applyPlan(pid, mode){
+    var p = findProj(pid);
+    if(!p) return false;
+    var src = (_preview && _preview.pid === pid) ? _preview : parseAiPlan((document.getElementById('pwb-ai-inp') || {}).value || '');
+    if(!src.steps || !src.steps.length){
+      toast('Chưa đọc được dòng việc "- [ ] ..." nào để áp vào.');
+      return false;
+    }
+    // Undo snapshot before applying
+    p._planUndo = JSON.parse(JSON.stringify(arr(p.planSteps)));
+    if(mode === 'replace_open'){
+      var keptDone = arr(p.planSteps).filter(function(x){ return x && x.done; });
+      p.planSteps = keptDone.concat(src.steps);
+    } else {
+      p.planSteps = arr(p.planSteps).concat(src.steps);
+    }
+    var firstOpen = arr(p.planSteps).find(function(x){ return x && !x.done; });
+    if(firstOpen && !p.nextStep) p.nextStep = firstOpen.text;
+    if(!Array.isArray(p.aiLog)) p.aiLog = [];
+    p.aiLog.unshift({
+      at: nowIso(),
+      type: mode === 'replace_open' ? 'Áp kế hoạch chia lại' : 'Áp kế hoạch AI mới',
+      summary: 'Đã áp ' + src.steps.length + ' việc' + (src.changes && src.changes.length ? (' · ' + src.changes.length + ' thay đổi') : '')
+    });
+    if(p.aiLog.length > 30) p.aiLog.length = 30;
+    _preview = null;
+    _showAi = false;
+    touch(p); save();
+    toast('Đã áp ' + src.steps.length + ' việc (có nút Hoàn tác nếu cần) ✓');
+    draw();
+    return true;
+  }
+  function undoPlan(pid){
+    var p = findProj(pid);
+    if(!p || !Array.isArray(p._planUndo)){ toast('Không có bản kế hoạch cũ để hoàn tác.'); return false; }
+    p.planSteps = JSON.parse(JSON.stringify(p._planUndo));
+    p._planUndo = null;
+    touch(p); save();
+    toast('Đã hoàn tác kế hoạch trước đó ✓');
+    draw();
+    return true;
+  }
+  function saveNoteToKhoFromUi(pid){
+    var p = findProj(pid);
+    var el = document.getElementById('pwb-note-inp');
+    var txt = el ? el.value.trim() : (p && p.draftNote ? p.draftNote.trim() : '');
+    if(!txt){ toast('Nhập nội dung ghi chú trước khi lưu vào Kho.'); return null; }
+    var doc = null;
+    if(global.PEOS_PROJECT_HUB_OS && typeof global.PEOS_PROJECT_HUB_OS.saveNoteToKho === 'function'){
+      doc = global.PEOS_PROJECT_HUB_OS.saveNoteToKho(pid, txt);
+    } else {
+      if(!Array.isArray(S().docs)) S().docs = [];
+      doc = { id: uid('doc'), t: '[' + (p ? p.n : 'DA') + '] ' + txt.slice(0,48), url: '', note: txt, body: txt, projectId: pid, stage: 'Input', createdAt: nowIso() };
+      S().docs.push(doc);
+      save(); draw();
+    }
+    if(p){ p.draftNote = ''; touch(p); save(); }
+    return doc;
+  }
+  function pushNoteToSrsFromUi(pid){
+    var el = document.getElementById('pwb-note-inp');
+    var txt = el ? el.value.trim() : '';
+    if(!txt){ toast('Nhập nội dung cần ôn trước khi bấm + SRS.'); return null; }
+    if(global.PEOS_PROJECT_HUB_OS && typeof global.PEOS_PROJECT_HUB_OS.pushNoteToSrs === 'function'){
+      return global.PEOS_PROJECT_HUB_OS.pushNoteToSrs(txt, txt);
+    }
+    return null;
+  }
+  function addRefFromUi(pid){
+    var p = findProj(pid);
+    if(!p) return;
+    var title = (document.getElementById('pwb-ref-t') || {}).value || '';
+    var author = (document.getElementById('pwb-ref-a') || {}).value || '';
+    var year = (document.getElementById('pwb-ref-y') || {}).value || '';
+    var url = (document.getElementById('pwb-ref-u') || {}).value || '';
+    var usedIn = (document.getElementById('pwb-ref-w') || {}).value || '';
+    if(!title.trim()){ toast('Nhập tên tài liệu tham khảo.'); return; }
+    if(!Array.isArray(p.refs)) p.refs = [];
+    p.refs.unshift({
+      id: uid('ref'),
+      title: title.trim(),
+      author: author.trim(),
+      year: year.trim(),
+      url: url.trim(),
+      accessDate: tdIso(),
+      usedIn: usedIn.trim()
+    });
+    _showRefForm = false;
+    touch(p); save(); toast('Đã lưu tài liệu tham khảo ✓'); draw();
+  }
+  function delRef(pid, rid){
+    var p = findProj(pid); if(!p) return;
+    p.refs = arr(p.refs).filter(function(r){ return !r || String(r.id) !== String(rid); });
+    touch(p); save(); draw();
+  }
+  function buildBibtex(pid){
+    var p = findProj(pid); if(!p) return '';
+    var refs = arr(p.refs);
+    if(!refs.length) return '';
+    return refs.map(function(r, i){
+      var key = String(r.author || 'ref').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) + (r.year || 'nd') + '_' + (i + 1);
+      var lines = ['@misc{' + key + ',',
+        '  title = {' + (r.title || '') + '},'];
+      if(r.author) lines.push('  author = {' + r.author + '},');
+      if(r.year) lines.push('  year = {' + r.year + '},');
+      if(r.url) lines.push('  howpublished = {\\url{' + r.url + '}},');
+      if(r.accessDate) lines.push('  note = {Accessed: ' + r.accessDate + (r.usedIn ? ('; Used in: ' + r.usedIn) : '') + '}');
+      lines.push('}');
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+  function exportBibtex(pid){
+    var bib = buildBibtex(pid);
+    if(!bib){ toast('Chưa có tài liệu tham khảo nào để xuất BibTeX.'); return; }
+    copyText(bib, 'Đã copy BibTeX (' + arr(findProj(pid).refs).length + ' mục) ✓');
+  }
+  function addEvidenceFromUi(pid){
+    var p = findProj(pid); if(!p) return;
+    var kind = (document.getElementById('pwb-ev-k') || {}).value || 'Link';
+    var label = (document.getElementById('pwb-ev-l') || {}).value || '';
+    var url = (document.getElementById('pwb-ev-u') || {}).value || '';
+    if(!label.trim() && !url.trim()){ toast('Nhập mô tả hoặc link/mã minh chứng.'); return; }
+    if(!Array.isArray(p.evidences)) p.evidences = [];
+    p.evidences.unshift({
+      id: uid('ev'),
+      kind: kind,
+      label: label.trim() || url.trim(),
+      url: url.trim(),
+      at: nowIso()
+    });
+    _showEvForm = false;
+    touch(p); save(); toast('Đã gắn minh chứng ✓'); draw();
+  }
+  function delEvidence(pid, eid){
+    var p = findProj(pid); if(!p) return;
+    p.evidences = arr(p.evidences).filter(function(e){ return !e || String(e.id) !== String(eid); });
+    touch(p); save(); draw();
+  }
+  function finishSessionFromUi(pid){
+    var p = findProj(pid); if(!p) return null;
+    var doneTxt = (document.getElementById('pwb-ss-done') || {}).value || '';
+    var nextTxt = (document.getElementById('pwb-ss-next') || {}).value || '';
+    var blkTxt = (document.getElementById('pwb-ss-blk') || {}).value || '';
+    var proofTxt = (document.getElementById('pwb-ss-proof') || {}).value || '';
+    if(!doneTxt.trim() && !nextTxt.trim()){ toast('Ghi ít nhất 1 dòng việc vừa xong hoặc vị trí đang dừng.'); return null; }
+    if(!Array.isArray(p.sessions)) p.sessions = [];
+    var doneStepsCnt = arr(p.planSteps).filter(function(s){ return s && s.done; }).length;
+    var entry = {
+      id: uid('ss'),
+      at: nowIso(),
+      done: doneTxt.trim(),
+      stoppedAt: nextTxt.trim(),
+      blocker: blkTxt.trim(),
+      proof: proofTxt.trim(),
+      docsCount: getDocs(pid).length,
+      stepsDone: doneStepsCnt
+    };
+    p.sessions.unshift(entry);
+    if(nextTxt.trim()) p.nextStep = nextTxt.trim();
+    if(blkTxt.trim()) p.blocker = blkTxt.trim();
+    if(proofTxt.trim()){
+      if(!Array.isArray(p.evidences)) p.evidences = [];
+      p.evidences.unshift({ id: uid('ev'), kind: 'Phiên', label: doneTxt.trim() || 'Minh chứng phiên', url: proofTxt.trim(), at: entry.at });
+    }
+    _showEndSess = false;
+    touch(p); save();
+    toast('Đã lưu báo cáo phiên & vị trí đang dừng ✓');
+    draw();
+    return entry;
+  }
+  function buildEvidencePack(pid){
+    var p = findProj(pid); if(!p) return '';
+    var lines = ['# Gói minh chứng dự án: ' + (p.n || 'Dự án'), ''];
+    lines.push('- **Loại:** ' + (p.kind === 'study' ? 'Tự học' : 'Dự án / Báo cáo'));
+    lines.push('- **Trạng thái:** ' + (p.st || 'Ý tưởng'));
+    if(p.courseId) lines.push('- **Môn học:** ' + courseName(p.courseId));
+    if(p.res) lines.push('- **Kết quả đo được:** ' + p.res);
+    if(p.repo) lines.push('- **Repo / Link:** ' + p.repo);
+    if(p.lesson) lines.push('- **Bài học rút ra:** ' + p.lesson);
+    lines.push('', '## Minh chứng bên ngoài (' + arr(p.evidences).length + ')');
+    arr(p.evidences).forEach(function(e){
+      lines.push('- [' + (e.kind || 'Link') + '] ' + e.label + (e.url ? (' — ' + e.url) : '') + ' (' + String(e.at || '').slice(0,10) + ')');
+    });
+    lines.push('', '## Báo cáo phiên làm việc (' + arr(p.sessions).length + ')');
+    arr(p.sessions).forEach(function(s){
+      lines.push('- **' + String(s.at || '').slice(0,16).replace('T',' ') + '**: ' + (s.done || '(ghi nhận)') + (s.stoppedAt ? (' | Dừng ở: ' + s.stoppedAt) : '') + (s.proof ? (' | Minh chứng: ' + s.proof) : ''));
+    });
+    lines.push('', '## Nhật ký dùng AI (' + arr(p.aiLog).length + ')');
+    arr(p.aiLog).forEach(function(a){
+      lines.push('- ' + String(a.at || '').slice(0,16).replace('T',' ') + ' — **' + a.type + '**: ' + a.summary);
+    });
+    if(arr(p.refs).length){
+      lines.push('', '## Tài liệu tham khảo (' + arr(p.refs).length + ')');
+      arr(p.refs).forEach(function(r){
+        lines.push('- ' + r.title + (r.author ? (', ' + r.author) : '') + (r.year ? (' (' + r.year + ')') : '') + (r.url ? (' — ' + r.url) : ''));
+      });
+    }
+    return lines.join('\n');
+  }
+  function exportEvidencePack(pid){
+    var md = buildEvidencePack(pid);
+    if(md) copyText(md, 'Đã copy Gói minh chứng (Markdown) ✓');
+  }
+  function archiveToKho(pid){
+    var p = findProj(pid); if(!p) return null;
+    var md = buildEvidencePack(pid);
+    if(!Array.isArray(S().docs)) S().docs = [];
+    var doc = {
+      id: uid('doc'),
+      t: '[Lưu trữ] ' + (p.n || 'Dự án'),
+      url: p.repo || '',
+      note: md,
+      body: md,
+      projectId: p.id,
+      stage: 'Connect',
+      createdAt: nowIso()
+    };
+    S().docs.unshift(doc);
+    touch(p); save();
+    toast('Đã lưu trữ tổng kết dự án vào Kho ✓');
+    draw();
+    return doc;
+  }
+  function exportLearnedSkills(pid){
+    var p = findProj(pid); if(!p) return;
+    var done = arr(p.planSteps).filter(function(s){ return s && s.done; }).map(function(s){ return '- ' + s.text; }).join('\n');
+    var md = '# Kỹ năng đã học: ' + (p.n || 'Chủ đề') + '\n' + (done || '- (Chưa đánh dấu bước hoàn thành)') + (p.lesson ? ('\n\n**Bài học rút ra:** ' + p.lesson) : '');
+    copyText(md, 'Đã copy tổng kết kỹ năng đã học ✓');
+  }
+  function copyGrammarPrompt(){
+    var txt = 'Hãy kiểm tra chính tả, ngữ pháp và độ mạch lạc của đoạn văn bản tiếng Việt/Anh dưới đây. Chỉ liệt kê lỗi và gợi ý sửa ngắn gọn, KHÔNG tự ý thay đổi ý nghĩa kỹ thuật hoặc số liệu:\n\n[dán đoạn văn của bạn vào đây]';
+    copyText(txt, 'Đã copy Prompt kiểm tra văn bản ✓');
+  }
+  function openKhoConstellation(){
+    try{ global.khoTab = 'constellation'; if(typeof global.go === 'function') global.go('kho'); }catch(_){}
+  }
+  function openKhoEditor(docId){
+    try{ if(docId) global.od = docId; global.dMode = 'write'; if(typeof global.go === 'function') global.go('kho'); }catch(_){}
+  }
+
+  /* --- Render --- */
+  function renderRow(p, isSel){
+    var sk = stKey(p.st);
+    var cold = isCold(p);
+    var noNext = p.st === 'Đang làm' && !String(p.nextStep || '').trim();
+    var cLbl = p.courseId ? courseName(p.courseId).split('·')[0].trim() : '';
+    var nextLine = p.nextStep || (p.blocker ? ('Vướng: ' + p.blocker) : 'Chưa đặt bước tiếp theo');
+    return '<button type="button" class="pwb-row' + (isSel ? ' is-sel' : '') + '" onclick="PEOS_PROJ_WB.select(\'' + esc(p.id) + '\')">'
+      + '<div class="pwb-row-top">'
+      +   '<span class="pwb-dot st-' + sk + '"></span>'
+      +   '<span class="pwb-row-name">' + esc(p.n || p.t || 'Dự án') + '</span>'
+      +   (cold ? '<span class="pwb-tag is-cold">nguội</span>' : '')
+      +   (noNext ? '<span class="pwb-tag is-warn">thiếu bước</span>' : '')
+      +   (cLbl ? '<span class="pwb-tag">' + esc(cLbl) + '</span>' : '')
+      + '</div>'
+      + '<div class="pwb-row-next">' + esc(nextLine) + (p.due ? (' · Hạn ' + esc(p.due)) : '') + '</div>'
+      + '</button>';
+  }
+
+  function renderDetail(p){
+    if(!p) return '<div class="card empty">Chọn một dự án ở cột trái hoặc thêm dự án mới để bắt đầu làm việc.</div>';
+    var pid = esc(p.id);
+    var courses = arr(S().courses).filter(Boolean);
+    var cOpts = '<option value="">— Không gắn môn —</option>' + courses.map(function(c){
+      var val = String(c.id || c.code || '');
+      var lbl = c.code ? (c.code + (c.name ? (' · ' + c.name) : '')) : (c.name || c.n || val);
+      return '<option value="' + esc(val) + '"' + (String(p.courseId || '') === val ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+    }).join('');
+    var steps = arr(p.planSteps);
+    var doneCnt = steps.filter(function(s){ return s && s.done; }).length;
+    var docs = getDocs(p.id);
+    var refs = arr(p.refs);
+    var evs = arr(p.evidences);
+    var sess = arr(p.sessions);
+    var aiLog = arr(p.aiLog);
+
+    var headHtml = '<div class="card pwb-detail">'
+      + '<div class="pwb-head-fields">'
+      +   '<h3 style="margin:0;flex:1;min-width:160px">' + esc(p.n || p.t || 'Dự án') + '</h3>'
+      +   '<select aria-label="Loại" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'kind\',this.value)">'
+      +     '<option value="project"' + (p.kind !== 'study' ? ' selected' : '') + '>Project</option>'
+      +     '<option value="study"' + (p.kind === 'study' ? ' selected' : '') + '>Study</option>'
+      +   '</select>'
+      +   '<select aria-label="Trạng thái" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'st\',this.value)">'
+      +     ['Ý tưởng','Đang làm','Tạm dừng','Hoàn thành'].map(function(st){ return '<option' + (p.st === st ? ' selected' : '') + '>' + st + '</option>'; }).join('')
+      +   '</select>'
+      +   '<input type="date" aria-label="Hạn chót" value="' + esc(p.due || '') + '" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'due\',this.value)">'
+      +   '<select aria-label="Môn học" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'courseId\',this.value)">' + cOpts + '</select>'
+      +   '<button type="button" class="l" onclick="edit(\'projects\',\'' + pid + '\')">Sửa</button>'
+      +   '<button type="button" class="l" onclick="delFrom(\'projects\',\'' + pid + '\')">Xóa</button>'
+      + '</div>'
+      + '<div class="pwb-next-box">'
+      +   '<div class="pwb-row-top" style="font-size:12px;opacity:.85"><span>🎯 Bước tiếp theo (làm trung tâm)</span>' + (steps.length ? ('<span class="pwb-tag">' + doneCnt + '/' + steps.length + ' bước</span>') : '') + '</div>'
+      +   '<div class="pwb-next-row">'
+      +     '<input type="text" placeholder="Đang làm dở việc gì? Ghi 1 dòng ngắn gọn..." value="' + esc(p.nextStep || '') + '" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'nextStep\',this.value)">'
+      +     '<button type="button" class="b" onclick="PEOS_PROJ_WB.makeTodayMit(\'' + pid + '\')">⚡ Làm hôm nay</button>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="pwb-blk-row">'
+      +   '<span style="font-size:12px;font-weight:600">⚠ Chỗ đang vướng:</span>'
+      +   '<input type="text" placeholder="Đang kẹt lỗi nào / thiếu tài liệu gì?" value="' + esc(p.blocker || '') + '" onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'blocker\',this.value)">'
+      + '</div>'
+      + '<div class="pwb-btn-row">'
+      +   '<button type="button" class="b" onclick="PEOS_PROJ_WB.copyPrompt(\'' + pid + '\',\'first\')">🤖 Copy Prompt AI</button>'
+      +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.copyPrompt(\'' + pid + '\',\'replan\')">🔄 Chia lại</button>'
+      +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.togglePanel(\'ai\')">' + (_showAi ? 'Ẩn khung dán AI' : '📥 Dán kế hoạch AI') + '</button>'
+      +   (Array.isArray(p._planUndo) ? ('<button type="button" class="l" onclick="PEOS_PROJ_WB.undoPlan(\'' + pid + '\')">↩ Hoàn tác áp kế hoạch</button>') : '')
+      + '</div>';
+
+    if(_showAi){
+      headHtml += '<div class="pwb-prev-box">'
+        + '<textarea id="pwb-ai-inp" class="pwb-ta" spellcheck="true" placeholder="Dán khối Markdown checklist từ AI vào đây..."></textarea>'
+        + '<div class="pwb-btn-row">'
+        +   '<button type="button" class="b" onclick="PEOS_PROJ_WB.previewPlanFromUi(\'' + pid + '\')">👁 Xem trước</button>'
+        +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.togglePanel(\'ai\')">Đóng</button>'
+        + '</div>';
+      if(_preview && _preview.pid === p.id){
+        if(_preview.errors.length){
+          headHtml += '<div class="pwb-err">' + _preview.errors.map(esc).join('<br>') + '</div>';
+        }
+        if(_preview.changes.length){
+          headHtml += '<div><b>Thay đổi AI đề xuất:</b><ul style="margin:4px 0 0 18px">' + _preview.changes.map(function(c){ return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>';
+        }
+        headHtml += '<div><b>Đọc được ' + _preview.steps.length + ' việc:</b></div>'
+          + '<div class="pwb-mini-list">' + _preview.steps.slice(0, 12).map(function(s){
+            return '<div class="pwb-mini-item"><div><b>' + esc(s.text) + '</b><div class="pwb-step-meta">' + esc(s.stage) + ' · ' + s.estMin + 'p · ' + esc(s.kind) + (s.doneWhen ? (' · Xong khi: ' + esc(s.doneWhen)) : '') + '</div></div></div>';
+          }).join('') + (_preview.steps.length > 12 ? ('<div class="mut">… và ' + (_preview.steps.length - 12) + ' việc nữa</div>') : '') + '</div>'
+          + '<div class="pwb-btn-row">'
+          +   '<button type="button" class="b" onclick="PEOS_PROJ_WB.applyPlan(\'' + pid + '\',\'append\')">+ Thêm vào kế hoạch</button>'
+          +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.applyPlan(\'' + pid + '\',\'replace_open\')">Thay phần chưa xong (giữ việc đã tick)</button>'
+          + '</div>';
+      }
+      headHtml += '</div>';
+    }
+
+    // Tabs (max 2 levels)
+    headHtml += '<div class="pwb-tabs">'
+      + '<button type="button" class="pwb-pill' + (_tab === 'work' ? ' on' : '') + '" onclick="PEOS_PROJ_WB.setTab(\'work\')">Ghi &amp; Liên kết (' + (steps.length + docs.length + refs.length) + ')</button>'
+      + '<button type="button" class="pwb-pill' + (_tab === 'log' ? ' on' : '') + '" onclick="PEOS_PROJ_WB.setTab(\'log\')">Nhật ký phiên (' + sess.length + ')</button>'
+      + '</div>';
+
+    if(_tab === 'work'){
+      // Plan checklist
+      if(steps.length){
+        headHtml += '<div class="pwb-mini-list">' + steps.map(function(s){
+          return '<div class="pwb-mini-item">'
+            + '<label style="display:flex;gap:8px;align-items:flex-start;flex:1;cursor:pointer">'
+            +   '<input type="checkbox"' + (s.done ? ' checked' : '') + ' onchange="PEOS_PROJ_WB.toggleStep(\'' + pid + '\',\'' + esc(s.id) + '\')">'
+            +   '<div><span style="' + (s.done ? 'text-decoration:line-through;opacity:.6' : 'font-weight:600') + '">' + esc(s.text) + '</span>'
+            +   '<div class="pwb-step-meta">' + esc(s.stage || '') + ' · ' + (s.estMin || 45) + 'p · ' + esc(s.kind || 'làm') + (s.doneWhen ? (' · Xong khi: ' + esc(s.doneWhen)) : '') + '</div></div>'
+            + '</label>'
+            + '<div style="display:flex;gap:4px">'
+            +   (!s.done ? ('<button type="button" class="l" title="Đưa làm MIT hôm nay" onclick="PEOS_PROJ_WB.pushStepToMit(\'' + pid + '\',\'' + esc(s.id) + '\')">⚡</button>') : '')
+            +   '<button type="button" class="l" title="Xóa" onclick="PEOS_PROJ_WB.deleteStep(\'' + pid + '\',\'' + esc(s.id) + '\')">×</button>'
+            + '</div></div>';
+        }).join('') + '</div>';
+      }
+
+      // Direct working note (Markdown + browser spellcheck + auto-save draft)
+      headHtml += '<div>'
+        + '<div class="pwb-row-top" style="font-size:12px;margin-bottom:4px"><b>Ghi chú làm việc (Markdown · tự lưu nháp)</b></div>'
+        + '<textarea id="pwb-note-inp" class="pwb-ta" spellcheck="true" placeholder="Ghi kiến thức, ý tưởng, mã minh chứng, hoặc [[tên]] để nối chéo sang Kho..." oninput="PEOS_PROJ_WB.saveDraftInline(\'' + pid + '\',this.value)">' + esc(p.draftNote || '') + '</textarea>'
+        + '<div class="pwb-btn-row" style="margin-top:6px">'
+        +   '<button type="button" class="b" onclick="PEOS_PROJ_WB.saveNoteToKhoFromUi(\'' + pid + '\')">💾 Lưu vào Kho</button>'
+        +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.pushNoteToSrsFromUi(\'' + pid + '\')">+ SRS</button>'
+        +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.openKhoConstellation()">🕸 Chòm sao Tri thức</button>'
+        +   '<a class="pwb-pill" href="https://excalidraw.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">✏️ Excalidraw</a>'
+        +   '<button type="button" class="l" onclick="PEOS_PROJ_WB.copyGrammarPrompt()">✍ Prompt check ngữ pháp</button>'
+        + '</div></div>';
+
+      // Linked docs from Kho (S.docs with projectId)
+      if(docs.length){
+        headHtml += '<div><div class="pwb-group-hd">Tài liệu Kho liên kết (' + docs.length + ')</div><div class="pwb-mini-list">'
+          + docs.map(function(d){
+            return '<div class="pwb-mini-item"><span>📄 ' + esc(d.t || 'Ghi chú') + ' <small class="mut">(' + esc(d.stage || 'Input') + ')</small></span>'
+              + '<button type="button" class="l" onclick="PEOS_PROJ_WB.openKhoEditor(\'' + esc(d.id) + '\')">Mở soạn thảo</button></div>';
+          }).join('') + '</div></div>';
+      }
+
+      // References + BibTeX
+      headHtml += '<div><div class="pwb-top-bar"><span class="pwb-group-hd" style="margin:0">Tài liệu tham khảo (' + refs.length + ')</span><div class="pwb-btn-row">'
+        + '<button type="button" class="l" onclick="PEOS_PROJ_WB.togglePanel(\'ref\')">+ Thêm tài liệu</button>'
+        + (refs.length ? ('<button type="button" class="l" onclick="PEOS_PROJ_WB.exportBibtex(\'' + pid + '\')">Xuất BibTeX</button>') : '')
+        + '</div></div>';
+      if(_showRefForm){
+        headHtml += '<div class="pwb-prev-box" style="margin-top:6px"><div class="pwb-form-row">'
+          + '<input id="pwb-ref-t" placeholder="Tên tài liệu *">'
+          + '<input id="pwb-ref-a" placeholder="Tác giả">'
+          + '<input id="pwb-ref-y" placeholder="Năm">'
+          + '<input id="pwb-ref-u" placeholder="Link (https://...)">'
+          + '<input id="pwb-ref-w" placeholder="Dùng ở mục nào">'
+          + '</div><button type="button" class="b" style="align-self:flex-start" onclick="PEOS_PROJ_WB.addRefFromUi(\'' + pid + '\')">Lưu tài liệu</button></div>';
+      }
+      if(refs.length){
+        headHtml += '<div class="pwb-mini-list" style="margin-top:6px">' + refs.map(function(r){
+          return '<div class="pwb-mini-item"><div><b>' + esc(r.title) + '</b>'
+            + '<div class="pwb-step-meta">' + esc([r.author, r.year, r.usedIn ? ('Dùng ở: ' + r.usedIn) : ''].filter(Boolean).join(' · '))
+            + (r.url ? (' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">mở link</a>') : '') + '</div></div>'
+            + '<button type="button" class="l" onclick="PEOS_PROJ_WB.delRef(\'' + pid + '\',\'' + esc(r.id) + '\')">×</button></div>';
+        }).join('') + '</div>';
+      }
+      headHtml += '</div>';
+
+      // External evidences
+      headHtml += '<div><div class="pwb-top-bar"><span class="pwb-group-hd" style="margin:0">Minh chứng bên ngoài (' + evs.length + ')</span>'
+        + '<button type="button" class="l" onclick="PEOS_PROJ_WB.togglePanel(\'ev\')">+ Gắn minh chứng</button></div>';
+      if(_showEvForm){
+        headHtml += '<div class="pwb-prev-box" style="margin-top:6px"><div class="pwb-form-row">'
+          + '<select id="pwb-ev-k"><option>Commit GitHub</option><option>Google Drive</option><option>Ảnh chụp</option><option>File nộp</option><option>Link</option></select>'
+          + '<input id="pwb-ev-l" placeholder="Mô tả / mã minh chứng">'
+          + '<input id="pwb-ev-u" placeholder="URL (https://...)">'
+          + '</div><button type="button" class="b" style="align-self:flex-start" onclick="PEOS_PROJ_WB.addEvidenceFromUi(\'' + pid + '\')">Gắn</button></div>';
+      }
+      if(evs.length){
+        headHtml += '<div class="pwb-mini-list" style="margin-top:6px">' + evs.map(function(e){
+          return '<div class="pwb-mini-item"><div><b>[' + esc(e.kind || 'Link') + '] ' + esc(e.label) + '</b>'
+            + '<div class="pwb-step-meta">' + esc(String(e.at || '').slice(0,10)) + (e.url ? (' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener noreferrer">mở</a>') : '') + '</div></div>'
+            + '<button type="button" class="l" onclick="PEOS_PROJ_WB.delEvidence(\'' + pid + '\',\'' + esc(e.id) + '\')">×</button></div>';
+        }).join('') + '</div>';
+      }
+      headHtml += '</div>';
+
+    } else {
+      // Tab 2: Session log, finish session, lessons, archive, evidence pack, AI log
+      headHtml += '<div class="pwb-btn-row">'
+        + '<button type="button" class="b" onclick="PEOS_PROJ_WB.togglePanel(\'sess\')">⏹ Kết thúc phiên (lưu vị trí)</button>'
+        + '<button type="button" class="l" onclick="PEOS_PROJ_WB.archiveToKho(\'' + pid + '\')">📦 Lưu trữ vào Kho</button>'
+        + '<button type="button" class="l" onclick="PEOS_PROJ_WB.exportEvidencePack(\'' + pid + '\')">📋 Gói minh chứng (MD)</button>'
+        + (p.kind === 'study'
+          ? ('<button type="button" class="l" onclick="PEOS_PROJ_WB.exportLearnedSkills(\'' + pid + '\')">🎓 Kỹ năng đã học</button>')
+          : ('<button type="button" class="l" onclick="PEOS_PROJECT_HUB_OS&&PEOS_PROJECT_HUB_OS.copyCvMarkdown()">📄 Xuất CV</button>'))
+        + '</div>';
+      if(_showEndSess){
+        headHtml += '<div class="pwb-prev-box">'
+          + '<input id="pwb-ss-done" placeholder="Vừa xong việc gì trong phiên này?">'
+          + '<input id="pwb-ss-next" placeholder="Đang dừng ở đâu (sẽ tự cập nhật Bước tiếp theo)" value="' + esc(p.nextStep || '') + '">'
+          + '<input id="pwb-ss-blk" placeholder="Đang vướng gì (nếu có)" value="' + esc(p.blocker || '') + '">'
+          + '<input id="pwb-ss-proof" placeholder="Link / mã minh chứng ngoài (tùy chọn)">'
+          + '<button type="button" class="b" style="align-self:flex-start" onclick="PEOS_PROJ_WB.finishSessionFromUi(\'' + pid + '\')">Lưu báo cáo phiên</button>'
+          + '</div>';
+      }
+      headHtml += '<details class="ds-proj-story" style="font-size:12.5px"><summary class="mut" style="cursor:pointer">Hai cách kể (Học thuật &amp; Nghề nghiệp)</summary>' + '<p style="margin:6px 0 4px"><b>Bản học thuật:</b> mục tiêu, phương pháp (' + esc(p.tech || 'chưa ghi') + '), kết quả đo được: ' + esc(p.res || 'chưa ghi') + '.</p>' + '<p style="margin:0"><b>Bản nghề nghiệp:</b> hệ thống chạy được, vai trò "' + esc(p.role || 'chưa ghi') + '", công nghệ ' + esc(p.tech || 'chưa ghi') + ', repo ' + esc(p.repo || 'chưa có') + '.</p></details>';
+      headHtml += '<div><div class="pwb-group-hd">Bài học rút ra (khi đóng dự án)</div>'
+        + '<textarea class="pwb-ta-sm" spellcheck="true" placeholder="Điều làm tốt / điều sẽ làm khác lần sau..." onchange="PEOS_PROJ_WB.updateField(\'' + pid + '\',\'lesson\',this.value)">' + esc(p.lesson || '') + '</textarea></div>';
+      headHtml += '<div><div class="pwb-group-hd">Lịch sử báo cáo phiên (' + sess.length + ')</div>'
+        + (sess.length ? ('<div class="pwb-mini-list">' + sess.map(function(s){
+          return '<div class="pwb-mini-item"><div><b>' + esc(String(s.at || '').slice(0,16).replace('T',' ')) + '</b> — ' + esc(s.done || 'Cập nhật phiên')
+            + '<div class="pwb-step-meta">' + esc([s.stoppedAt ? ('Dừng: ' + s.stoppedAt) : '', s.blocker ? ('Vướng: ' + s.blocker) : '', s.proof ? ('Minh chứng: ' + s.proof) : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
+        }).join('') + '</div>') : '<div class="mut" style="font-size:12px">Chưa có báo cáo phiên nào.</div>')
+        + '</div>';
+      headHtml += '<div><div class="pwb-group-hd">Nhật ký dùng AI (' + aiLog.length + ')</div>'
+        + (aiLog.length ? ('<div class="pwb-mini-list">' + aiLog.map(function(a){
+          return '<div class="pwb-mini-item"><div><b>' + esc(a.type) + '</b> — ' + esc(a.summary) + '<div class="pwb-step-meta">' + esc(String(a.at || '').slice(0,16).replace('T',' ')) + '</div></div></div>';
+        }).join('') + '</div>') : '<div class="mut" style="font-size:12px">Chưa có lượt dùng AI nào được ghi lại.</div>')
+        + '</div>';
+    }
+
+    headHtml += '</div>';
+    return headHtml;
+  }
+
+  function render(){
+    var list = projects();
+    var doingCnt = list.filter(function(p){ return p.st === 'Đang làm'; }).length;
+    var doneCnt = list.filter(function(p){ return p.st === 'Hoàn thành'; }).length;
+    var visible = _filter === 'today' ? list.filter(matchesTodayFilter) : list;
+    if(_filter === 'today' && !visible.length && list.length){ visible = list; }
+    if(!_selId || !findProj(_selId)){
+      _selId = (visible[0] && visible[0].id) || (list[0] && list[0].id) || '';
+    }
+    var active = findProj(_selId);
+
+    var hubStrip = (global.PEOS_PROJECT_HUB_OS && typeof global.PEOS_PROJECT_HUB_OS.renderStrip === 'function')
+      ? global.PEOS_PROJECT_HUB_OS.renderStrip() : '';
+    var meterHtml = (global.PEOS_POLISH && typeof global.PEOS_POLISH.renderStorageMeter === 'function')
+      ? global.PEOS_POLISH.renderStorageMeter() : '';
+
+    var groups = ['Đang làm', 'Ý tưởng', 'Tạm dừng', 'Hoàn thành'];
+    var listHtml = visible.length ? groups.map(function(g){
+      var items = visible.filter(function(p){ return (p.st || 'Ý tưởng') === g; });
+      if(!items.length) return '';
+      return '<div class="pwb-group-hd">' + g + ' (' + items.length + ')</div>'
+        + items.map(function(p){ return renderRow(p, String(p.id) === String(_selId)); }).join('');
+    }).join('') : '<div class="card empty">Chưa có dự án nào.</div>';
+
+    var wipBanner = doingCnt > 5
+      ? '<div class="pwb-banner"><span>⚠ Đang chạy <b>' + doingCnt + '</b> mục cùng lúc (gợi ý 3–5). Tạm dừng bớt 1 mục cho đỡ quá tải nhé?</span></div>'
+      : '';
+
+    return '<div class="pwb-wrap">'
+      + '<section class="ds-cmd-head ds-proj-wb-head" aria-label="Projects Workbench">'
+      +   '<div class="ds-cmd-title-wrap"><div class="ds-cmd-kicker">PEOS Project OS v3.8</div><h2 class="ds-cmd-title">Dự án</h2><div class="ds-cmd-sub">Bàn làm việc 2 cột · Prompt AI → Áp việc → Ghi tri thức &amp; Báo cáo phiên</div></div>'
+      +   '<div class="ds-cmd-kpis">'
+      +     '<div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">' + list.length + '</span><span class="ds-kpi-lbl">Tổng</span></div>'
+      +     '<div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">' + doingCnt + '</span><span class="ds-kpi-lbl">Đang làm</span></div>'
+      +     '<div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">' + doneCnt + '</span><span class="ds-kpi-lbl">Hoàn thành</span></div>'
+      +   '</div>'
+      + '</section>'
+      + wipBanner
+      + '<div class="pwb-top-bar">'
+      +   '<div class="pwb-pills">'
+      +     '<button type="button" class="pwb-pill' + (_filter === 'today' ? ' on' : '') + '" onclick="PEOS_PROJ_WB.setFilter(\'today\')">Hôm nay</button>'
+      +     '<button type="button" class="pwb-pill' + (_filter === 'all' ? ' on' : '') + '" onclick="PEOS_PROJ_WB.setFilter(\'all\')">Tất cả (' + list.length + ')</button>'
+      +   '</div>'
+      +   '<details id="peos-add-proj-det" class="pwb-add-det"><summary class="pwb-pill on">+ Thêm dự án</summary>'
+      +     '<div class="card ds-form-stack" style="margin-top:8px;min-width:260px">'
+      +       '<input id="pn" placeholder="Tên dự án / chủ đề">'
+      +       '<input id="pt" placeholder="Công nghệ / ràng buộc">'
+      +       '<input id="pr" placeholder="Vai trò của bạn">'
+      +       '<input id="pl" placeholder="Link repo (https://...)">'
+      +       '<input id="pe" placeholder="Kết quả đo được">'
+      +       '<select id="ps"><option>Đang làm</option><option>Ý tưởng</option><option>Hoàn thành</option></select>'
+      +       '<button type="button" class="b" onclick="addProj()">+ Tạo dự án</button>'
+      +     '</div></details>'
+      + '</div>'
+      + '<div class="pwb-grid">'
+      +   '<div class="pwb-list-col">' + listHtml + '</div>'
+      +   '<div>' + renderDetail(active) + '</div>'
+      + '</div>'
+      + hubStrip
+      + '<details class="card" id="peos-legacy-pos-det"><summary class="mut" style="cursor:pointer;font-size:12px">Dữ liệu cũ: Project OS v2.24.2</summary><div class="pwb-btn-row" style="margin-top:8px"><button type="button" class="l" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open(\'overview\')">Mở Project OS cũ</button><button type="button" class="l" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open(\'wizard\')">+ Tạo Study / Project</button><button type="button" class="l" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open(\'map\')">Bản đồ nhanh</button></div></details>'
+      + meterHtml
+      + '</div>';
+  }
+
+  global.PEOS_PROJ_WB = {
+    render: render,
+    select: selectProj,
+    setFilter: setFilter,
+    setTab: setTab,
+    togglePanel: togglePanel,
+    updateField: updateField,
+    saveDraftInline: saveDraftInline,
+    makeTodayMit: makeTodayMit,
+    toggleStep: toggleStep,
+    deleteStep: deleteStep,
+    pushStepToMit: pushStepToMit,
+    buildPromptFirst: buildPromptFirst,
+    buildPromptReplan: buildPromptReplan,
+    parseAiPlan: parseAiPlan,
+    copyPrompt: copyPrompt,
+    previewPlanFromUi: previewPlanFromUi,
+    applyPlan: applyPlan,
+    undoPlan: undoPlan,
+    saveNoteToKhoFromUi: saveNoteToKhoFromUi,
+    pushNoteToSrsFromUi: pushNoteToSrsFromUi,
+    addRefFromUi: addRefFromUi,
+    delRef: delRef,
+    buildBibtex: buildBibtex,
+    exportBibtex: exportBibtex,
+    addEvidenceFromUi: addEvidenceFromUi,
+    delEvidence: delEvidence,
+    finishSessionFromUi: finishSessionFromUi,
+    buildEvidencePack: buildEvidencePack,
+    exportEvidencePack: exportEvidencePack,
+    archiveToKho: archiveToKho,
+    exportLearnedSkills: exportLearnedSkills,
+    copyGrammarPrompt: copyGrammarPrompt,
+    openKhoConstellation: openKhoConstellation,
+    openKhoEditor: openKhoEditor
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <!-- PEOS_V330_MEGA_END -->
