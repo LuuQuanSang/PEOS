@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PEOS">
-<title>PEOS v2.31.1 – Quản trị cá nhân</title>
+<title>PEOS v2.42.0 – Quản trị cá nhân</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -1750,25 +1750,121 @@ function homeWorldMap(){
 function home(){
   const t1Cnt=S.tasks.filter(t=>!t.done&&t.tier===1).length;
   const dueCnt=S.cards.filter(c=>c.due<=today()).length;
-  let h=demoBanner()+phaseBanner()+onboardingCard()+homeAlerts()+bkNotice();
-  h+=`<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
-    <button class="chip ${homeTab==='today'?'on':''}" onclick="homeTab='today';draw()">📅 Hôm nay${t1Cnt?' ('+t1Cnt+')':''}</button>
-    <button class="chip ${homeTab==='world'?'on':''}" onclick="homeTab='world';draw()">🗺️ World Map</button>
-    <button class="chip ${homeTab==='track'?'on':''}" onclick="homeTab='track';draw()">📊 Theo dõi</button>
-    <button class="chip ${homeTab==='rev'?'on':''}" onclick="homeTab='rev';draw()">🧠 Ôn tập${dueCnt?' ('+dueCnt+')':''}</button>
-  </div>`;
+  const projArr=Array.isArray(S.projects)?S.projects:[];
+  const activeProj=projArr.filter(p=>p&&p.status!=='done'&&p.status!=='Hoàn thành').length;
+  const hr=new Date().getHours();
+  const greet=hr<12?'Chào buổi sáng':(hr<18?'Chào buổi chiều':'Chào buổi tối');
+  const dStr=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  const topProj=projArr.slice(0,3);
+
+  let h=`<section class="ds-cmd-head" aria-label="Command Center">
+    <div class="ds-cmd-title-wrap">
+      <div class="ds-cmd-kicker">PEOS Command Center</div>
+      <h2 class="ds-cmd-title">${greet}</h2>
+      <div class="ds-cmd-sub">${esc(dStr)}</div>
+    </div>
+    <div class="ds-cmd-kpis">
+      <button type="button" class="ds-kpi-pill" onclick="homeTab='today';draw()"><span class="ds-kpi-num">${t1Cnt}</span><span class="ds-kpi-lbl">MIT mở</span></button>
+      <button type="button" class="ds-kpi-pill" onclick="homeTab='rev';draw()"><span class="ds-kpi-num">${dueCnt}</span><span class="ds-kpi-lbl">Ôn tập</span></button>
+      <button type="button" class="ds-kpi-pill" onclick="go('proj')"><span class="ds-kpi-num">${activeProj}</span><span class="ds-kpi-lbl">Dự án</span></button>
+    </div>
+  </section>`;
+
+  h+=`<nav class="ds-seg" aria-label="Chế độ trang chủ">
+    <button type="button" class="ds-seg-btn ${homeTab==='today'?'on':''}" onclick="homeTab='today';draw()">Hôm nay${t1Cnt?' <span class="ds-seg-cnt">'+t1Cnt+'</span>':''}</button>
+    <button type="button" class="ds-seg-btn ${homeTab==='world'?'on':''}" onclick="homeTab='world';draw()">World Map</button>
+    <button type="button" class="ds-seg-btn ${homeTab==='track'?'on':''}" onclick="homeTab='track';draw()">Theo dõi</button>
+    <button type="button" class="ds-seg-btn ${homeTab==='rev'?'on':''}" onclick="homeTab='rev';draw()">Ôn tập${dueCnt?' <span class="ds-seg-cnt">'+dueCnt+'</span>':''}</button>
+  </nav>`;
+
+  h+=demoBanner()+phaseBanner()+onboardingCard()+homeAlerts()+bkNotice();
   if(homeTab==='world')return h+homeWorldMap();
   if(homeTab==='track')return h+homeTrack();
   if(homeTab==='rev')return h+homeReview();
-  return h+homeToday();
+
+  const rail=`<aside class="ds-cmd-rail" aria-label="Tổng quan nhanh">
+    <div class="card ds-rail-card">
+      <div class="ds-rail-hd">Nhịp ngày</div>
+      <div class="ds-rail-actions">
+        <button type="button" class="ds-rail-btn ${S.set&&S.set.morningMode?'on':''}" onclick="toggleMorningMode()">Chế độ Sáng (3 việc)</button>
+        <button type="button" class="ds-rail-btn" onclick="eveningWrapOpen()">Chốt ngày (2p)</button>
+        <button type="button" class="ds-rail-btn" onclick="if(window.PEOS_SESSION_LOG)PEOS_SESSION_LOG.open({context:'Trang chủ'})">Ghi phiên làm việc</button>
+      </div>
+    </div>
+    <div class="card ds-rail-card">
+      <div class="ds-rail-hd"><span>Dự án đang chạy</span><button type="button" class="ds-rail-link" onclick="go('proj')">Mở →</button></div>
+      ${topProj.length?topProj.map(p=>`<div class="ds-rail-item"><span class="ds-rail-dot"></span><span class="ds-rail-name">${esc(p.name||p.title||'Dự án')}</span></div>`).join(''):'<div class="ds-rail-empty">Chưa có dự án nào.</div>'}
+    </div>
+    <div class="card ds-rail-card">
+      <div class="ds-rail-hd"><span>Lối tắt học tập</span><button type="button" class="ds-rail-link" onclick="go('acad')">GPA →</button></div>
+      <div class="ds-rail-actions">
+        <button type="button" class="ds-rail-btn" onclick="go('kho')">Kho tài liệu</button>
+        <button type="button" class="ds-rail-btn" onclick="go('voc')">Từ vựng SRS (${dueCnt})</button>
+      </div>
+    </div>
+  </aside>`;
+
+  return h+`<div class="ds-cmd-grid"><div class="ds-cmd-main">${homeToday()}</div>${rail}</div>`;
 }
 function acad(){
-  let h=`<div class="card"><h2>Thêm môn học</h2><div class="row"><input id="cn" class="f1" placeholder="Tên môn"><input id="cc" type="number" min="1" step="1" placeholder="Tín chỉ" style="width:90px"><input id="cs" type="number" min="0" max="4" step="0.1" placeholder="Điểm thang 4" style="width:120px"><input id="cm" placeholder="Học kỳ" style="width:100px"></div>
-  <div class="row"><label class="ck"><input id="cf" type="checkbox"><span>Môn nền (Toán, Vật lý, Điện tử, Điều khiển)</span></label><button class="b" onclick="addCourse()">Thêm môn</button></div>
-  <div class="mut">Thang điểm đang chọn: <b>${gpaScale()}.0</b>. (Bạn có thể đổi giữa thang 4.0 và thang 10.0 ngay bên dưới.)</div></div>`;
-  h+=`<div class="g2"><div class="card"><div class="mut">GPA tích lũy</div><div class="big">${gAll().toFixed(2)}</div></div><div class="card"><div class="mut">GPA môn nền</div><div class="big">${gFound().toFixed(2)}</div><div class="row" style="margin:8px 0 0;flex-wrap:wrap"><span class="mut">Mục tiêu</span><input id="sg" type="number" step="0.05" min="0" max="10" value="${S.set.gpa}" style="width:80px"><button class="b" onclick="setGoal()">Lưu</button><span class="mut">Thang điểm</span><select onchange="setGpaScale(this.value)"><option value="4" ${gpaScale()===4?'selected':''}>Thang 4.0</option><option value="10" ${gpaScale()===10?'selected':''}>Thang 10.0</option></select></div></div></div>`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin:0 0 8px"><h2 style="margin:0">Danh sách môn (${S.courses.length})</h2><button class="chip" onclick="syncAcadProgAll()">🔄 Đồng bộ hai chiều GPA ↔ CTĐT</button></div>`+(S.courses.length?`<div class="wrap"><table><tr><th>Môn</th><th>TC</th><th>Điểm (thang 4)</th><th>Kỳ</th><th></th></tr>${S.courses.map(c=>`<tr><td>${esc(c.n)} ${c.found?'<span class="tag">nền</span>':''}</td><td>${c.cr}</td><td>${c.sc}</td><td>${esc(c.sem)}</td><td><button class="l" onclick="edit('courses','${c.id}')">Sửa</button><button class="l" onclick="delFrom('courses','${c.id}')">Xóa</button></td></tr>`).join('')}</table></div>`:`<div class="empty">Chưa có môn nào. Nhập môn đầu tiên ở trên.</div>`)+`</div>`;
-  return h}
+  const sc=gpaScale();
+  const crSum=S.courses.reduce((a,c)=>a+(Number(c.cr)||0),0);
+  let h=`<section class="ds-cmd-head" aria-label="Academic Workbench">
+    <div class="ds-cmd-title-wrap">
+      <div class="ds-cmd-kicker">PEOS Academic Workbench</div>
+      <h2 class="ds-cmd-title">Học thuật &amp; GPA</h2>
+      <div class="ds-cmd-sub">Thang điểm ${sc}.0 · ${crSum} tín chỉ đã ghi nhận</div>
+    </div>
+    <div class="ds-cmd-kpis">
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${gAll().toFixed(2)}</span><span class="ds-kpi-lbl">GPA tích lũy</span></div>
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${gFound().toFixed(2)}</span><span class="ds-kpi-lbl">GPA môn nền</span></div>
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${S.courses.length}</span><span class="ds-kpi-lbl">Môn học</span></div>
+    </div>
+  </section>`;
+
+  const tableHtml=S.courses.length
+    ?`<div class="wrap"><table class="ds-tbl"><thead><tr><th>Môn học</th><th class="ds-num">TC</th><th class="ds-num">Điểm</th><th>Kỳ</th><th class="ds-act">Thao tác</th></tr></thead><tbody>${S.courses.map(c=>{const repOk=window.PEOS_COURSE_REPORT&&PEOS_COURSE_REPORT.hasReport(c.id);return `<tr><td><span class="ds-tbl-name">${esc(c.n)}</span>${c.found?' <span class="ds-pill-sub">nền</span>':''}${repOk?' <span class="ds-pill-done">✓ Đã chốt</span>':''}</td><td class="ds-num">${c.cr}</td><td class="ds-num">${c.sc}</td><td>${esc(c.sem||'—')}</td><td class="ds-act"><button class="chip ds-btn-rep" onclick="if(window.PEOS_COURSE_REPORT)PEOS_COURSE_REPORT.open('${c.id}')">Báo cáo</button><button class="l" onclick="edit('courses','${c.id}')">Sửa</button><button class="l" onclick="delFrom('courses','${c.id}')">Xóa</button></td></tr>`;}).join('')}</tbody></table></div>`
+    :`<div class="empty">Chưa có môn nào. Thêm môn đầu tiên ở panel bên phải.</div>`;
+
+  const main=`<div class="card ds-wb-main">
+    <div class="ds-wb-hd">
+      <h3 class="ds-wb-title">Danh sách môn (${S.courses.length})${window.PEOS_COURSE_REPORT?' <span class="ds-rep-sum">· '+PEOS_COURSE_REPORT.countDone(S.courses)+' đã chốt báo cáo</span>':''}</h3>
+      <button type="button" class="chip" onclick="syncAcadProgAll()">Đồng bộ GPA ↔ CTĐT</button>
+    </div>
+    ${tableHtml}
+  </div>`;
+
+  const inspector=`<aside class="ds-cmd-rail" aria-label="Inspector học thuật">
+    <div class="card ds-rail-card">
+      <div class="ds-rail-hd">Thêm môn học</div>
+      <div class="ds-form-stack">
+        <input id="cn" placeholder="Tên môn">
+        <div class="ds-form-2">
+          <input id="cc" type="number" min="1" step="1" placeholder="Tín chỉ">
+          <input id="cs" type="number" min="0" max="4" step="0.1" placeholder="Điểm (thang 4)">
+        </div>
+        <input id="cm" placeholder="Học kỳ (vd: 2026.1)">
+        <label class="ck"><input id="cf" type="checkbox"><span>Môn nền (Toán, Lý, Điện tử, Điều khiển)</span></label>
+        <button type="button" class="b" onclick="addCourse()">+ Thêm môn</button>
+      </div>
+    </div>
+    <div class="card ds-rail-card">
+      <div class="ds-rail-hd">Mục tiêu &amp; Thang điểm</div>
+      <div class="ds-form-stack">
+        <div class="ds-form-2">
+          <input id="sg" type="number" step="0.05" min="0" max="10" value="${S.set.gpa}" aria-label="GPA mục tiêu">
+          <button type="button" class="b" onclick="setGoal()">Lưu mục tiêu</button>
+        </div>
+        <select aria-label="Thang điểm" onchange="setGpaScale(this.value)">
+          <option value="4" ${sc===4?'selected':''}>Thang 4.0</option>
+          <option value="10" ${sc===10?'selected':''}>Thang 10.0</option>
+        </select>
+      </div>
+    </div>
+  </aside>`;
+
+  return h+`<div class="ds-acad-grid">${main}${inspector}</div>`;
+}
 function lang(){
   const wk=l=>[0,1,2,3,4,5,6].reduce((a,i)=>a+S.logs.filter(x=>x.d===back(i)&&x.lang===l).reduce((s,x)=>s+x.m,0),0);
   let h=`<div class="card"><h2>Ghi giờ học</h2><div class="row"><select id="ll"><option>Tiếng Nhật</option><option>Tiếng Anh</option></select><input id="lm" type="number" min="1" placeholder="Số phút" style="width:110px" onkeydown="if(event.key==='Enter')addLog()"><button class="b" onclick="addLog()">Ghi nhận</button></div></div>`;
@@ -1778,11 +1874,51 @@ function lang(){
   h+=`<div class="card"><h2>Gần đây</h2>`+(r.length?r.map(l=>`<div class="item"><span>${l.d} · ${esc(l.lang)} · ${l.m} phút</span><button class="l" onclick="delFrom('logs','${l.id}')">Xóa</button></div>`).join(''):`<div class="empty">Chưa có lần học nào. Ghi 15 phút đầu tiên.</div>`)+`</div>`;
   return h}
 function proj(){
-  let h=`<div class="card" style="border:1px solid rgba(56,189,248,.45)"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><div><b>🚀 Project OS (Shared Execution Core · v2.24.2)</b><div class="mut" style="font-size:12px">Dùng cho Study nhẹ &amp; Project theo milestone (lưu riêng trong <code>peos_project_os_v1</code>, không ghi đè danh sách dự án cũ bên dưới).</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin:0"><button type="button" class="b" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')">🚀 Mở Project OS</button><button type="button" class="chip" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')">+ Tạo Study / Project</button><button type="button" class="chip" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')">🗺️ Bản đồ nhanh</button></div></div></div><div class="card"><h2>Thêm dự án</h2><div class="row"><input id="pn" class="f1" placeholder="Tên dự án"><input id="pt" class="f1" placeholder="Công nghệ (PLC, STM32...)"></div><div class="row"><input id="pr" class="f1" placeholder="Vai trò của bạn"><input id="pl" class="f1" placeholder="Link repo (https://...)"></div><div class="row"><input id="pe" class="f1" placeholder="Kết quả đo được (số liệu cụ thể)"><select id="ps"><option>Ý tưởng</option><option>Đang làm</option><option>Hoàn thành</option></select><button class="b" onclick="addProj()">Thêm dự án</button></div></div>`;
-  h+=S.projects.length?S.projects.map(p=>`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>${esc(p.n)}</b><span><select aria-label="Trạng thái" onchange="setSt('${p.id}',this.value)">${['Ý tưởng','Đang làm','Hoàn thành'].map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><button class="l" onclick="edit('projects','${p.id}')">Sửa</button><button class="l" onclick="delFrom('projects','${p.id}')">Xóa</button></span></div>
-  <div class="mut">${esc(p.tech)}${p.role?' · Vai trò: '+esc(p.role):''}</div>${p.res?`<div>Kết quả: ${esc(p.res)}</div>`:''}${/^https:\/\//.test(p.repo)?`<a href="${esc(p.repo)}" target="_blank" rel="noopener noreferrer">${esc(p.repo)}</a>`:esc(p.repo)}
-  <details style="margin-top:6px"><summary class="mut">Hai cách kể</summary><p><b>Bản học thuật:</b> mục tiêu, phương pháp (${esc(p.tech)||'chưa ghi'}), kết quả đo được: ${esc(p.res)||'chưa ghi'}.</p><p><b>Bản nghề nghiệp:</b> hệ thống chạy được, vai trò "${esc(p.role)||'chưa ghi'}", công nghệ ${esc(p.tech)||'chưa ghi'}, repo ${esc(p.repo)||'chưa có'}.</p></details></div>`).join(''):`<div class="empty">Chưa có dự án. Mục tiêu: 2-3 dự án chạy được thật.</div>`;
-  return h}
+  const list=Array.isArray(S.projects)?S.projects:[];
+  const nDoing=list.filter(p=>p&&p.st==='Đang làm').length;
+  const nDone=list.filter(p=>p&&p.st==='Hoàn thành').length;
+  const stCls=s=>s==='Hoàn thành'?'is-done':(s==='Đang làm'?'is-doing':'is-idea');
+
+  let h=`<section class="ds-cmd-head ds-proj-wb-head" aria-label="Projects Workbench">
+    <div class="ds-cmd-title-wrap">
+      <div class="ds-cmd-kicker">PEOS Projects Workbench</div>
+      <h2 class="ds-cmd-title">Dự án</h2>
+      <div class="ds-cmd-sub">Theo dõi vòng đời ý tưởng → đang làm → kết quả đo được</div>
+    </div>
+    <div class="ds-cmd-kpis">
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${list.length}</span><span class="ds-kpi-lbl">Tổng dự án</span></div>
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${nDoing}</span><span class="ds-kpi-lbl">Đang làm</span></div>
+      <div class="ds-kpi-pill ds-kpi-static"><span class="ds-kpi-num">${nDone}</span><span class="ds-kpi-lbl">Hoàn thành</span></div>
+    </div>
+  </section>`;
+
+  const cardsHtml=list.length
+    ?`<div class="ds-proj-list">${list.map(p=>`<article class="card ds-proj-card">
+        <div class="ds-proj-top">
+          <div class="ds-proj-title-row">
+            <h3 class="ds-proj-name">${esc(p.n)}</h3>
+            <span class="ds-st-badge ${stCls(p.st)}">${esc(p.st||'Ý tưởng')}</span>
+          </div>
+          <div class="ds-proj-actions">
+            <select aria-label="Trạng thái" onchange="setSt('${p.id}',this.value)">${['Ý tưởng','Đang làm','Hoàn thành'].map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select>
+            <button class="l" onclick="edit('projects','${p.id}')">Sửa</button>
+            <button class="l" onclick="delFrom('projects','${p.id}')">Xóa</button>
+          </div>
+        </div>
+        ${(p.tech||p.role)?`<div class="ds-proj-meta">${esc(p.tech||'')}${p.role?(p.tech?' · ':'')+'Vai trò: '+esc(p.role):''}</div>`:''}
+        ${p.res?`<div class="ds-proj-res"><b>Kết quả:</b> ${esc(p.res)}</div>`:''}
+        ${p.repo?`<div class="ds-proj-repo">${/^https:\/\//.test(p.repo)?`<a href="${esc(p.repo)}" target="_blank" rel="noopener noreferrer">${esc(p.repo)}</a>`:esc(p.repo)}</div>`:''}
+        <details class="ds-proj-story"><summary class="mut">Hai cách kể (Học thuật &amp; Nghề nghiệp)</summary><p><b>Bản học thuật:</b> mục tiêu, phương pháp (${esc(p.tech)||'chưa ghi'}), kết quả đo được: ${esc(p.res)||'chưa ghi'}.</p><p><b>Bản nghề nghiệp:</b> hệ thống chạy được, vai trò "${esc(p.role)||'chưa ghi'}", công nghệ ${esc(p.tech)||'chưa ghi'}, repo ${esc(p.repo)||'chưa có'}.</p></details>
+      </article>`).join('')}</div>`
+    :`<div class="card empty">Chưa có dự án nào. Mở form bên phải để thêm dự án đầu tiên.</div>`;
+
+  const inspector=`<aside class="ds-cmd-rail" aria-label="Tạo & Quản lý dự án">
+    <details class="card ds-rail-card" id="peos-add-proj-det"${list.length===0?' open':''}><summary class="ds-det-sum">+ Thêm dự án mới</summary><div class="ds-form-stack" style="margin-top:10px"><input id="pn" placeholder="Tên dự án"><input id="pt" placeholder="Công nghệ (PLC, STM32...)"><input id="pr" placeholder="Vai trò của bạn"><input id="pl" placeholder="Link repo (https://...)"><input id="pe" placeholder="Kết quả đo được (số liệu cụ thể)"><select id="ps"><option>Ý tưởng</option><option>Đang làm</option><option>Hoàn thành</option></select><button type="button" class="b" onclick="addProj()">+ Thêm dự án</button></div></details>
+    <details class="card ds-rail-card" id="peos-legacy-pos-det"><summary class="ds-det-sum mut">Dữ liệu cũ: Project OS v2.24.2</summary><div class="ds-rail-actions" style="margin-top:8px"><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('overview')">Mở Project OS cũ</button><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('wizard')">+ Tạo Study / Project</button><button type="button" class="ds-rail-btn" onclick="window.PEOS_PROJECT_OS&&PEOS_PROJECT_OS.open('map')">Bản đồ nhanh</button></div></details>
+  </aside>`;
+
+  return h+`<div class="ds-acad-grid"><div class="ds-cmd-main">${cardsHtml}</div>${inspector}</div>`;
+}
 function habits(){
   const d=today(),h0=S.habits[d]||{},H=[['sleep','Ngủ đủ 7 tiếng'],['ex','Vận động 20 phút'],['focus','Học tập trung 1 tiếng']];
   let h=`<div class="card"><h2>Hôm nay</h2>${H.map(x=>`<label class="ck"><input type="checkbox" ${h0[x[0]]?'checked':''} onchange="hab('${x[0]}')"><span>${x[1]}</span></label>`).join('')}<div class="mut">Ngưỡng tối thiểu cố định, không cần vượt mức.</div></div>`;
@@ -13140,12 +13276,160 @@ var cloudP=cloudInit();
       }
     } catch (_) {}
 
+    // --- PEOS v2.42.0 Home Hub (reuse-first: S.tt, S.events, ganttA(), S.cards, S.tasks tier 3) ---
+    var schedTab = global._homeSchedTab || 'tkb';
+    var schedBody = '';
+    if (schedTab === 'tkb') {
+      var dowNow = ((new Date().getDay() + 6) % 7) + 1;
+      var ttToday = (Array.isArray(src.tt) ? src.tt : []).filter(function (x) { return x && +x.day === dowNow; })
+        .sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')); });
+      var mnToday = (typeof minsOn === 'function') ? minsOn(td) : 0;
+      var dgGoal = (src.set && src.set.dailyGoal) ? src.set.dailyGoal : 60;
+      var dgPct = Math.min(100, Math.round((mnToday / Math.max(1, dgGoal)) * 100));
+      var meterHtml = '<div class="ds-hub-meter"><span>Học hôm nay: <b>' + mnToday + '/' + dgGoal + ' phút</b></span>'
+        + '<div class="px-ch-bar" style="flex:1;max-width:160px"><span style="width:' + dgPct + '%"></span></div></div>';
+      var ttRows = ttToday.slice(0, 6).map(function (x) {
+        return '<div class="px-ch-row"><span class="px-ch-tier px-ch-t2">' + esc((x.start || '--:--') + (x.end ? ('–' + x.end) : '')) + '</span>'
+          + '<span class="px-ch-txt">' + esc(x.title || 'Tiết học') + (x.room ? (' <small style="opacity:.65">(' + esc(x.room) + ')</small>') : '') + '</span></div>';
+      }).join('');
+      schedBody = meterHtml + (ttRows ? ('<div class="px-ch-list">' + ttRows + '</div>') : '<div class="px-ch-empty">Hôm nay chưa có lịch học trên thời khóa biểu.</div>')
+        + '<div class="px-ch-foot-note"><a href="javascript:void(0)" onclick="go(\'tt\')">Quản lý thời khóa biểu →</a></div>';
+    } else if (schedTab === 'cal') {
+      var calRows = events.slice(0, 6).map(function (e) {
+        var isOver = e.d < td, isT = e.d === td;
+        var cls = isOver ? 'px-ch-t0' : (isT ? 'px-ch-t1' : 'px-ch-t2');
+        var lbl = isOver ? 'Quá hạn' : (isT ? 'Hôm nay' : String(e.d).slice(5));
+        return '<div class="px-ch-row"><span class="px-ch-tier ' + cls + '">' + esc(lbl) + '</span>'
+          + '<span class="px-ch-txt">' + esc(e.t || e.title || 'Sự kiện') + (e.h ? (' <small style="opacity:.65">(' + esc(e.h) + ')</small>') : '') + '</span></div>';
+      }).join('');
+      schedBody = (calRows ? ('<div class="px-ch-list">' + calRows + '</div>') : '<div class="px-ch-empty">Chưa có sự kiện nào trong lịch.</div>')
+        + '<div class="px-ch-foot-note"><a href="javascript:void(0)" onclick="go(\'cd\')">Mở lịch đầy đủ →</a></div>';
+    } else {
+      var gList = (typeof ganttA === 'function') ? ganttA() : (Array.isArray(src.gantt) ? src.gantt : []);
+      var gSpan = 28;
+      var gStart = td;
+      if (gList.length) {
+        var minS = gList.reduce(function (m, x) { return (x && x.s && x.s < m) ? x.s : m; }, td);
+        gStart = (typeof gtDiff === 'function' && gtDiff(minS, td) > gSpan) ? (typeof gtAddDays === 'function' ? gtAddDays(td, -3) : td) : minS;
+      }
+      var gTodayPct = (typeof gtDiff === 'function') ? Math.max(0, Math.min(100, (gtDiff(gStart, td) / gSpan) * 100)) : 20;
+      var gRows = gList.slice(0, 6).map(function (it) {
+        var left = (typeof gtDiff === 'function') ? Math.max(0, Math.min(96, (gtDiff(gStart, it.s || td) / gSpan) * 100)) : 0;
+        var w = (typeof gtDiff === 'function') ? Math.max(4, Math.min(100 - left, ((gtDiff(it.s || td, it.e || td) + 1) / gSpan) * 100)) : 24;
+        var p = Math.max(0, Math.min(100, Number(it.pct) || 0));
+        var col = esc(it.col || '#38bdf8');
+        return '<div class="ds-gantt-row">'
+          + '<span class="ds-gantt-lbl" title="' + esc(it.t || '') + '">' + esc(it.t || 'Mục') + '</span>'
+          + '<div class="ds-gantt-track">'
+          +   '<span class="ds-gantt-today" style="left:' + gTodayPct.toFixed(1) + '%"></span>'
+          +   '<span class="ds-gantt-bar" style="left:' + left.toFixed(1) + '%;width:' + w.toFixed(1) + '%;background:' + col + '">'
+          +     '<i style="width:' + p + '%"></i>'
+          +   '</span>'
+          + '</div>'
+          + '<span class="ds-gantt-pct">' + p + '%</span>'
+          + '</div>';
+      }).join('');
+      schedBody = gRows
+        ? ('<div class="ds-gantt-mini">' + gRows + '</div>'
+          + '<div class="px-ch-foot-note"><a href="javascript:void(0)" onclick="go(\'gantt\')">Mở Gantt Chart đầy đủ →</a></div>')
+        : ('<div class="px-ch-empty">Chưa có mục Gantt nào. '
+          + '<button type="button" class="px-ch-mini-btn" style="margin-left:6px" onclick="if(typeof gtSyncProj===\'function\')gtSyncProj()">Đồng bộ từ Dự án &amp; Lịch</button></div>');
+    }
+
+    var schedHubCard = U.Surface({
+      variant: 'outlined',
+      className: 'px-cell px-ch-card',
+      bodyHtml: '<div class="px-cell-head"><h3 class="px-cell-title">📅 Thời khóa biểu · Lịch · Gantt</h3>'
+        + '<div class="ds-hub-tabs" role="tablist" aria-label="Chế độ xem lịch">'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'tkb' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'tkb\';draw()">TKB hôm nay</button>'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'cal' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'cal\';draw()">Lịch thường</button>'
+        +   '<button type="button" class="ds-hub-tab' + (schedTab === 'gantt' ? ' is-on' : '') + '" onclick="window._homeSchedTab=\'gantt\';draw()">Gantt Chart</button>'
+        + '</div></div>'
+        + schedBody
+    });
+
+    // Forgetting Curve SVG (reuse S.cards)
+    var cardsAll = Array.isArray(src.cards) ? src.cards : [];
+    var cardsDue = cardsAll.filter(function (c) { return c && (!c.due || c.due <= td); }).length;
+    var cardsBox = cardsAll.filter(function (c) { return c && (Number(c.box) || 0) >= 3; }).length;
+    var avgBox = cardsAll.length ? (cardsAll.reduce(function (s, c) { return s + (Number(c && c.box) || 0); }, 0) / cardsAll.length) : 1.2;
+    var stab = Math.max(1.5, 2.2 + avgBox * 3.1);
+    var fcPts = [];
+    for (var fi = 0; fi <= 30; fi += 2) {
+      var fx = 16 + (fi / 30) * 248;
+      var fr = Math.exp(-fi / stab);
+      var fy = 92 - fr * 74;
+      fcPts.push(fx.toFixed(1) + ',' + fy.toFixed(1));
+    }
+    var fcLine = 'M' + fcPts.join(' L');
+    var fcArea = fcLine + ' L264.0,92.0 L16.0,92.0 Z';
+    var fcDayMark = cardsDue > 0 ? Math.min(22, Math.max(3, Math.round(stab * 0.55))) : 2;
+    var fcMx = (16 + (fcDayMark / 30) * 248).toFixed(1);
+    var fcMy = (92 - Math.exp(-fcDayMark / stab) * 74).toFixed(1);
+    var fcPctNow = Math.round(Math.exp(-fcDayMark / stab) * 100);
+    var fcSvg = '<svg class="ds-fc-svg" viewBox="0 0 280 108" role="img" aria-label="Đường cong quên SRS">'
+      + '<defs><linearGradient id="dsFcGrad" x1="0" y1="0" x2="0" y2="1">'
+      +   '<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>'
+      +   '<stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/>'
+      + '</linearGradient></defs>'
+      + '<line x1="16" y1="92" x2="264" y2="92" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>'
+      + '<line x1="16" y1="18" x2="16" y2="92" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>'
+      + '<path d="' + fcArea + '" fill="url(#dsFcGrad)"/>'
+      + '<path d="' + fcLine + '" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>'
+      + '<circle cx="' + fcMx + '" cy="' + fcMy + '" r="4.5" fill="' + (cardsDue > 0 ? '#f59e0b' : '#22c55e') + '" stroke="#0b0e16" stroke-width="1.5"/>'
+      + '<text x="16" y="104" font-size="9" fill="rgba(148,163,184,0.8)">0d</text>'
+      + '<text x="98" y="104" font-size="9" fill="rgba(148,163,184,0.8)">10d</text>'
+      + '<text x="180" y="104" font-size="9" fill="rgba(148,163,184,0.8)">20d</text>'
+      + '<text x="252" y="104" font-size="9" fill="rgba(148,163,184,0.8)">30d</text>'
+      + '<text x="22" y="14" font-size="9" fill="rgba(148,163,184,0.85)">100%</text>'
+      + '</svg>';
+
+    var fcCard = U.Surface({
+      variant: 'outlined',
+      className: 'px-cell px-ch-card',
+      bodyHtml: '<div class="px-cell-head"><h3 class="px-cell-title">📉 Đường cong quên (SRS)</h3>'
+        + U.Badge({ text: cardsDue + ' đến hạn', tone: cardsDue > 0 ? 'warn' : 'ok' }) + '</div>'
+        + fcSvg
+        + '<div class="ds-fc-meta"><span>Tổng: <b>' + cardsAll.length + '</b> thẻ</span>'
+        + '<span>Vững (box≥3): <b>' + cardsBox + '</b></span>'
+        + '<span>Ghi nhớ ước tính: <b>' + fcPctNow + '%</b></span></div>'
+        + '<div class="px-ch-foot-note"><a href="javascript:void(0)" onclick="go(\'rev\')">Ôn thẻ đến hạn →</a> · <a href="javascript:void(0)" onclick="go(\'jp\')">Tiếng Nhật SRS →</a></div>'
+    });
+
+    // Low-priority Backlog (reuse S.tasks with tier === 3 — NO new storage!)
+    var backlogTasks = openTasks.filter(function (t) { return normTier(t.tier) === 3; });
+    var backlogRows = backlogTasks.slice(0, 8).map(function (t) {
+      var title = String(t.t || t.title || 'Việc tồn đọng');
+      var safeId = esc(String(t.id || ''));
+      var mRep = title.match(/^Báo cáo kết môn:\s*([A-Z0-9 _-]{2,20})/i);
+      var actBtn = '';
+      if (mRep && global.PEOS_COURSE_REPORT && typeof global.PEOS_COURSE_REPORT.openByCourse === 'function') {
+        var rCode = mRep[1].trim();
+        actBtn = '<button type="button" class="px-ch-mini-btn" onclick="PEOS_COURSE_REPORT.openByCourse(\'' + esc(rCode).replace(/'/g, "\\'") + '\',\'\')">Viết ngay</button>';
+      }
+      return '<div class="px-ch-row ds-backlog-row">'
+        + '<button type="button" class="px-ch-chk" title="Đánh dấu xong" onclick="PEOS_QHOME.toggleTask(\'' + safeId + '\')">○</button>'
+        + '<span class="px-ch-tier px-ch-t3">T3</span>'
+        + '<span class="px-ch-txt">' + esc(title) + '</span>'
+        + actBtn
+        + '</div>';
+    }).join('');
+    var backlogCard = U.Surface({
+      variant: 'outlined',
+      className: 'px-cell px-ch-card',
+      bodyHtml: '<div class="px-cell-head"><h3 class="px-cell-title">🗂 Việc tồn đọng (Ưu tiên thấp · T3)</h3>'
+        + U.Badge({ text: backlogTasks.length + ' việc', tone: backlogTasks.length ? 'neutral' : 'ok' }) + '</div>'
+        + (backlogRows ? ('<div class="px-ch-list">' + backlogRows + '</div>') : '<div class="px-ch-empty">Không có việc tồn đọng. Khi học xong môn mới, nhắc báo cáo kết môn sẽ tự nằm gọn ở đây.</div>')
+    });
+
     return '<div class="px-home-wrap px-ch-v2">'
       + resumeStrip
       + trackedStrip
       + alertStrip
       + '<div class="px-ch-row1">' + mitCard + deadlineCard + '</div>'
+      + '<div class="px-ch-row1 ds-home-hub">' + schedHubCard + fcCard + '</div>'
       + '<div class="px-ch-row2">' + projCard + utilCard + '</div>'
+      + backlogCard
       + '</div>';
   }
 
@@ -15931,7 +16215,7 @@ var cloudP=cloudInit();
 (function (global) {
   'use strict';
 
-  var LEGACY_CHANGELOG = [["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
+  var LEGACY_CHANGELOG = [["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19 (SemVer: v2.18.1)", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16 (SemVer: v2.15.1)", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14 (SemVer: v2.13.1)", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
 
   var _toolOpen = false;
   var _toolTab = 'lint'; // 'lint' | 'jp' | 'calc'
@@ -23919,7 +24203,7 @@ var cloudP=cloudInit();
       } else body = metaBar + '<div class="px-po-grid3">'
         + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">TASK PROGRESS (MIT)</span><b style="font-size:18px;color:#7dd3fc">' + m.taskPct + '%</b><div class="px-po-bar"><i style="width:' + m.taskPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">' + m.taskDone + '/' + m.taskTotal + ' MIT xong</span></div>'
         + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">DELIVERABLE PROGRESS</span><b style="font-size:18px;color:#86efac">' + m.delivPct + '%</b><div class="px-po-bar g"><i style="width:' + m.delivPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">' + m.delivDone + '/' + m.delivTotal + ' đã xác nhận</span></div>'
-        + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">WEIGHTED PROJECT</span><b style="font-size:18px;color:#fbbf24">' + m.projectPct + '%</b><div class="px-po-bar y"><i style="width:' + m.projectPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">Hạn: ' + esc(p.deadline || 'Chưa đặt') + '</span></div>'
+        + '<div class="px-po-box"><span style="color:#94a3b8;font-size:11px">WEIGHTED PROJECT</span><b style="font-size:18px;color:#fbbf24">' + m.projectPct + '%</b><div class="px-po-bar y"><i style="width:' + m.projectPct + '%"></i></div><span style="font-size:11px;color:#94a3b8">Hạn: ' + esc(/^20[2-9]\d-\d{2}-\d{2}$/.test(String(p.deadline||'')) ? p.deadline : 'Chưa đặt hạn') + '</span></div>'
         + '</div>'
         + '<div class="px-po-box" style="border-color:rgba(56,189,248,.45)">'
         + '<div class="px-po-row"><b style="color:#7dd3fc">↪ Context Restoration</b>'
@@ -26132,6 +26416,7 @@ var cloudP=cloudInit();
   }
 
   function openLegacySection(matchText){
+    global._peosAcadTab = 'tools';
     global._legacyToolsOpen = true;
     if(typeof global.draw === 'function') global.draw();
     setTimeout(function(){
@@ -26224,7 +26509,7 @@ var cloudP=cloudInit();
       var cChips = audit.indirectList.slice(0, 6).map(function(iv){
         return '<button type="button" class="chip" style="border-color:#f59e0b;color:#fde68a;background:rgba(245,158,11,.16);padding:1px 6px;font-size:11px" onclick="PEOS_WORKBENCH.selectCourse(\'' + escH(iv.code) + '\',\'' + escH(iv.termId) + '\')" title="Ảnh hưởng dây chuyền từ ' + escH(iv.via.join(', ')) + '">⛓ ' + escH(iv.code) + ' (' + escH(iv.termLabel) + ')</button>';
       }).join('');
-      auditBar = '<div class="peos-wb-audit is-bad"><b>⚠ ' + audit.violList.length + ' lỗi trực tiếp' + (audit.indirectList.length ? (' · ⛓ ' + audit.indirectList.length + ' ảnh hưởng dây chuyền') : '') + ':</b>' + vChips + cChips + '</div>';
+      auditBar = '<div class="peos-wb-audit is-bad"><b>⚠ ' + audit.violList.length + ' lỗi trực tiếp' + (audit.indirectList.length ? (' · ⛓ ' + audit.indirectList.length + ' ảnh hưởng dây chuyền') : '') + ':</b>' + vChips + cChips + '<button type="button" class="chip" style="margin-left:auto;border-color:#38bdf8;color:#e0f2fe;background:rgba(14,165,233,.28);font-weight:700;padding:2px 9px;font-size:11.5px" onclick="PEOS_WORKBENCH.autoFixPrereqs()">⇄ Tự động kéo khớp tiên quyết</button></div>';
     } else {
       auditBar = '<div class="peos-wb-audit is-ok"><b>✅ Thứ tự tiên quyết hợp lệ</b><span class="mut" style="color:inherit;opacity:.85">· Phủ CTĐT: ' + audit.totalCoveredCr + '/' + audit.reqCr + ' TC (Đã xong ' + audit.doneCr + ' + Đã xếp ' + audit.plannedCr + ')</span></div>';
     }
@@ -26371,23 +26656,140 @@ var cloudP=cloudInit();
       + '</section>';
   }
 
+  function renderAcadReportsTab(){
+    var courses = arr(global.S && global.S.courses);
+    if(!courses.length){
+      return '<section class="card ds-acad-pane"><div class="empty">Chưa có môn học nào trong bảng Điểm &amp; GPA. Chuyển sang tab <b>Điểm &amp; GPA</b> để thêm môn trước khi chốt báo cáo kết môn.</div></section>';
+    }
+    var doneCnt = (global.PEOS_COURSE_REPORT && typeof global.PEOS_COURSE_REPORT.countDone === 'function')
+      ? global.PEOS_COURSE_REPORT.countDone(courses) : 0;
+    var rows = courses.map(function(c){
+      var code = c.code || '';
+      var has = global.PEOS_COURSE_REPORT && typeof global.PEOS_COURSE_REPORT.hasReport === 'function' && global.PEOS_COURSE_REPORT.hasReport(c.id);
+      var stBadge = has
+        ? '<span class="ds-st-badge is-done">✓ Đã chốt</span>'
+        : '<span class="ds-st-badge is-idea">Chưa chốt</span>';
+      return '<div class="ds-rep-item">'
+        + '<div class="ds-rep-main"><b>' + escH(c.name || code || 'Môn học') + '</b>'
+        + ' <span class="mut">' + escH(code) + (c.cr ? (' · ' + escH(c.cr) + ' TC') : '') + '</span></div>'
+        + '<div class="ds-rep-act">' + stBadge
+        + ' <button type="button" class="chip" onclick="if(globalThis.PEOS_COURSE_REPORT)PEOS_COURSE_REPORT.open(\'' + escH(c.id) + '\')">' + (has ? 'Xem / Sửa' : 'Báo cáo') + '</button></div>'
+        + '</div>';
+    }).join('');
+    return '<section class="card ds-acad-pane">'
+      + '<div class="row" style="justify-content:space-between;margin:0 0 10px">'
+      +   '<h3 class="ds-wb-title" style="margin:0">Báo cáo kiến thức kết môn (' + doneCnt + '/' + courses.length + ' đã chốt)</h3>'
+      + '</div>'
+      + '<div class="ds-rep-list">' + rows + '</div>'
+      + '</section>';
+  }
+
+  function setAcadTab(tab){
+    global._peosAcadTab = tab || 'matrix';
+    try{ if(typeof global.draw === 'function') global.draw(); }catch(_){}
+  }
+
   function install(){
     if(global.VW && global.VW.kh && typeof global.VW.kh[1] === 'function' && !global.VW.kh[1].__pxWorkbenchWrapped){
       var orig = global.VW.kh[1];
       var wrapped = function(){
-        var legacyHtml = orig.apply(this, arguments);
-        return renderWorkbench()
-          + '<details id="peos-legacy-tools" class="card" style="margin-top:10px"' + (global._legacyToolsOpen ? ' open' : '') + ' ontoggle="window._legacyToolsOpen=this.open"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">🧰 Các công cụ phân tích cũ (Dò ngược tốt nghiệp, Sơ đồ gia phả ngang, Kế hoạch giản dị, Gói ĐK &amp; What-if GPA)</summary><div style="margin-top:10px">'
-          + legacyHtml
-          + '</div></details>';
+        var activeTab = global._peosAcadTab || 'matrix';
+        var doneCnt = (global.PEOS_COURSE_REPORT && typeof global.PEOS_COURSE_REPORT.countDone === 'function')
+          ? global.PEOS_COURSE_REPORT.countDone(arr(global.S && global.S.courses)) : 0;
+        var tabBar = '<div class="ds-acad-tabs" role="tablist" aria-label="Khung làm việc Học thuật">'
+          + '<button type="button" class="ds-acad-tab' + (activeTab === 'matrix' ? ' is-on' : '') + '" onclick="PEOS_WORKBENCH.setAcadTab(\'matrix\')">🗂 Ma trận Kế hoạch</button>'
+          + '<button type="button" class="ds-acad-tab' + (activeTab === 'report' ? ' is-on' : '') + '" onclick="PEOS_WORKBENCH.setAcadTab(\'report\')">📝 Báo cáo kết môn (' + doneCnt + ')</button>'
+          + '<button type="button" class="ds-acad-tab' + (activeTab === 'gpa' ? ' is-on' : '') + '" onclick="PEOS_WORKBENCH.setAcadTab(\'gpa\')">📊 Điểm &amp; GPA</button>'
+          + '<button type="button" class="ds-acad-tab' + (activeTab === 'tools' ? ' is-on' : '') + '" onclick="PEOS_WORKBENCH.setAcadTab(\'tools\')">📦 Dò ngược TN · So sánh · Nhập CTĐT</button>'
+          + '</div>';
+        var body = '';
+        if(activeTab === 'report'){
+          body = renderAcadReportsTab();
+        } else if(activeTab === 'gpa'){
+          body = (typeof global.acad === 'function') ? global.acad() : '<div class="card">Chưa tìm thấy bảng Điểm &amp; GPA.</div>';
+        } else if(activeTab === 'tools'){
+          body = '<div id="peos-legacy-tools" class="ds-acad-pane">' + orig.apply(this, arguments) + '</div>';
+        } else {
+          body = renderWorkbench();
+        }
+        return '<div class="ds-acad-hub">' + tabBar + body + '</div>';
       };
       wrapped.__pxWorkbenchWrapped = true;
       global.VW.kh[1] = wrapped;
     }
   }
 
+  function autoFixPrereqs(){
+    var prog = arr((global.S && global.S.prog) || []);
+    var terms = getTerms();
+    var P = getPlan();
+    if(!P.terms) P.terms = {};
+    if(!terms.length){ return { moved: 0, unresolved: 0 }; }
+    var termIdx = {};
+    terms.forEach(function(t, i){ if(t && t.id) termIdx[t.id] = i; });
+    var byNorm = {};
+    prog.forEach(function(c){ if(c && c.code) byNorm[norm(c.code)] = c; });
+
+    // Map each placed course to its current term index
+    var placed = {};
+    Object.keys(P.terms).forEach(function(tid){
+      var idx = termIdx[tid];
+      if(idx === undefined) return;
+      arr(P.terms[tid]).forEach(function(code){
+        var nc = norm(code);
+        if(nc && (placed[nc] === undefined || idx < placed[nc])) placed[nc] = idx;
+      });
+    });
+
+    var movedCodes = {};
+    var maxIter = terms.length + 6;
+    for(var iter = 0; iter < maxIter; iter++){
+      var changed = false;
+      Object.keys(placed).forEach(function(nc){
+        var c = byNorm[nc];
+        if(!c) return;
+        var pres = parsePreCodes(c.pre);
+        var needIdx = -1;
+        pres.forEach(function(pc){
+          var pnc = norm(pc);
+          if(placed[pnc] !== undefined && placed[pnc] >= needIdx){
+            needIdx = placed[pnc] + 1;
+          }
+        });
+        if(needIdx > placed[nc]){
+          if(needIdx < terms.length){
+            placed[nc] = needIdx;
+            movedCodes[c.code] = terms[needIdx].id;
+            changed = true;
+          }
+        }
+      });
+      if(!changed) break;
+    }
+
+    var keys = Object.keys(movedCodes);
+    keys.forEach(function(code){
+      var destTid = movedCodes[code];
+      Object.keys(P.terms).forEach(function(k){
+        P.terms[k] = arr(P.terms[k]).filter(function(x){ return norm(x) !== norm(code); });
+      });
+      if(!P.terms[destTid]) P.terms[destTid] = [];
+      P.terms[destTid].push(code);
+    });
+
+    var after = auditMatrixPrereqs(prog, P.terms, terms, (global.S && global.S.set && global.S.set.req) || 186);
+    try{ if(typeof global.save === 'function') global.save(); }catch(_){}
+    try{ if(typeof global.draw === 'function') global.draw(); }catch(_){}
+    var msg = keys.length
+      ? ('Đã kéo ' + keys.length + ' môn khớp tiên quyết' + (after.violList.length ? (' (còn ' + after.violList.length + ' môn chưa đủ kỳ cuối)') : ' ✓'))
+      : 'Chưa thể dịch thêm (có thể thiếu kỳ sau hoặc vòng tiên quyết)';
+    try{ if(typeof global.toast === 'function') global.toast(msg); }catch(_){}
+    return { moved: keys.length, remaining: after.violList.length };
+  }
+
   global.PEOS_WORKBENCH = {
     simulateAfterTerm: simulateAfterTerm,
+    autoFixPrereqs: autoFixPrereqs,
     creditHealth: creditHealth,
     selectCourse: function(code, tid){ _selCode = code; if(tid) _targetTerm = tid; _tab = 'insp'; if(typeof global.draw==='function') global.draw(); },
     setTarget: function(tid){ _targetTerm = tid; if(typeof global.draw==='function') global.draw(); },
@@ -26396,6 +26798,7 @@ var cloudP=cloudInit();
     openLegacy: openLegacySection,
     openAdd: function(tid){ _targetTerm = tid; _tab = 'pool'; _poolFilter = 'carry'; if(typeof global.draw==='function') global.draw(); },
     setTab: function(t){ _tab = t; if(typeof global.draw==='function') global.draw(); },
+    setAcadTab: setAcadTab,
     setPoolFilter: function(f){ _poolFilter = f; if(typeof global.draw==='function') global.draw(); },
     togglePreview: function(){ _previewOn = !_previewOn; if(_previewOn){ _tab = 'pool'; _poolFilter = 'new'; } if(typeof global.draw==='function') global.draw(); },
     toggleMulti: function(){ _multiTerm = !_multiTerm; if(typeof global.draw==='function') global.draw(); },
@@ -28585,7 +28988,7 @@ details > summary:hover{
 (function(global){
   'use strict';
 
-  global.PEOS_VER = 'v2.31.1';
+  global.PEOS_VER = 'v2.42.0';
 
   var _mode = 'docs';      // 'docs' | 'maps'
   var _layout = 'grid';    // 'grid' | 'list'
@@ -29773,9 +30176,14 @@ details > summary:hover{
 <!-- PEOS_V230_START -->
 <style id="peos-v230-style">
 /* Floating quick action pills (bottom-left, subtle, non-overlapping with Alt+Q fab on bottom-right) */
-#pv230-dock{position:fixed;left:auto;right:148px;bottom:16px;z-index:88;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#pv230-dock{position:fixed;left:auto;right:204px;bottom:18px;z-index:88;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .uw-focus #pv230-dock{display:none!important}
-@media (max-width:640px){#pv230-dock{right:12px;bottom:62px}}
+@media (max-width:900px){#pv230-dock{right:14px;bottom:68px}}
+/* v2.32.0 1-Workbench polish: remove duplicate studio switch & prevent horizontal clip */
+.px-s4b-seg{display:none!important}
+body,main{overflow-x:hidden}
+main,.wrap,.card,section{max-width:100%;box-sizing:border-box}
+.card .row{flex-wrap:wrap}
 .pv230-fab{cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#e2e8f0;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.38);box-shadow:0 8px 22px rgba(0,0,0,.32);backdrop-filter:blur(8px);transition:transform .12s,border-color .15s}
 .pv230-fab:hover{transform:translateY(-1px);border-color:rgba(56,189,248,.75)}
 .pv230-fab kbd{font-size:10px;padding:1px 5px;border-radius:5px;background:rgba(51,65,85,.85);color:#cbd5e1;font-family:inherit}
@@ -30357,7 +30765,23 @@ body.light .card table, body.light .card textarea{background-color:#fff}
     var projs = projects_();
     var proj = getActiveProject();
     if(!proj){
-      return '<div class="pph-wrap" id="peos-proj-hub-v231"><b>🚀 Project Auto-Hub</b> <span class="mut" style="font-size:12px">· Tạo dự án đầu tiên bên dưới để tự gom Ghi chú, Sơ đồ, Gantt & Nhật ký phiên.</span></div>';
+      return '<div class="pph-wrap" id="peos-proj-hub-v231">'
+        + '<div class="pph-top" style="margin-bottom:12px"><div><b style="font-size:15.5px">🚀 Bắt đầu nhanh — Dự án &amp; Kỹ thuật</b><div style="font-size:12px;color:#cbd5e1;margin-top:2px">Chọn 1 hành động chính hoặc bấm mẫu có sẵn để tạo dự án trong 1 chạm.</div></div></div>'
+        + '<div class="pv233-deck">'
+        +   '<button type="button" class="pv233-card-btn t-amber" onclick="PEOS_V233.focusAddProj()"><span class="pv233-ico">🚀</span><span class="pv233-bt">+ Tạo Dự Án Mới</span><span class="pv233-bs">Mở form tạo &amp; nhập mục tiêu</span></button>'
+        +   '<button type="button" class="pv233-card-btn t-sky" onclick="if(window.PEOS_SESSION_LOG)PEOS_SESSION_LOG.open({context:\'Dự án\'})"><span class="pv233-ico">⏱</span><span class="pv233-bt">Ghi Phiên Làm Việc</span><span class="pv233-bs">Tự lưu nháp · không mất chữ</span></button>'
+        +   '<button type="button" class="pv233-card-btn t-emerald" onclick="if(window.PEOS_V230)PEOS_V230.openToolHub(\'excalidraw\')"><span class="pv233-ico">🎨</span><span class="pv233-bt">Vẽ Nháp / Sơ Đồ</span><span class="pv233-bs">Excalidraw lazy-load (0 RAM rảnh)</span></button>'
+        +   '<button type="button" class="pv233-card-btn t-violet" onclick="if(typeof go===\'function\')go(\'tex\')"><span class="pv233-ico">📄</span><span class="pv233-bt">Soạn LaTeX / Báo Cáo</span><span class="pv233-bs">Bảng · công thức · BibTeX</span></button>'
+        + '</div>'
+        + '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,.25)">'
+        +   '<div style="font-size:12px;font-weight:700;color:#fcd34d;margin-bottom:8px">⚡ Tạo nhanh từ mẫu (kèm sẵn task khởi động):</div>'
+        +   '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +     '<button type="button" class="pv233-tpl-btn" onclick="PEOS_V233.quickSeed(\'hw\')">⚙️ Đồ án Kỹ thuật / Phần cứng</button>'
+        +     '<button type="button" class="pv233-tpl-btn" onclick="PEOS_V233.quickSeed(\'course\')">📚 Bài tập lớn / Môn học</button>'
+        +     '<button type="button" class="pv233-tpl-btn" onclick="PEOS_V233.quickSeed(\'personal\')">🌱 Dự án Cá nhân / Tự học</button>'
+        +   '</div>'
+        + '</div>'
+        + '</div>';
     }
     var bundle = gatherProjectBundle(proj);
     var lastLog = bundle.logs[0] || null;
@@ -30403,7 +30827,10 @@ body.light .card table, body.light .card textarea{background-color:#fff}
     return '<div class="pph-wrap" id="peos-proj-hub-v231">'
       + '<div class="pph-top">'
       +   '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>🚀 Project Auto-Hub</b><select onchange="PEOS_V231.selectProj(this.value)" style="font-size:12px;padding:3px 7px;border-radius:8px">' + selOpts + '</select></div>'
-      +   '<button type="button" class="pv231-tbtn on" onclick="if(window.PEOS_SESSION_LOG)PEOS_SESSION_LOG.open({context:' + esc(JSON.stringify(proj.n || '')) + '})">▶ Tiếp tục / Ghi phiên</button>'
+      +   '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      +     '<button type="button" class="pv233-tpl-btn" onclick="PEOS_V233.focusAddProj()">+ Dự án mới</button>'
+      +     '<button type="button" class="pv231-tbtn on" onclick="if(window.PEOS_SESSION_LOG)PEOS_SESSION_LOG.open({context:' + esc(JSON.stringify(proj.n || '')) + '})">▶ Tiếp tục / Ghi phiên</button>'
+      +   '</div>'
       + '</div>'
       + resumeHtml
       + '<div class="pv231-tabbar">'
@@ -30531,5 +30958,1195 @@ body.light .card table, body.light .card textarea{background-color:#fff}
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <!-- PEOS_V231_END -->
+
+<!-- PEOS_V233_START -->
+<script id="peos-v233">
+(function(global){
+  'use strict';
+
+  var TEMPLATES = {
+    hw: {
+      n: 'Đồ án Kỹ thuật (Mẫu)',
+      tech: 'Arduino / STM32 / MATLAB',
+      st: 'Đang làm',
+      tasks: ['Chốt yêu cầu & thông số', 'Thiết kế sơ đồ mạch / code', 'Đo kiểm & hiệu chuẩn', 'Viết báo cáo tiến độ']
+    },
+    course: {
+      n: 'Bài tập lớn Môn học (Mẫu)',
+      tech: 'Báo cáo / LaTeX',
+      st: 'Đang làm',
+      tasks: ['Đọc kỹ đề & rubric', 'Phác dàn ý / phân công', 'Triển khai nội dung chính', 'Rà soát & nộp bài']
+    },
+    personal: {
+      n: 'Dự án Tự học Cá nhân (Mẫu)',
+      tech: 'Kỹ năng mới',
+      st: 'Ý tưởng',
+      tasks: ['Xác định mục tiêu đầu ra', 'Chia 3 mốc nhỏ tuần đầu', 'Thực hiện phiên học đầu tiên']
+    }
+  };
+
+  function S_(){ return (typeof S !== 'undefined' && S) ? S : (global.S || {}); }
+
+  function focusAddProj(){
+    if(!global.document) return;
+    var det = global.document.getElementById('peos-add-proj-det');
+    if(det){
+      det.open = true;
+      try{ det.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(_){}
+    }
+    setTimeout(function(){
+      var inp = global.document.getElementById('pn');
+      if(inp) inp.focus();
+    }, 120);
+  }
+
+  function quickSeed(kind){
+    var tpl = TEMPLATES[kind] || TEMPLATES.personal;
+    var s = S_();
+    if(!Array.isArray(s.projects)) s.projects = [];
+    if(!Array.isArray(s.tasks)) s.tasks = [];
+    var pid = 'p_' + Date.now().toString(36);
+    s.projects.unshift({
+      id: pid,
+      n: tpl.n,
+      tech: tpl.tech,
+      role: 'Owner',
+      link: '',
+      res: '',
+      st: tpl.st
+    });
+    tpl.tasks.forEach(function(tText, idx){
+      s.tasks.unshift({
+        id: 't_' + Date.now().toString(36) + '_' + idx,
+        t: '[' + tpl.n.slice(0, 14) + '] ' + tText,
+        done: false,
+        tier: idx === 0 ? 1 : 2,
+        projId: pid
+      });
+    });
+    try{ if(typeof save === 'function') save(); }catch(_){}
+    try{ if(typeof global.toast === 'function') global.toast('Đã tạo "' + tpl.n + '" kèm ' + tpl.tasks.length + ' task khởi động!'); }catch(_){}
+    try{ if(typeof draw === 'function') draw(); }catch(_){}
+    return pid;
+  }
+
+  function autoOpenAddIfEmpty(){
+    if(!global.document) return;
+    var s = S_();
+    var det = global.document.getElementById('peos-add-proj-det');
+    if(det && Array.isArray(s.projects) && s.projects.length === 0){
+      det.open = true;
+    }
+  }
+
+  function init(){
+    autoOpenAddIfEmpty();
+    if(typeof global.draw === 'function' && !global.__peosV233DrawHooked){
+      var origDraw = global.draw;
+      global.draw = function(){
+        var r = origDraw.apply(this, arguments);
+        setTimeout(autoOpenAddIfEmpty, 25);
+        return r;
+      };
+      global.__peosV233DrawHooked = true;
+    }
+  }
+
+  global.PEOS_V233 = {
+    TEMPLATES: TEMPLATES,
+    focusAddProj: focusAddProj,
+    quickSeed: quickSeed,
+    autoOpenAddIfEmpty: autoOpenAddIfEmpty
+  };
+
+  if(global.document && global.document.readyState === 'loading'){
+    global.document.addEventListener('DOMContentLoaded', init);
+  }else{
+    setTimeout(init, 0);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V233_END -->
+<!-- PEOS_V234_START -->
+<script>
+(function(global){
+  'use strict';
+
+  var MIN_KEY = 'peos_v234_deck_min';
+  var isMin = false;
+  try{ isMin = localStorage.getItem(MIN_KEY) === '1'; }catch(_){}
+
+  var DECKS = {
+    home: {
+      title: 'Lối tắt hằng ngày',
+      items: [
+        { k: 'sess', cls: 't-sky', ico: '⏱', bt: 'Ghi phiên làm việc', bs: 'Tự lưu nháp · không mất chữ', act: 'session' },
+        { k: 'plan', cls: 't-amber', ico: '🎯', bt: 'Kế hoạch hôm nay', bs: 'MIT · lịch & việc ưu tiên', act: 'go:plan' },
+        { k: 'acad', cls: 't-emerald', ico: '🎓', bt: 'Học thuật & GPA', bs: 'Môn học · tín chỉ & điểm', act: 'go:acad' },
+        { k: 'kho', cls: 't-violet', ico: '📚', bt: 'Kho tài liệu', bs: 'Ghi chú · PDF & liên kết', act: 'go:kho' }
+      ]
+    },
+    acad: {
+      title: 'Học thuật & Tiến độ',
+      items: [
+        { k: 'acad', cls: 't-emerald', ico: '🎓', bt: 'Môn học & GPA', bs: 'Theo dõi kỳ & What-if GPA', act: 'go:acad' },
+        { k: 'coursemap', cls: 't-sky', ico: '🗺', bt: 'Bản đồ môn', bs: 'Chuỗi tiên quyết & lộ trình', act: 'go:coursemap' },
+        { k: 'ms', cls: 't-amber', ico: '🏁', bt: 'Cột mốc & Hạn', bs: 'Deadline · đồ án & thi', act: 'go:ms' },
+        { k: 'desmos', cls: 't-violet', ico: '📈', bt: 'Desmos / GeoGebra', bs: 'Đồ thị & tính nhanh', act: 'hub:desmos' }
+      ]
+    },
+    eng: {
+      title: 'Kỹ thuật & Sơ đồ',
+      items: [
+        { k: 'dia', cls: 't-emerald', ico: '🧩', bt: 'Vẽ sơ đồ', bs: 'Luồng · khối & ghi chú', act: 'go:dia' },
+        { k: 'engmatrix', cls: 't-sky', ico: '🧭', bt: 'Ma trận kỹ năng', bs: 'Năng lực & mức độ làm chủ', act: 'go:engmatrix' },
+        { k: 'engevidence', cls: 't-amber', ico: '🧪', bt: 'Minh chứng', bs: 'Kết quả đo · ảnh & log', act: 'go:engevidence' },
+        { k: 'tex', cls: 't-violet', ico: '📄', bt: 'LaTeX / Báo cáo', bs: 'Bảng · công thức & BibTeX', act: 'go:tex' }
+      ]
+    },
+    lang: {
+      title: 'Ngôn ngữ & Ghi nhớ',
+      items: [
+        { k: 'jp', cls: 't-amber', ico: '🇯🇵', bt: 'Nhật ngữ', bs: 'Ngữ pháp · đọc & lộ trình', act: 'go:jp' },
+        { k: 'voc', cls: 't-sky', ico: '🃏', bt: 'Từ vựng SRS', bs: 'Ôn lặp lại ngắt quãng', act: 'go:voc' },
+        { k: 'rev', cls: 't-emerald', ico: '🔁', bt: 'Ôn tập nhanh', bs: 'Củng cố mục đến hạn', act: 'go:rev' },
+        { k: 'sess', cls: 't-violet', ico: '⏱', bt: 'Ghi phiên học', bs: 'Lưu kết quả & bước tiếp', act: 'session' }
+      ]
+    },
+    studio: {
+      title: 'Kho & Soạn thảo',
+      items: [
+        { k: 'kho', cls: 't-violet', ico: '📚', bt: 'Kho tài liệu', bs: 'Xem song song & toàn màn', act: 'go:kho' },
+        { k: 'tex', cls: 't-sky', ico: '📄', bt: 'LaTeX & BibTeX', bs: 'Excel→Bảng · công thức', act: 'go:tex' },
+        { k: 'tpl', cls: 't-amber', ico: '✉️', bt: 'Mẫu đơn & Email', bs: 'Xin lab · LOR & gia hạn', act: 'go:tpl' },
+        { k: 'editor', cls: 't-emerald', ico: '📝', bt: 'Ghi chú nhanh', bs: 'Soạn thảo gọn sạch', act: 'go:editor' }
+      ]
+    },
+    focus: {
+      title: 'Kế hoạch & Tập trung',
+      items: [
+        { k: 'plan', cls: 't-amber', ico: '🎯', bt: 'Kế hoạch ngày', bs: 'Chốt việc quan trọng nhất', act: 'go:plan' },
+        { k: 'focus', cls: 't-sky', ico: '⏳', bt: 'Tập trung / Pomodoro', bs: 'Phiên sâu không xao nhãng', act: 'go:focus' },
+        { k: 'hab', cls: 't-emerald', ico: '🔥', bt: 'Thói quen', bs: 'Giữ streak & khiên tuần', act: 'go:hab' },
+        { k: 'quest', cls: 't-violet', ico: '🗺', bt: 'Nhiệm vụ & Review', bs: 'Quest & tổng kết ngày', act: 'go:quest' }
+      ]
+    },
+    sys: {
+      title: 'Nhân vật & Hệ thống',
+      items: [
+        { k: 'rpg', cls: 't-amber', ico: '⚔️', bt: 'Nhân vật & Boss', bs: 'XP · Gold Shop & huy hiệu', act: 'go:rpg' },
+        { k: 'budget', cls: 't-emerald', ico: '💰', bt: 'Ngân sách', bs: 'Thu chi & biểu đồ tròn', act: 'go:budget' },
+        { k: 'data', cls: 't-sky', ico: '🛡️', bt: 'Sao lưu & Dữ liệu', bs: 'Snapshot · rollback & LED', act: 'go:data' },
+        { k: 'cmd', cls: 't-violet', ico: '⚡', bt: 'Lệnh nhanh (Ctrl+K)', bs: 'Tìm & nhảy trang tức thì', act: 'palette' }
+      ]
+    }
+  };
+
+  var VIEW_GROUP = {
+    home: 'home', hub: 'home',
+    acad: 'acad', coursemap: 'acad', ms: 'acad',
+    dia: 'eng', engmatrix: 'eng', engevidence: 'eng', skillcanvas: 'eng',
+    jp: 'lang', voc: 'lang',
+    kho: 'studio', tex: 'studio', tpl: 'studio', editor: 'studio',
+    plan: 'focus', focus: 'focus', hab: 'focus', quest: 'focus', rev: 'focus',
+    rpg: 'sys', budget: 'sys', data: 'sys', integ: 'sys'
+  };
+
+  function getDeckForView(v){
+    var g = VIEW_GROUP[v];
+    return g ? DECKS[g] : null;
+  }
+
+  function runAction(act, ctx){
+    if(!act) return;
+    if(act.indexOf('go:') === 0){
+      var target = act.slice(3);
+      if(typeof global.go === 'function') global.go(target);
+      return;
+    }
+    if(act === 'session'){
+      if(global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.open === 'function'){
+        global.PEOS_SESSION_LOG.open({ context: ctx || 'PEOS' });
+      }
+      return;
+    }
+    if(act.indexOf('hub:') === 0){
+      var tool = act.slice(4);
+      if(global.PEOS_V230 && typeof global.PEOS_V230.openToolHub === 'function'){
+        global.PEOS_V230.openToolHub(tool);
+      }
+      return;
+    }
+    if(act === 'palette'){
+      if(global.PEOS_V230 && typeof global.PEOS_V230.openPalette === 'function'){
+        global.PEOS_V230.openPalette();
+      }
+    }
+  }
+
+  function toggleMin(){
+    isMin = !isMin;
+    try{ localStorage.setItem(MIN_KEY, isMin ? '1' : '0'); }catch(_){}
+    renderDeck();
+  }
+
+  function escHtml(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderDeck(){
+    if(!global.document) return;
+    var root = global.document.getElementById('v');
+    if(!root) return;
+    var old = global.document.getElementById('peos-v234-deck');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+
+    var cur = (typeof global.view === 'string') ? global.view : 'home';
+    var deck = getDeckForView(cur);
+    if(!deck) return;
+
+    // Never stack a second big deck on top of Projects empty-state deck
+    if(root.querySelector('.pv233-deck')) return;
+
+    var wrap = global.document.createElement('div');
+    wrap.id = 'peos-v234-deck';
+    wrap.className = 'pv234-wrap';
+
+    var html = '<div class="pv234-bar">'
+      + '<span class="pv234-lbl">⚡ ' + escHtml(deck.title) + '</span>'
+      + '<button type="button" class="pv234-tog" onclick="PEOS_V234.toggleMin()">' + (isMin ? 'Hiện nút lớn ▾' : 'Thu gọn ▴') + '</button>'
+      + '</div>';
+
+    if(!isMin){
+      html += '<div class="pv233-deck">';
+      for(var i = 0; i < deck.items.length; i++){
+        var it = deck.items[i];
+        var isCur = (it.k === cur) ? ' is-cur' : '';
+        var safeAct = escHtml(it.act).replace(/'/g, "\\'");
+        var safeCtx = escHtml(deck.title).replace(/'/g, "\\'");
+        html += '<button type="button" class="pv233-card-btn ' + escHtml(it.cls) + isCur + '" onclick="PEOS_V234.runAction(\'' + safeAct + '\',\'' + safeCtx + '\')">'
+          + '<span class="pv233-ico">' + it.ico + '</span>'
+          + '<span class="pv233-bt">' + escHtml(it.bt) + '</span>'
+          + '<span class="pv233-bs">' + escHtml(it.bs) + '</span>'
+          + '</button>';
+      }
+      html += '</div>';
+    }
+
+    wrap.innerHTML = html;
+
+    // If split view is active, mount inside the primary pane
+    var pane = root.querySelector('.peos-pane');
+    var target = pane || root;
+    if(target.firstChild){
+      target.insertBefore(wrap, target.firstChild);
+    }else{
+      target.appendChild(wrap);
+    }
+  }
+
+  function init(){
+    renderDeck();
+    if(typeof global.draw === 'function' && !global.__peosV234DrawHooked){
+      var origDraw = global.draw;
+      global.draw = function(){
+        var r = origDraw.apply(this, arguments);
+        setTimeout(renderDeck, 0);
+        return r;
+      };
+      global.__peosV234DrawHooked = true;
+    }
+  }
+
+  global.PEOS_V234 = {
+    DECKS: DECKS,
+    VIEW_GROUP: VIEW_GROUP,
+    getDeckForView: getDeckForView,
+    runAction: runAction,
+    toggleMin: toggleMin,
+    renderDeck: renderDeck
+  };
+
+  if(global.document && global.document.readyState === 'loading'){
+    global.document.addEventListener('DOMContentLoaded', init);
+  }else{
+    setTimeout(init, 0);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V234_END -->
+<!-- PEOS_V235_START -->
+<script>
+(function(global){
+  'use strict';
+
+  function svg(paths){
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+
+  // Offline Lucide-style inline SVG icons
+  var ICONS = {
+    rocket:   svg('<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'),
+    timer:    svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M10 2h4"/>'),
+    target:   svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
+    grad:     svg('<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'),
+    book:     svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'),
+    map:      svg('<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/>'),
+    flag:     svg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>'),
+    chart:    svg('<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>'),
+    palette:  svg('<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'),
+    puzzle:   svg('<path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>'),
+    compass:  svg('<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>'),
+    flask:    svg('<path d="M10 2v7.31L4.6 18.4A2 2 0 0 0 6.3 21.4h11.4a2 2 0 0 0 1.7-3L14 9.31V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>'),
+    file:     svg('<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>'),
+    lang:     svg('<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>'),
+    cards:    svg('<rect width="14" height="18" x="5" y="3" rx="2"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="9" x2="15" y1="12" y2="12"/>'),
+    repeat:   svg('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
+    mail:     svg('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'),
+    pen:      svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    hourglass:svg('<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>'),
+    flame:    svg('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'),
+    sword:    svg('<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/>'),
+    wallet:   svg('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
+    shield:   svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>'),
+    zap:      svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>')
+  };
+
+  var EMOJI_MAP = {
+    '🚀': 'rocket',
+    '⏱': 'timer',
+    '⏱️': 'timer',
+    '🎯': 'target',
+    '🎓': 'grad',
+    '📚': 'book',
+    '🗺': 'map',
+    '🗺️': 'map',
+    '🏁': 'flag',
+    '📈': 'chart',
+    '🎨': 'palette',
+    '🧩': 'puzzle',
+    '🧭': 'compass',
+    '🧪': 'flask',
+    '📄': 'file',
+    '🇯🇵': 'lang',
+    '🃏': 'cards',
+    '🔁': 'repeat',
+    '✉️': 'mail',
+    '✉': 'mail',
+    '📝': 'pen',
+    '⏳': 'hourglass',
+    '🔥': 'flame',
+    '⚔️': 'sword',
+    '⚔': 'sword',
+    '💰': 'wallet',
+    '🛡️': 'shield',
+    '🛡': 'shield',
+    '⚡': 'zap'
+  };
+
+  function upgradeIcons(){
+    if(!global.document || !global.document.querySelectorAll) return 0;
+    var nodes = global.document.querySelectorAll('.pv233-card-btn .pv233-ico');
+    var count = 0;
+    for(var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      if(el.getAttribute && el.getAttribute('data-pv235-svg') === '1') continue;
+      var raw = String(el.textContent || '').trim();
+      var key = EMOJI_MAP[raw];
+      if(key && ICONS[key]){
+        el.innerHTML = ICONS[key];
+        if(el.setAttribute) el.setAttribute('data-pv235-svg', '1');
+        count++;
+      }
+    }
+    return count;
+  }
+
+  function init(){
+    upgradeIcons();
+    if(typeof global.draw === 'function' && !global.__peosV235DrawHooked){
+      var origDraw = global.draw;
+      global.draw = function(){
+        var r = origDraw.apply(this, arguments);
+        setTimeout(upgradeIcons, 12);
+        return r;
+      };
+      global.__peosV235DrawHooked = true;
+    }
+  }
+
+  global.PEOS_V235 = {
+    ICONS: ICONS,
+    EMOJI_MAP: EMOJI_MAP,
+    upgradeIcons: upgradeIcons
+  };
+
+  if(global.document && global.document.readyState === 'loading'){
+    global.document.addEventListener('DOMContentLoaded', init);
+  }else{
+    setTimeout(init, 20);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V235_END -->
+<style id="peos-ds-v3">
+/* ============================================================================
+ * PEOS Design System v3 (v2.36.0)
+ * Single consolidated visual token & component layer replacing v233/v234/v235.
+ * Commercial Hybrid: Raycast/Arc hairline surfaces + Duolingo 3D tactile deck.
+ * Symmetric Dark & Light tokens · Minimal !important · Zero duplicate layers.
+ * ============================================================================ */
+:root{
+  --ds-hair:rgba(255,255,255,.09);
+  --ds-hair-strong:rgba(255,255,255,.18);
+  --ds-surf:rgba(15,23,42,.68);
+  --ds-chip-bg:rgba(30,41,59,.88);
+  --ds-chip-border:rgba(148,163,184,.36);
+  --ds-chip-fg:#f1f5f9;
+  --ds-r-sm:8px;
+  --ds-r-md:12px;
+  --ds-r-lg:16px;
+  --ds-shadow-card:0 8px 28px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.05);
+  --ds-focus:#38bdf8;
+}
+html.light,body.light{
+  --ds-hair:rgba(15,23,42,.09);
+  --ds-hair-strong:rgba(15,23,42,.18);
+  --ds-surf:rgba(255,255,255,.88);
+  --ds-chip-bg:rgba(255,255,255,.94);
+  --ds-chip-border:rgba(15,23,42,.20);
+  --ds-chip-fg:#0f172a;
+  --ds-shadow-card:0 4px 18px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.9);
+  --ds-focus:#0284c7;
+}
+
+/* Unified surface hairline, radii & typography */
+.card{
+  border-radius:var(--ds-r-lg);
+  border:1px solid var(--ds-hair);
+  box-shadow:var(--ds-shadow-card);
+}
+input,select,textarea{border-radius:var(--ds-r-sm)}
+h1,h2,h3,.card h3,.card h4{letter-spacing:-0.02em}
+.kpi,.stat,.num,.badge,.pv233-bs,table td,table th,[id*="timer"],[id*="gpa"],[id*="budget"]{
+  font-variant-numeric:tabular-nums;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--ds-focus);
+  outline-offset:2px;
+}
+
+/* Refined thin scrollbars */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.48)}
+
+/* Tier 1: Global 4-Card Action Deck (Duolingo-style 3D tactile press) */
+.pv234-wrap{margin:0 0 14px;padding:0;box-sizing:border-box;max-width:100%}
+.pv234-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+.pv234-lbl{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.72}
+.pv234-tog{
+  cursor:pointer;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;
+  border:1px solid var(--ds-chip-border);background:var(--ds-chip-bg);color:var(--ds-chip-fg);
+  transition:background .14s ease,border-color .14s ease;
+}
+.pv234-tog:hover{border-color:var(--ds-hair-strong)}
+.pv233-deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px}
+.pv234-wrap .pv233-deck{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pv233-card-btn{
+  cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:13px 14px;min-width:0;text-align:left;color:#fff;
+  border-radius:var(--ds-r-lg);
+  border:1px solid rgba(255,255,255,.22);
+  border-bottom:4px solid rgba(0,0,0,.28);
+  box-shadow:0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.32);
+  transition:transform .11s cubic-bezier(.22,1,.36,1), border-bottom-width .11s ease, filter .14s ease, box-shadow .16s ease;
+}
+.pv233-card-btn.t-amber{background:linear-gradient(135deg,#f59e0b 0%,#ea580c 100%);border-bottom-color:#b45309}
+.pv233-card-btn.t-sky{background:linear-gradient(135deg,#0ea5e9 0%,#2563eb 100%);border-bottom-color:#1d4ed8}
+.pv233-card-btn.t-emerald{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border-bottom-color:#047857}
+.pv233-card-btn.t-violet{background:linear-gradient(135deg,#8b5cf6 0%,#6366f1 100%);border-bottom-color:#4338ca}
+.pv233-card-btn.t-rose{background:linear-gradient(135deg,#f43f5e 0%,#e11d48 100%);border-bottom-color:#be123c}
+.pv233-card-btn.t-cyan{background:linear-gradient(135deg,#06b6d4 0%,#0284c7 100%);border-bottom-color:#0369a1}
+.pv233-card-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.pv233-card-btn:active{transform:translateY(2px);border-bottom-width:2px;box-shadow:0 3px 10px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.22)}
+.pv233-card-btn.is-cur{outline:2px solid rgba(255,255,255,.92);outline-offset:2px;filter:brightness(1.06)}
+html.light .pv233-card-btn.is-cur,body.light .pv233-card-btn.is-cur{outline-color:#0f172a}
+.pv233-card-btn .pv233-ico{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:10px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);margin-bottom:4px;color:#fff;flex-shrink:0;
+}
+.pv233-card-btn .pv233-ico svg{display:block;width:20px;height:20px}
+.pv233-bt{font-size:14px;font-weight:800;line-height:1.25}
+.pv233-bs{font-size:11.5px;opacity:.9;line-height:1.25}
+
+/* Starter template pills (Projects empty state) */
+.pv233-tpl-btn{
+  cursor:pointer;padding:8px 13px;border-radius:var(--ds-r-md);font-size:12.5px;font-weight:700;
+  border:1px solid var(--ds-chip-border);background:var(--ds-chip-bg);color:var(--ds-chip-fg);
+  transition:transform .12s ease,border-color .14s ease;
+}
+.pv233-tpl-btn:hover{transform:translateY(-1px);border-color:var(--ds-focus)}
+
+/* Tier 1 primary button tactile lip */
+button.b,.btn-primary{
+  border-radius:var(--ds-r-md);
+  border-bottom:2px solid rgba(0,0,0,.28);
+  transition:transform .1s ease, filter .12s ease;
+}
+button.b:active,.btn-primary:active{transform:translateY(1px);border-bottom-width:1px}
+
+/* Tier 2: High-contrast tabs & chips (Dark & Light symmetric) */
+.chip, .pv231-tbtn, .pkv-mbtn, .pv230-tab, .pkv-chip{
+  border-radius:var(--ds-r-sm);
+  border:1px solid var(--ds-chip-border);
+  background:var(--ds-chip-bg);
+  color:var(--ds-chip-fg);
+  transition:background .14s ease, border-color .14s ease, color .14s ease;
+}
+.chip.on, .chip.active, .pv231-tbtn.on, .pkv-mbtn.on, .pv230-tab.on, .pkv-chip.on{
+  background:linear-gradient(135deg,#2563eb 0%,#4f46e5 100%);
+  border-color:rgba(147,197,253,.55);
+  color:#fff;
+}
+
+/* Reduce navigation clutter: hide legacy .qk-strip when v234 deck is mounted on Home */
+#v:has(#peos-v234-deck) > .qk-strip{display:none}
+
+
+/* Home Command Center (v2.37.0) — Direct replacement inside PEOS Design System v3 */
+.ds-cmd-head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:18px 20px;margin:0 0 12px;border-radius:var(--ds-r-lg);
+  background:var(--ds-surf);border:1px solid var(--ds-hair);box-shadow:var(--ds-shadow-card);
+}
+.ds-cmd-kicker{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.62;margin-bottom:3px}
+.ds-cmd-title{margin:0;font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-0.025em}
+.ds-cmd-sub{font-size:12.5px;opacity:.7;margin-top:3px;text-transform:capitalize}
+.ds-cmd-kpis{display:flex;gap:9px;flex-wrap:wrap}
+.ds-kpi-pill{
+  cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;min-width:86px;
+  padding:9px 13px;border-radius:var(--ds-r-md);
+  border:1px solid var(--ds-hair-strong);background:var(--ds-chip-bg);color:var(--ds-chip-fg);
+  transition:transform .12s ease,border-color .14s ease;
+}
+.ds-kpi-pill:hover{transform:translateY(-1px);border-color:var(--ds-focus)}
+.ds-kpi-num{font-size:20px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.ds-kpi-lbl{font-size:11px;opacity:.68;margin-top:2px}
+
+.ds-seg{
+  display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;flex-wrap:wrap;
+  border-radius:var(--ds-r-md);background:var(--ds-surf);border:1px solid var(--ds-hair);
+}
+.ds-seg-btn{
+  cursor:pointer;padding:7px 14px;border:none;border-radius:var(--ds-r-sm);
+  background:transparent;color:var(--ds-chip-fg);font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;opacity:.78;
+  transition:background .14s ease,color .14s ease,opacity .14s ease;
+}
+.ds-seg-btn:hover{opacity:1;background:rgba(148,163,184,.14)}
+.ds-seg-btn.on{
+  opacity:1;background:linear-gradient(135deg,#2563eb 0%,#4f46e5 100%);color:#fff;
+  box-shadow:0 4px 12px rgba(37,99,235,.28);
+}
+.ds-seg-cnt{
+  font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;
+  background:rgba(255,255,255,.22);font-variant-numeric:tabular-nums;
+}
+
+.ds-cmd-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.ds-cmd-main{min-width:0}
+.ds-cmd-rail{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+.ds-rail-card{padding:14px 15px;margin:0}
+.ds-rail-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.72;margin-bottom:10px;
+}
+.ds-rail-link{
+  cursor:pointer;border:none;background:transparent;color:var(--ds-focus);
+  font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;padding:0;
+}
+.ds-rail-actions{display:flex;flex-direction:column;gap:7px}
+.ds-rail-btn{
+  cursor:pointer;width:100%;text-align:left;padding:9px 11px;border-radius:var(--ds-r-sm);
+  border:1px solid var(--ds-chip-border);background:var(--ds-chip-bg);color:var(--ds-chip-fg);
+  font-size:12.5px;font-weight:600;transition:border-color .14s ease,transform .1s ease;
+}
+.ds-rail-btn:hover{border-color:var(--ds-focus);transform:translateX(2px)}
+.ds-rail-btn.on{background:linear-gradient(135deg,#2563eb 0%,#4f46e5 100%);color:#fff;border-color:transparent}
+.ds-rail-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ds-hair);font-size:13px}
+.ds-rail-item:last-child{border-bottom:none}
+.ds-rail-dot{width:7px;height:7px;border-radius:999px;background:#10b981;flex-shrink:0}
+.ds-rail-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-rail-empty{font-size:12.5px;opacity:.62}
+
+@media (max-width:960px){
+  .ds-cmd-grid{grid-template-columns:1fr}
+  .ds-cmd-rail{position:static}
+}
+
+
+/* Academic Workbench (v2.38.0) — Master-Detail + Inspector inside #peos-ds-v3 */
+.ds-kpi-static{cursor:default}
+.ds-kpi-static:hover{transform:none;border-color:var(--ds-hair-strong)}
+.ds-acad-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.ds-wb-main{min-width:0;padding:16px 18px}
+.ds-wb-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ds-wb-title{margin:0;font-size:16px;font-weight:750;letter-spacing:-0.015em}
+.ds-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.ds-tbl th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.62;text-align:left;padding:8px 10px;border-bottom:1px solid var(--ds-hair-strong)}
+.ds-tbl td{padding:9px 10px;border-bottom:1px solid var(--ds-hair);vertical-align:middle}
+.ds-tbl tbody tr:hover{background:rgba(148,163,184,.08)}
+.ds-tbl .ds-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ds-tbl .ds-act{text-align:right;white-space:nowrap}
+.ds-tbl-name{font-weight:600}
+.ds-pill-sub{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.16);color:#38bdf8;margin-left:4px}
+html.light .ds-pill-sub,body.light .ds-pill-sub{color:#0369a1;background:rgba(2,132,199,.12)}
+.ds-form-stack{display:flex;flex-direction:column;gap:8px}
+.ds-form-stack input,.ds-form-stack select{width:100%;box-sizing:border-box}
+.ds-form-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:960px){
+  .ds-acad-grid{grid-template-columns:1fr}
+}
+
+
+/* Projects Workbench (v2.39.0) — Inside #peos-ds-v3 */
+.ds-proj-list{display:flex;flex-direction:column;gap:12px}
+.ds-proj-card{padding:15px 17px;margin:0}
+.ds-proj-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ds-proj-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ds-proj-name{margin:0;font-size:15.5px;font-weight:750;letter-spacing:-0.015em}
+.ds-proj-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ds-st-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.ds-st-badge.is-idea{background:rgba(148,163,184,.18);color:#cbd5e1}
+.ds-st-badge.is-doing{background:rgba(56,189,248,.18);color:#38bdf8}
+.ds-st-badge.is-done{background:rgba(16,185,129,.18);color:#34d399}
+html.light .ds-st-badge.is-idea,body.light .ds-st-badge.is-idea{color:#334155}
+html.light .ds-st-badge.is-doing,body.light .ds-st-badge.is-doing{color:#0369a1}
+html.light .ds-st-badge.is-done,body.light .ds-st-badge.is-done{color:#047857}
+.ds-proj-meta{font-size:12.5px;opacity:.72;margin-top:6px}
+.ds-proj-res{font-size:13px;margin-top:6px}
+.ds-proj-repo{font-size:12.5px;margin-top:4px;word-break:break-all}
+.ds-proj-story{margin-top:8px;font-size:12.5px}
+.ds-proj-story summary{cursor:pointer}
+.ds-det-sum{cursor:pointer;font-weight:700;font-size:13px;list-style:none}
+
+
+/* Knowledge Focus Reader & Global Workspace Coherence (v2.40.0) — Inside #peos-ds-v3 */
+.pkv-bar{
+  background:var(--ds-surf);
+  border:1px solid var(--ds-hair);
+  border-radius:var(--ds-r-lg);
+  box-shadow:var(--ds-shadow-card);
+  padding:11px 14px;
+}
+.pkv-card{
+  border-radius:var(--ds-r-md);
+  border:1px solid var(--ds-hair);
+  transition:transform .12s ease,border-color .14s ease,box-shadow .16s ease;
+}
+.pkv-card:hover{transform:translateY(-1px);border-color:var(--ds-hair-strong)}
+.pkv-preview,.pkv-editor{
+  line-height:1.62;
+  border-radius:var(--ds-r-lg);
+  border:1px solid var(--ds-hair);
+}
+.pkv-preview h1,.pkv-preview h2,.pkv-preview h3{letter-spacing:-0.02em;margin-top:1.1em}
+.pkv-preview p{max-width:74ch}
+
+/* Cohesive commercial empty states across all workspaces */
+.empty{
+  padding:28px 18px;
+  text-align:center;
+  border-radius:var(--ds-r-lg);
+  border:1px dashed var(--ds-hair-strong);
+  background:rgba(148,163,184,.04);
+  font-size:13px;
+  line-height:1.5;
+  opacity:.82;
+}
+
+/* Harmonized table rhythm & row hover on Language / Engineering / Career / Life / System */
+.card table{border-collapse:collapse;width:100%}
+.card table th{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+  opacity:.64;border-bottom:1px solid var(--ds-hair-strong);
+}
+.card table td{border-bottom:1px solid var(--ds-hair)}
+.card table tbody tr:hover{background:rgba(148,163,184,.06)}
+details > summary{cursor:pointer;transition:opacity .12s ease}
+details > summary:hover{opacity:.95}
+
+
+/* Course Knowledge Contribution Report (v2.41.0) — Inside #peos-ds-v3 */
+.ds-pill-done{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,.18);color:#34d399;margin-left:4px}
+html.light .ds-pill-done,body.light .ds-pill-done{color:#047857;background:rgba(16,185,129,.14)}
+.ds-rep-sum{font-size:12px;font-weight:600;opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.ds-btn-rep{padding:3px 9px;font-size:12px;margin-right:4px}
+.ds-rep-backdrop{position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.ds-rep-modal{width:min(680px,100%);max-height:88vh;overflow:auto;padding:20px;border-radius:var(--ds-r-lg);background:#0f172a;color:#f1f5f9;border:1px solid var(--ds-hair-strong);box-shadow:0 24px 64px rgba(0,0,0,.55)}
+html.light .ds-rep-modal,body.light .ds-rep-modal{background:#fff;color:#0f172a}
+.ds-rep-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ds-rep-title{margin:0;font-size:18px;font-weight:800;letter-spacing:-0.02em}
+.ds-rep-sub{font-size:12.5px;opacity:.72;margin-top:3px}
+.ds-rep-sec{margin-bottom:12px}
+.ds-rep-lbl{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.72;margin-bottom:5px}
+.ds-rep-modal textarea,.ds-rep-modal input[type="text"]{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:var(--ds-r-sm);border:1px solid var(--ds-chip-border);background:var(--ds-chip-bg);color:var(--ds-chip-fg);font:inherit;font-size:13px}
+.ds-rep-match{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:var(--ds-r-sm);border:1px solid var(--ds-hair);background:rgba(148,163,184,.06);font-size:12.5px}
+.ds-rep-match label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.ds-rep-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--ds-hair)}
+.ds-rep-foot-r{display:flex;gap:8px;flex-wrap:wrap}
+
+
+/* v2.42.0 — Dedup duplicate Projects KPI header when upper S4b board is visible + course:done toast */
+#v:has(.px-s4b-stats) .ds-proj-wb-head{display:none}
+.ds-done-bar{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9980;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(620px,calc(100vw - 28px));
+  padding:10px 14px;border-radius:var(--ds-r-md);
+  background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,.48);
+  box-shadow:0 16px 40px rgba(0,0,0,.48);font-size:13px;
+}
+html.light .ds-done-bar,body.light .ds-done-bar{background:#fff;color:#0f172a}
+
+/* Subtle entrance motion */
+@keyframes pv235FadeUp{
+  from{opacity:.01;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+#v > .pv234-wrap, #v > .card{animation:pv235FadeUp .16s cubic-bezier(.22,1,.36,1)}
+
+@media (max-width:980px){
+  .pv234-wrap .pv233-deck{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:520px){
+  .pv234-wrap .pv233-deck{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  #v > .pv234-wrap, #v > .card{animation:none}
+}
+
+/* v2.42.0 Home Hub (Schedule/Gantt 3-tab, Forgetting Curve SVG, Tier-3 Backlog) & Academy Tabs */
+.ds-home-hub{margin-top:12px}
+.ds-hub-tabs{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ds-r-sm,8px);background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.22)}
+.ds-hub-tab{border:0;background:transparent;color:inherit;font-size:11px;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer;opacity:.75;transition:background .15s,opacity .15s}
+.ds-hub-tab:hover{opacity:1;background:rgba(148,163,184,.14)}
+.ds-hub-tab.is-on{opacity:1;background:var(--ds-accent,#3b82f6);color:#fff}
+.ds-hub-meter{display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:8px}
+.ds-gantt-mini{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.ds-gantt-row{display:grid;grid-template-columns:120px 1fr 34px;gap:8px;align-items:center;font-size:11.5px}
+.ds-gantt-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+.ds-gantt-track{position:relative;height:14px;border-radius:999px;background:rgba(148,163,184,.14);overflow:hidden}
+.ds-gantt-today{position:absolute;top:0;bottom:0;width:2px;background:#f59e0b;z-index:2;opacity:.9}
+.ds-gantt-bar{position:absolute;top:2px;bottom:2px;border-radius:999px;opacity:.45;overflow:hidden}
+.ds-gantt-bar i{display:block;height:100%;background:rgba(255,255,255,.55);border-radius:999px}
+.ds-gantt-pct{font-size:10.5px;text-align:right;font-variant-numeric:tabular-nums;opacity:.8}
+.ds-fc-svg{width:100%;max-height:126px;display:block;margin:2px 0 6px}
+.ds-fc-meta{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;opacity:.88;font-variant-numeric:tabular-nums}
+.ds-backlog-row{justify-content:space-between}
+.ds-acad-hub{display:flex;flex-direction:column;gap:10px}
+.ds-acad-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:var(--ds-r-md,12px);background:var(--ds-surface,rgba(15,23,42,.55));border:1px solid var(--ds-border,rgba(148,163,184,.22))}
+.ds-acad-tab{border:1px solid transparent;background:transparent;color:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:var(--ds-r-sm,8px);cursor:pointer;opacity:.8;transition:all .15s}
+.ds-acad-tab:hover{opacity:1;background:rgba(148,163,184,.14)}
+.ds-acad-tab.is-on{opacity:1;background:var(--ds-accent,#3b82f6);color:#fff;border-color:rgba(255,255,255,.15)}
+.ds-rep-list{display:flex;flex-direction:column;gap:8px}
+.ds-rep-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--ds-r-sm,8px);border:1px solid rgba(148,163,184,.2);background:rgba(148,163,184,.05)}
+.ds-rep-act{display:flex;align-items:center;gap:8px;flex-shrink:0}
+@media (max-width:640px){.ds-gantt-row{grid-template-columns:88px 1fr 30px}}
+</style>
+<!-- PEOS_V241_START -->
+<script>
+(function(global){
+  'use strict';
+
+  var KEY = 'peos_course_reports_v1';
+
+  function loadAll(){
+    try{
+      var raw = global.localStorage && global.localStorage.getItem(KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+    }catch(_){
+      return {};
+    }
+  }
+
+  function saveAll(map){
+    try{
+      if(global.localStorage) global.localStorage.setItem(KEY, JSON.stringify(map || {}));
+    }catch(_){}
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function norm(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function getCourse(id){
+    var s = global.S || {};
+    var arr = Array.isArray(s.courses) ? s.courses : [];
+    for(var i = 0; i < arr.length; i++){
+      if(arr[i] && String(arr[i].id) === String(id)) return arr[i];
+    }
+    // Fallback for S.prog courses marked done via CTĐT without a row in S.courses
+    if(String(id).indexOf('prog:') === 0){
+      var code = String(id).slice(5);
+      var pr = Array.isArray(s.prog) ? s.prog : [];
+      for(var j = 0; j < pr.length; j++){
+        if(pr[j] && String(pr[j].code) === code){
+          return { id: String(id), n: code + ' — ' + (pr[j].name || code), cr: pr[j].cr || 0, sc: pr[j].sc != null ? pr[j].sc : '—', sem: 'CTĐT', found: false };
+        }
+      }
+      return { id: String(id), n: code, cr: 0, sc: '—', sem: 'CTĐT', found: false };
+    }
+    return null;
+  }
+
+  function ensureBacklogTask(code, name){
+    var s = global.S;
+    if(!s) return null;
+    if(!Array.isArray(s.tasks)) s.tasks = [];
+    var cid = 'cr_task_' + String(code || name || 'mon').replace(/[^a-zA-Z0-9_-]/g, '_');
+    for(var i = 0; i < s.tasks.length; i++){
+      if(s.tasks[i] && s.tasks[i].id === cid) return cid;
+    }
+    var label = (code ? (code + ' · ') : '') + (name || code || 'Môn học');
+    s.tasks.push({
+      id: cid,
+      t: 'Báo cáo kết môn: ' + label,
+      tier: 3,
+      done: false,
+      d: (typeof global.today === 'function') ? global.today() : new Date().toISOString().slice(0, 10)
+    });
+    try{ if(typeof global.save === 'function') global.save(); }catch(_){}
+    return cid;
+  }
+
+  function dismissDoneBar(){
+    if(!global.document) return;
+    var old = global.document.getElementById('ds-done-bar');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function showDonePrompt(code, name){
+    if(!global.document || !global.document.body) return;
+    dismissDoneBar();
+    var targetId = 'prog:' + String(code || name || '');
+    var label = (code ? (code + ' · ') : '') + (name || code || 'môn học');
+    var bar = global.document.createElement('div');
+    bar.id = 'ds-done-bar';
+    bar.className = 'ds-done-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>🎉 Vừa xong <b>' + esc(label) + '</b> — đã lưu vào việc Tầng 3. Viết báo cáo kết môn?</span>'
+      + '<button type="button" class="b" style="padding:5px 11px;font-size:12px" onclick="PEOS_COURSE_REPORT.openByCourse(\'' + esc(code || '').replace(/'/g, "\\'") + '\',\'' + esc(name || '').replace(/'/g, "\\'") + '\')">Viết ngay</button>'
+      + '<button type="button" class="chip" style="padding:4px 9px;font-size:12px" onclick="PEOS_COURSE_REPORT.dismissDoneBar()">Để sau</button>';
+    global.document.body.appendChild(bar);
+    void targetId;
+  }
+
+  function openByCourse(code, name){
+    dismissDoneBar();
+    var s = global.S || {};
+    var cs = Array.isArray(s.courses) ? s.courses : [];
+    var nCode = norm(code), nName = norm(name);
+    for(var i = 0; i < cs.length; i++){
+      var cn = norm(cs[i] && cs[i].n);
+      if((nCode && cn.indexOf(nCode) !== -1) || (nName && cn === nName)){
+        open(cs[i].id);
+        return cs[i].id;
+      }
+    }
+    var pid = 'prog:' + String(code || name || '');
+    open(pid);
+    return pid;
+  }
+
+  function hookCourseDone(){
+    if(typeof global.peosEmit === 'function' && !global.__peosCrEmitHooked){
+      var origEmit = global.peosEmit;
+      global.peosEmit = function(evType, payload){
+        var r = origEmit.apply(this, arguments);
+        if(evType === 'course:done' && payload){
+          var code = payload.code || '';
+          var name = payload.name || code;
+          ensureBacklogTask(code, name);
+          showDonePrompt(code, name);
+        }
+        return r;
+      };
+      global.__peosCrEmitHooked = true;
+    }
+  }
+  hookCourseDone();
+
+  function getReport(courseId){
+    var all = loadAll();
+    return all[String(courseId)] || null;
+  }
+
+  function hasReport(courseId){
+    var r = getReport(courseId);
+    return !!(r && r.completedAt);
+  }
+
+  function countDone(courses){
+    var arr = Array.isArray(courses) ? courses : ((global.S && global.S.courses) || []);
+    var all = loadAll();
+    var n = 0;
+    for(var i = 0; i < arr.length; i++){
+      var r = arr[i] && all[String(arr[i].id)];
+      if(r && r.completedAt) n++;
+    }
+    return n;
+  }
+
+  function keywordsOf(name){
+    var toks = norm(name).split(/[^a-z0-9]+/);
+    var out = [];
+    for(var i = 0; i < toks.length; i++){
+      if(toks[i] && toks[i].length >= 3 && out.indexOf(toks[i]) === -1) out.push(toks[i]);
+    }
+    return out;
+  }
+
+  function matchesAny(hay, kws){
+    var h = norm(hay);
+    for(var i = 0; i < kws.length; i++){
+      if(h.indexOf(kws[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function autoMatch(course){
+    var kws = keywordsOf(course && course.n);
+    var s = global.S || {};
+    var docs = [], projs = [], sessions = 0, srs = 0;
+    if(kws.length){
+      var ds = Array.isArray(s.docs) ? s.docs : [];
+      for(var i = 0; i < ds.length; i++){
+        var d = ds[i];
+        if(d && matchesAny((d.t || '') + ' ' + (d.tags || []).join(' ') + ' ' + (d.body || ''), kws)){
+          docs.push({ id: String(d.id), title: d.t || 'Tài liệu' });
+        }
+      }
+      var ps = Array.isArray(s.projects) ? s.projects : [];
+      for(var j = 0; j < ps.length; j++){
+        var p = ps[j];
+        if(p && matchesAny((p.n || '') + ' ' + (p.tech || '') + ' ' + (p.res || ''), kws)){
+          projs.push({ id: String(p.id), title: p.n || 'Dự án' });
+        }
+      }
+      var cs = Array.isArray(s.cards) ? s.cards : [];
+      for(var k = 0; k < cs.length; k++){
+        var c = cs[k];
+        if(c && matchesAny((c.q || '') + ' ' + (c.a || '') + ' ' + (c.deck || ''), kws)) srs++;
+      }
+      if(global.PEOS_SESSION_LOG && typeof global.PEOS_SESSION_LOG.getAllLogs === 'function'){
+        var logs = global.PEOS_SESSION_LOG.getAllLogs() || [];
+        for(var m = 0; m < logs.length; m++){
+          var l = logs[m];
+          if(l && matchesAny((l.context || '') + ' ' + (l.summary || '') + ' ' + (l.done || ''), kws)) sessions++;
+        }
+      }
+    }
+    return { docs: docs.slice(0, 12), projs: projs.slice(0, 12), sessions: sessions, srs: srs };
+  }
+
+  function linesToArr(txt){
+    return String(txt || '').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+
+  function saveReport(courseId, payload){
+    var all = loadAll();
+    var now = new Date().toISOString();
+    var prev = all[String(courseId)] || {};
+    var rec = {
+      courseId: String(courseId),
+      completedAt: (payload && payload.completedAt) || prev.completedAt || now,
+      concepts: Array.isArray(payload && payload.concepts) ? payload.concepts : linesToArr(payload && payload.conceptsText),
+      gaps: Array.isArray(payload && payload.gaps) ? payload.gaps : linesToArr(payload && payload.gapsText),
+      impact: String((payload && payload.impact) || '').trim(),
+      manualLinks: Array.isArray(payload && payload.manualLinks) ? payload.manualLinks : linesToArr(payload && payload.manualLinksText),
+      linkedDocIds: Array.isArray(payload && payload.linkedDocIds) ? payload.linkedDocIds : [],
+      linkedProjIds: Array.isArray(payload && payload.linkedProjIds) ? payload.linkedProjIds : [],
+      updatedAt: now
+    };
+    all[String(courseId)] = rec;
+    saveAll(all);
+    return rec;
+  }
+
+  function buildMarkdown(courseId){
+    var c = getCourse(courseId);
+    var r = getReport(courseId);
+    if(!c || !r) return '';
+    var match = autoMatch(c);
+    var lines = [];
+    lines.push('# Báo cáo Đóng góp Kiến thức: ' + (c.n || courseId));
+    lines.push('');
+    lines.push('- **Tín chỉ:** ' + (c.cr || 0) + ' | **Điểm:** ' + (c.sc != null ? c.sc : '—') + ' | **Học kỳ:** ' + (c.sem || '—') + (c.found ? ' | **Loại:** Môn nền' : ''));
+    lines.push('- **Chốt hoàn thành:** ' + String(r.completedAt || '').slice(0, 10));
+    lines.push('- **Tài nguyên tự khớp:** ' + match.docs.length + ' tài liệu · ' + match.projs.length + ' dự án · ' + match.sessions + ' phiên học · ' + match.srs + ' thẻ SRS');
+    lines.push('');
+    lines.push('## Kiến thức cốt lõi đóng góp');
+    if(r.concepts.length){ r.concepts.forEach(function(x){ lines.push('- ' + x); }); } else { lines.push('- (Chưa ghi)'); }
+    lines.push('');
+    lines.push('## Lỗ hổng cần bù cho môn học sau');
+    if(r.gaps.length){ r.gaps.forEach(function(x){ lines.push('- ' + x); }); } else { lines.push('- (Chưa ghi)'); }
+    lines.push('');
+    lines.push('## Ứng dụng / Đóng góp dự án & CV');
+    lines.push(r.impact || '(Chưa ghi)');
+    if(r.manualLinks.length){
+      lines.push('');
+      lines.push('## Liên kết & minh chứng');
+      r.manualLinks.forEach(function(x){ lines.push('- ' + x); });
+    }
+    return lines.join('\n');
+  }
+
+  function copyMarkdown(courseId){
+    var md = buildMarkdown(courseId);
+    if(!md) return '';
+    try{
+      if(global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText){
+        global.navigator.clipboard.writeText(md);
+      }
+    }catch(_){}
+    try{ if(typeof global.toast === 'function') global.toast('Đã sao chép báo cáo Markdown'); }catch(_){}
+    return md;
+  }
+
+  function saveToKho(courseId){
+    var c = getCourse(courseId);
+    var md = buildMarkdown(courseId);
+    if(!c || !md || !global.S) return null;
+    if(!Array.isArray(global.S.docs)) global.S.docs = [];
+    var docId = 'cr_' + String(courseId).replace(/[^a-zA-Z0-9_-]/g, '') + '_' + Date.now();
+    var doc = {
+      id: docId,
+      t: 'Báo cáo kiến thức: ' + (c.n || courseId),
+      url: '',
+      tags: ['bao-cao-mon', 'hoc-thuat'],
+      body: md,
+      d: (typeof global.today === 'function') ? global.today() : new Date().toISOString().slice(0, 10),
+      fid: ''
+    };
+    global.S.docs.push(doc);
+    try{ if(typeof global.save === 'function') global.save(); }catch(_){}
+    try{ if(typeof global.toast === 'function') global.toast('Đã lưu báo cáo vào Kho tài liệu'); }catch(_){}
+    return docId;
+  }
+
+  function close(){
+    if(!global.document) return;
+    var el = global.document.getElementById('ds-rep-backdrop');
+    if(el && el.parentNode) el.parentNode.removeChild(el);
+  }
+
+  function open(courseId){
+    if(!global.document) return;
+    var c = getCourse(courseId);
+    if(!c) return;
+    close();
+    var r = getReport(courseId) || { concepts: [], gaps: [], impact: '', manualLinks: [], linkedDocIds: [], linkedProjIds: [] };
+    var match = autoMatch(c);
+
+    var wrap = global.document.createElement('div');
+    wrap.id = 'ds-rep-backdrop';
+    wrap.className = 'ds-rep-backdrop';
+    wrap.onclick = function(ev){ if(ev.target === wrap) close(); };
+
+    var docChecks = match.docs.map(function(d){
+      var chk = r.linkedDocIds.indexOf(d.id) !== -1 ? ' checked' : '';
+      return '<label><input type="checkbox" class="ds-rep-doc" value="' + esc(d.id) + '"' + chk + '><span>📄 ' + esc(d.title) + '</span></label>';
+    }).join('');
+    var projChecks = match.projs.map(function(p){
+      var chk = r.linkedProjIds.indexOf(p.id) !== -1 ? ' checked' : '';
+      return '<label><input type="checkbox" class="ds-rep-proj" value="' + esc(p.id) + '"' + chk + '><span>🚀 ' + esc(p.title) + '</span></label>';
+    }).join('');
+
+    wrap.innerHTML = '<div class="ds-rep-modal" role="dialog" aria-modal="true" aria-label="Báo cáo đóng góp kiến thức">'
+      + '<div class="ds-rep-hd"><div><h3 class="ds-rep-title">Báo cáo đóng góp kiến thức</h3>'
+      + '<div class="ds-rep-sub"><b>' + esc(c.n) + '</b> · ' + (c.cr || 0) + ' TC · Điểm ' + esc(c.sc != null ? c.sc : '—') + ' · ' + esc(c.sem || 'Chưa ghi kỳ') + (hasReport(courseId) ? ' · <span class="ds-pill-done">✓ Đã chốt</span>' : '') + '</div></div>'
+      + '<button type="button" class="chip" onclick="PEOS_COURSE_REPORT.close()">✕</button></div>'
+      + '<div class="ds-rep-sec"><span class="ds-rep-lbl">Tài nguyên tự khớp trong PEOS</span>'
+      + '<div class="ds-rep-match"><div><b>' + match.docs.length + '</b> tài liệu · <b>' + match.projs.length + '</b> dự án · <b>' + match.sessions + '</b> phiên học · <b>' + match.srs + '</b> thẻ SRS</div>'
+      + (docChecks || projChecks ? (docChecks + projChecks) : '<div class="mut">Chưa tìm thấy tài liệu/dự án trùng từ khóa tên môn.</div>')
+      + '</div></div>'
+      + '<div class="ds-rep-sec"><label class="ds-rep-lbl" for="ds-rep-concepts">Kiến thức cốt lõi đóng góp (mỗi ý 1 dòng)</label>'
+      + '<textarea id="ds-rep-concepts" rows="4" placeholder="VD: Biến đổi Laplace giải phương trình vi phân&#10;Phân tích mạch RLC quá độ">' + esc((r.concepts || []).join('\n')) + '</textarea></div>'
+      + '<div class="ds-rep-sec"><label class="ds-rep-lbl" for="ds-rep-gaps">Lỗ hổng cần ôn trước khi học môn sau (mỗi ý 1 dòng)</label>'
+      + '<textarea id="ds-rep-gaps" rows="2" placeholder="VD: Còn yếu phần tích phân từng phần nhiều lớp">' + esc((r.gaps || []).join('\n')) + '</textarea></div>'
+      + '<div class="ds-rep-sec"><label class="ds-rep-lbl" for="ds-rep-impact">Ứng dụng cho Dự án / CV</label>'
+      + '<input type="text" id="ds-rep-impact" placeholder="VD: Áp dụng bộ lọc PID vào xe bám line STM32" value="' + esc(r.impact || '') + '"></div>'
+      + '<div class="ds-rep-sec"><label class="ds-rep-lbl" for="ds-rep-links">Link minh chứng / PDF / Repo (mỗi link 1 dòng)</label>'
+      + '<textarea id="ds-rep-links" rows="2" placeholder="https://...">' + esc((r.manualLinks || []).join('\n')) + '</textarea></div>'
+      + '<div class="ds-rep-foot">'
+      + '<button type="button" class="chip" onclick="PEOS_COURSE_REPORT.saveFromUI(\'' + esc(courseId) + '\', \'kho\')">Lưu vào Kho</button>'
+      + '<div class="ds-rep-foot-r">'
+      + '<button type="button" class="chip" onclick="PEOS_COURSE_REPORT.saveFromUI(\'' + esc(courseId) + '\', \'copy\')">Sao chép Markdown</button>'
+      + '<button type="button" class="b" onclick="PEOS_COURSE_REPORT.saveFromUI(\'' + esc(courseId) + '\', \'close\')">✓ Chốt báo cáo</button>'
+      + '</div></div></div>';
+
+    global.document.body.appendChild(wrap);
+  }
+
+  function saveFromUI(courseId, afterAction){
+    if(!global.document) return;
+    var g = function(id){ var el = global.document.getElementById(id); return el ? el.value : ''; };
+    var checked = function(cls){
+      var els = global.document.querySelectorAll('.' + cls + ':checked');
+      var out = [];
+      for(var i = 0; i < els.length; i++) out.push(els[i].value);
+      return out;
+    };
+    saveReport(courseId, {
+      conceptsText: g('ds-rep-concepts'),
+      gapsText: g('ds-rep-gaps'),
+      impact: g('ds-rep-impact'),
+      manualLinksText: g('ds-rep-links'),
+      linkedDocIds: checked('ds-rep-doc'),
+      linkedProjIds: checked('ds-rep-proj')
+    });
+    if(afterAction === 'copy') copyMarkdown(courseId);
+    if(afterAction === 'kho') saveToKho(courseId);
+    try{ if(typeof global.draw === 'function') global.draw(); }catch(_){}
+    if(afterAction === 'close') close();
+    else try{ if(typeof global.toast === 'function') global.toast('Đã lưu báo cáo môn học'); }catch(_){}
+  }
+
+  if(global.document && global.document.addEventListener){
+    global.document.addEventListener('keydown', function(e){ if(e && e.key === 'Escape') close(); });
+  }
+
+  global.PEOS_COURSE_REPORT = {
+    STORAGE_KEY: KEY,
+    loadAll: loadAll,
+    getReport: getReport,
+    hasReport: hasReport,
+    countDone: countDone,
+    autoMatch: autoMatch,
+    saveReport: saveReport,
+    buildMarkdown: buildMarkdown,
+    copyMarkdown: copyMarkdown,
+    saveToKho: saveToKho,
+    open: open,
+    close: close,
+    saveFromUI: saveFromUI,
+    openByCourse: openByCourse,
+    ensureBacklogTask: ensureBacklogTask,
+    dismissDoneBar: dismissDoneBar,
+    showDonePrompt: showDonePrompt,
+    hookCourseDone: hookCourseDone
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<!-- PEOS_V241_END -->
 </body>
 </html>
