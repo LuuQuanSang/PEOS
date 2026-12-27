@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PEOS">
-<title>PEOS v2.58.0 – Quản trị cá nhân</title>
+<title>PEOS v2.60.0 – Quản trị cá nhân</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -1723,7 +1723,7 @@ function addChore(){const t=val('tc');if(!t)return;S.tasks.push({id:uid(),t,tier
 function choreCard(){
   const L=S.tasks.filter(t=>!t.done&&t.tier===0);
   return `<details class="card" ${SO.chores===false?'':'open'} ontoggle="SO.chores=this.open"><summary>Việc vặt (${L.length})</summary><div class="row" style="margin-top:8px"><input id="tc" class="f1" aria-label="Việc vặt" placeholder="Thêm việc vặt (Enter): giặt đồ, trả sách, mua bút..." onkeydown="if(event.key==='Enter')addChore()"><button class="b" onclick="addChore()">Thêm</button></div>${L.length?L.map(t=>`<div class="item"><label class="ck"><input type="checkbox" onchange="tog('${t.id}')"><span>${esc(t.t)}</span></label><span><button class="l" aria-label="Sửa việc" onclick="edit('tasks','${t.id}')">Sửa</button><button class="l" aria-label="Xóa việc" onclick="delFrom('tasks','${t.id}')">Xóa</button></span></div>`).join(''):'<div class="empty">Không có việc vặt nào.</div>'}</details>`}
-const APP_VER='2026-12-27 (v2.58.0)';
+const APP_VER='2026-12-27 (v2.60.0)';
 function normalizeS(){
   ['courses','logs','projects','tasks','docs','events','cards','cust','maps','cds','ms','stats','goals','folders','dones','prog','sess','apps','contacts','rlog','tt','ext','gantt','legal','pubs','jobs','tplCustom','bib','budget','reg','rewards'].forEach(k=>{
     if(S[k]===undefined)return;
@@ -3752,7 +3752,7 @@ function tmStart(){
 function tmPause(){const t=tmS();if(!t)return;if(t.run){t.acc=tmEl(t);t.run=false}else{t.start=Date.now();t.run=true}rawSave();tmRender()}
 function tmCancel(){S.__tm=null;rawSave();tmRender();msg='Đã hủy phiên, không lưu.';draw()}
 function addSess(kind,ref,label,m,d,note,q,ok){
-  const id=uid(),day=d||today(),s={id,d:day,ts:Date.now(),m,kind,ref,label,note:note||'',q:q||0,ok:ok||''};
+  const id=uid(),day=d||today(),s={id,d:day,ts:Date.now(),m,kind,ref,label,note:note||'',q:q||0,ok:ok||'',src:'timer'};
   if(kind==='lang'){const lid=uid();S.logs.push({id:lid,d:day,lang:ref,m});s.lg=lid}
   sessA().push(s);
   dn().push({id:uid(),d:day,t:'Học '+m+' phút: '+label+(note?' — '+note:''),tier:0,src:'sess',ref:id});
@@ -3779,7 +3779,7 @@ function tmAskQuality(sid,label,m){
     <div class="mut" style="margin-bottom:8px"><b>${esc(label)}</b> · ${m} phút</div>
     <div style="margin-bottom:8px"><div class="mut" style="margin-bottom:4px">Độ tập trung (1–5):</div><div class="row" style="margin:0;gap:6px">${[1,2,3,4,5].map(n=>`<button class="chip ${n===4?'on':''}" onclick="tmQPick=${n};this.parentElement.querySelectorAll('.chip').forEach((b,i)=>b.classList.toggle('on',i+1===${n}))">${n} ★</button>`).join('')}</div></div>
     <div style="margin-bottom:10px"><div class="mut" style="margin-bottom:4px">Có hiểu bài không?</div><div class="row" style="margin:0;gap:6px">${[['yes','Hiểu rõ'],['mid','Tạm ổn'],['no','Còn mơ hồ']].map(([k,lb])=>`<button class="chip ${k==='yes'?'on':''}" onclick="tmOkPick='${k}';this.parentElement.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${lb}</button>`).join('')}</div></div>
-    <div class="row" style="justify-content:flex-end;gap:6px"><button class="b" onclick="tmSaveQuality('${sid}')">Lưu đánh giá</button></div>
+    <div class="row" style="justify-content:flex-end;gap:6px"><button class="chip" onclick="uwModalClose();if(window.PEOS_SESSION_LOG)PEOS_SESSION_LOG.open({sessId:'${sid}',minutes:${m},context:'${esc(label).replace(/'/g,"\\'")}',focus:tmQPick,goalMet:tmOkPick==='yes'?'met':(tmOkPick==='mid'?'partial':'missed')})">📝 Ghi báo cáo sâu</button><button class="b" onclick="tmSaveQuality('${sid}')">Lưu đánh giá</button></div>
   `);
 }
 function tmFinish(auto){
@@ -3789,8 +3789,8 @@ function tmFinish(auto){
   if(m<1){S.__tm=null;rawSave();msg='Phiên dưới 1 phút nên không được lưu.';tmRender();return draw()}
   const nt=(document.getElementById('tmnote_bar')||{value:''}).value.trim();
   addSess(t.kind,t.ref,t.label,m,null,nt);
-  try{ if(typeof window.PEOS_GRANT_XP==='function') window.PEOS_GRANT_XP('Kỷ luật', 20, 'Phiên Timer'); }catch(_){}
   const lastS=sessA()[sessA().length-1];
+  try{ if(typeof window.PEOS_GRANT_XP==='function') window.PEOS_GRANT_XP('Kỷ luật', 20, 'Phiên Timer', lastS ? ('sess:' + lastS.id) : ''); }catch(_){}
   if(auto&&t.mode==='pomo'){tmBeep();S.__tm={kind:'brk',ref:'',label:'Nghỉ 5 phút',mode:'brk',target:300000,start:Date.now(),acc:0,run:true,brk:true}}else S.__tm=null;
   rawSave();tmRender();msg='Đã lưu '+m+' phút: '+t.label+'. Hôm nay bạn học '+minsOn(today())+' phút.';draw();
   if(lastS)tmAskQuality(lastS.id,t.label,m);
@@ -15756,7 +15756,7 @@ var cloudP=cloudInit();
 (function (global) {
   'use strict';
 
-  var LEGACY_CHANGELOG = [["Gen 2 · v2.58.0 (MINOR · Hợp nhất Sao lưu & Rollback)", "Đồng bộ exportFile, writeAutoFile, GitHub Gist và peos-v1.bak.prev phủ đủ toàn bộ peos-v1 + peos_* (loại trừ peos-gist-v1); cập nhật S.__bk khi xuất Full Snapshot; hỗ trợ Gist raw_url & kiểm tra validateBackup cho phong bì snapshot; giữ tương thích ngược file JSON cũ."], ["Gen 2 · v2.57.0 (MINOR · Sửa gốc Assistive Hub)", "Nối đúng dock vào PEOS_ASSISTIVE_HUB, nhúng Pro Tools & Vẽ/Đồ thị vào Bộ công cụ, đặt Eisenhower lên trên hàng 50/50", "Sửa lỗi nghiêm trọng: nút dock cũ gọi nhầm PEOS_HUB (không tồn tại) thay vì PEOS_ASSISTIVE_HUB.toggle(); bổ sung Pro Tools (Noise/EE/De-AI/Jobs/Pinboard) + Vẽ/Đồ thị ngay trong Bộ công cụ của Assistive Hub; đặt Ma trận Eisenhower ngay trước hàng 50/50."],["Gen 2 · v2.56.2 (PATCH · Gỡ trùng Home)", "Ẩn Đường cong quên cũ & Tiện ích hằng ngày trên Trang chủ, thêm mốc 1d–30d vào SRS 50/50", "Ẩn hẳn thẻ Đường cong quên cũ và thẻ Tiện ích hằng ngày khỏi Trang chủ (chuyển sang Assistive Hub); bổ sung trục ngày 1d · 3d · 7d · 14d · 30d và số đếm Vững / Sắp quên / Cần ôn trực tiếp vào biểu đồ SRS trong hàng 50/50."],["Gen 2 · v2.56.1 (PATCH · Sửa thực tế)", "Ẩn hẳn nút Tick nhanh thừa, ẩn nút Trang chủ linh động trên Home, thay tại chỗ thẻ Chi tiêu donut & thêm nút Sáng/Tối trong Cài đặt", "Ẩn #peos-qc-fab (vẫn giữ phím tắt Alt+Q), ẩn hẳn #peos-qhome-dock-btn khi đang ở Trang chủ, đưa #pv230-dock sát góc phải; ẩn & thay tại chỗ thẻ Chi tiêu donut cũ bằng hàng 50/50 (cột Thu vs Chi + Đường cong SRS); thêm thẻ đổi Sáng/Tối ngay trong Cài đặt."],["Gen 2 · v2.56.0 (MINOR · Giai đoạn 1 trọn gói)", "Cải tổ Giai đoạn 1: Cài đặt · Dock 2 nút · Băng 36px · Eisenhower · 50/50 Thu/Chi & SRS", "Đổi Hệ thống → Cài đặt; rút dock về 2 nút (Assistive Hub + Trang chủ linh động tự mờ khi ở home); thêm nút ⤢ mở Modal Quick Capture giữ chữ đang gõ; thêm băng 36px Dừng ở/Deadline toàn cục; thêm Ma trận Eisenhower (ánh xạ tier S.tasks) và hàng 50/50 biểu đồ cột Thu vs Chi + Đường cong trí nhớ dài hạn SRS răng cưa."],["Gen 2 · v2.55.1 (PATCH · Đợt 9b)", "Sửa đúng nhãn thanh dock dưới cùng (🧭 Hub vs 📐 Vẽ/Đồ thị)", "Đổi nhãn nút gọi PEOS_HUB.toggle() từ 🧰 Công cụ thành 🧭 Hub (đúng vai trò Assistive Hub đầy đủ), đổi nút gọi PEOS_V230.openToolHub() từ 🛠 Tool Hub thành 📐 Vẽ/Đồ thị (Desmos/GeoGebra/Excalidraw) để hết hiểu nhầm."],["Gen 2 · v2.55.0 (MINOR · Đợt 9)", "Popup Tra nhanh toàn app, gỡ Skill Tree Canvas khỏi Visual Map Học thuật & sửa nhãn tab", "Nâng cấp cửa sổ nổi PEOS_QUICK_LOOKUP (Tra nhanh) hiện ngay kết quả Môn học/Tiên quyết + Dự án + Tài liệu Kho + Nhiệm vụ (bấm mở thẳng, Esc đóng); gỡ nút Skill Tree Canvas đặt nhầm trong Visual Map Học thuật; ưu tiên .vds-launch-title trong tabifyContainer để tránh dính chữ."],["Gen 2 · v2.54.0 (MINOR · Đợt 8)", "Hợp nhất 1 nguồn điều hướng PEOS_NAV_REGISTRY & gỡ chip map chết", "Gom PILLARS, navGroups (uw_side) và VIEW_GROUP về 1 nguồn chuẩn duy nhất PEOS_NAV_REGISTRY; gỡ chip map cũ không còn route khỏi Kho tài liệu và bỏ mục Kho trùng ở sidebar."],["Gen 2 · v2.53.0 (MINOR · Đợt 7)", "Adapter Dòng minh chứng hợp nhất & đồng bộ Ngân sách tháng", "Thêm PEOS_EVIDENCE_STREAM đọc gộp minh chứng từ Dự án (S.projects.evidences) và Skill Tree Canvas (peos_vds_skilltree_v1) ngay trong Kho minh chứng (0 khóa localStorage mới, schemaVer=2); đồng bộ PEOS_BUDGET_LITE (px-bl-bud) với hạn mức chính S.set.budgetCap."],["Gen 2 · v2.52.1 (PATCH · Đợt 6)", "Đồng bộ +20 XP Timer & dọn 3 nút route map cũ hở route", "Expose hàm dùng chung PEOS_GRANT_XP để tmFinish (trang tm & Pomodoro Dự án) cộng cùng +20 XP Kỷ luật như widget PEOS_V223.finishSession; chuyển hướng 3 lời gọi route map cũ không còn route trực tiếp về go('kho')."],["Gen 2 · v2.52.0 (MINOR · Đợt 5)", "Hoàn tất backlog: Đồng bộ Skill Tree Canvas, Pomodoro Dự án & Xuất PDF Gói minh chứng", "Gắn banner nguồn chuẩn Skill Tree Canvas (peos_vds_skilltree_v1) trong bản RPG cũ (giữ nguyên dữ liệu); thêm Pomodoro 25p & thống kê giờ tập trung gắn ref=projectId trong PEOS_PROJ_WB; thêm nút Xuất PDF (bản in @media print không cần CDN) cho Gói minh chứng."],["Gen 2 · v2.51.2 (PATCH · Đợt 4)", "Vá TIPS.kho_v2.quickTip & Tách riêng Tài chính khỏi Chiến lược (Hướng B)", "Bổ sung quickTip cho kho_v2 (bị sót Đợt 3); tách riêng Chi tiêu & Ngân sách khỏi nhóm pillar Chiến lược để Chiến lược tập trung vào Tầm nhìn & OKR · Đánh giá tuần & Decision Log · Nhật ký (comp giữ route riêng)."],["Gen 2 · v2.51.1 (PATCH · Đợt 3)", "Cập nhật nội dung dấu ? (PEOS_TIPS) khớp thực tế v2.51.x", "Đồng bộ quickTip cho project_board (bàn làm việc 2 cột + Prompt AI/Undo + BibTeX + Báo cáo phiên), skillcanvas (cây duy nhất vds-skilltree-1.0), home_mit (TKB/Timeline/Gantt + Quick Capture chọn đích) và kho_v2 (cầu nối doc.projectId)."], ["Gen 2 · v2.51.0 (Hiện tại · MINOR · Đợt 2)", "Lùi số phiên bản về chuẩn SemVer v2.5x, Quick Capture modal chọn đích lưu, bỏ strip lặp ở Chiến lược & gộp sidebar Kỹ thuật", "Đánh số lại chuỗi v3.0–v3.9 về đúng v2.44.0–v2.50.0 (giữ MAJOR=2 vì schemaVer=2 chưa từng phá vỡ dữ liệu cũ). Thêm nút Nhiệm vụ/MIT, Thẻ SRS và dropdown Dự án ngay trong modal Quick Capture (Ctrl+Shift+Space, image_2dc6f7.png). Gỡ thanh 4 nút lặp Nhân vật & Hệ thống khỏi Chi tiêu/Chiến lược (image_2e3e56.jpg) và bỏ mục Kỹ thuật thừa trên thanh menu trái (routes giữ nguyên)."], ["Gen 2 · v2.50.0 (từng gọi v3.9.0)", "Sửa lỗi chuyển Lịch/Gantt Trang chủ, Quick Capture chọn đích lưu & chuẩn hóa SemVer lịch sử phiên bản", "Định nghĩa thật window.__peosSwitchSchedTab(tab) (trước đó chỉ được gọi mà chưa được định nghĩa, gây lỗi không đổi được TKB/Timeline/Gantt Trang chủ) kèm giữ scrollY. Thêm dropdown chọn đích lưu (#qc-dest) cho Quick Capture đầu trang: Tự động / Inbox / Kho Tri thức / Nhiệm vụ-MIT / Thẻ SRS / Dự án đang có (0 key localStorage mới, schemaVer=2). Đồng bộ <title>, PEOS_VER và tiêu đề #px-changelog lên v3.9.0; bổ sung ghi chú SemVer trung thực cho các mốc v3.5.x và v3.7.0."], ["Gen 2 · v2.49.2 (từng gọi v3.8.2)", "Sửa lỗi giật & biến mất tab con trong tabifyContainer + hết dính chữ nút", "Lưu trạng thái tab đang mở (__pv231ActiveTab[detailsId]) để khi nút con gọi draw() không bị reset về tab 0 làm ẩn khung vừa mở. Ưu tiên lấy tiêu đề từ button/a đầu tiên trước textContent để tránh dính chữ nhiều nút cạnh nhau (image_2e45df.png)."], ["Gen 2 · v2.49.1 (từng gọi v3.8.1)", "Sửa tabifyContainer, mở rộng modal Sửa mục Dự án, thêm lịch sử hoàn thành & khôi phục Hai cách kể", "Thay fallback Mục N trống bằng chữ thật cắt gọn theo từ (<=34 ký tự) trong tabifyContainer. Thêm ô Bước tiếp theo, Chỗ đang vướng, Bài học rút ra và danh sách Tài liệu Kho liên kết ngay trong modal Sửa mục của Dự án (lưu kèm updatedAt). Thêm mục thu gọn Lịch sử đã hoàn thành (tối đa 12 việc) trong Quest Check-in và khôi phục Hai cách kể (Học thuật & Nghề nghiệp) trong tab Nhật ký phiên."], ["Gen 2 · v2.49.0 (từng gọi v3.8.0)", "Hợp nhất Project OS Workbench 2 cột (PEOS_PROJ_WB) & dời khỏi habits()", "Gỡ PEOS_PROJECT_HUB_OS.renderStrip() khỏi habits(), đưa về đúng tab Dự án. Dựng bàn làm việc 2 cột (lọc Hôm nay/Tất cả, nhắc mềm WIP >5, nhãn nguội >7 ngày, liên kết môn học 1 chiều, Bước tiếp theo + nút Làm hôm nay, Chỗ đang vướng). Tích hợp Copy Prompt AI / Chia lại (đã vá 5 quy tắc), parser Markdown checklist + xem trước + Hoàn tác (_planUndo) + Nhật ký dùng AI. Tái sử dụng Kho v2 (S.docs + doc.projectId), + SRS, Chòm sao Tri thức, Excalidraw, renderStorageMeter(), Tài liệu tham khảo + xuất BibTeX, Minh chứng ngoài, Báo cáo phiên, Lưu trữ vào Kho, Gói minh chứng (MD), xuất CV / Kỹ năng đã học. Giữ nguyên schemaVer=2, 0 key localStorage mới."], ["Gen 2 · v2.48.5 (từng gọi v3.7.0)", "Sửa lệch TKB +1 ngày, khôi phục Thông báo/Công cụ/Tìm toàn app, Quest Check-in hiện nhiệm vụ chưa xong, chống nhảy cuộn & cuộn ngang Gantt", "Sửa regApplyTT() quy đổi SK_DAYS 2..8 sang chuẩn 1..7 (tự hiệu chỉnh cả dữ liệu cũ trên Trang chủ). Khôi phục nút 🔔 Báo, 🧰 Công cụ và 🔎 Tìm (universal) trong dock duy nhất. Thêm mục Nhiệm vụ đang chờ (S.tasks chưa xong) vào Quest Check-in. Giữ nguyên vị trí cuộn khi đổi tab lịch và thêm thanh cuộn ngang cho Gantt."], ["Gen 2 · v2.48.4 (từng gọi v3.6.4)", "Đồng bộ TKB So sánh ĐK môn → Trang chủ & Timeline nằm ngang xen kẽ", "Sửa regApplyTT() ghi đủ khóa chuẩn day/start/end/title (kèm d/s/e/t tương thích cũ) và chuẩn hóa bộ lọc TKB Trang chủ đọc được ngay cả dữ liệu cũ. Chuyển Timeline .ds-tl sang dạng nằm ngang xen kẽ trên/dưới giống mẫu infographic (clean rules)."], ["Gen 2 · v2.48.3 (từng gọi v3.6.3)", "Gắn trực tiếp lưới TKB so sánh lớp có màu (khSchedView) vào So sánh ĐK môn", "Tái sử dụng nguyên bản global.khSchedView() (lưới màu theo môn T2→CN × giờ, phát hiện trùng lịch đỏ .sk-clash) ngay trong tab So sánh ĐK môn — không nhân đôi logic và không cần vào mục con."], ["Gen 2 · v2.48.2 (từng gọi v3.6.2)", "Sửa ReferenceError: terms is not defined tại tab Học thuật (kh)", "Chuyển khối lưới ma trận peos-cmp-grid từ hàm wrapped VW.kh[1] về đúng bên trong renderAcadCompareTab() nơi biến terms, P, prog và audit tồn tại, đồng thời thêm Gate 44 kiểm tra hồi quy."], ["Gen 2 · v2.48.1 (từng gọi v3.6.1)", "Thêm Ma trận trực quan cho So sánh ĐK môn & sửa nhãn tab bị cắt (image_498bc5.png)", "Bổ sung lưới ma trận trực quan (Học kỳ × Tín chỉ / Số môn / Thanh tải trọng / Pill trạng thái Đỏ-Vàng-Xanh-Xám) ngay trong So sánh ĐK môn. Sửa tabifyContainer hết cắt chữ giữa chừng ở 26 ký tự và đổi fallback Công cụ 1/8 sang tiêu đề thật."], ["Gen 2 · v2.48.0 (từng gọi v3.6.0)", "Tách 3 nhóm SRS, sửa cắt chữ thông báo & liên kết Dự án↔Kho (doc.projectId)", "uwCollectNotifs() và PEOS_LANG_SRS_OS tách rõ Quá hạn thật / Đúng hạn hôm nay / Mới chưa học (0 nhầm thẻ mới box=0 thành quá hạn). Chống cắt chữ thông báo. Thêm ô ghi nhanh ngay trong Dự án với Lưu vào Kho (dùng S.docs + doc.projectId tùy chọn, giữ schemaVer=2), nút + SRS, và công tắc mật độ PEOS_TOGGLE_DENSITY (0 khóa localStorage mới)."], ["Gen 2 · v2.47.6 (từng gọi v3.5.3)", "Dọn 6 nút nổi → 1 cụm dock gọn, bỏ tab modes chồng ở Học thuật & xóa 2 route lặp", "Ẩn các nút nổi trùng (.px-hub-fab, .px-qhome-fab, .px-minimap), chỉ giữ cụm dock gọn (Ctrl+K · Tool Hub · Tick nhanh). Bỏ thanh modes chồng trên .ds-acad-tabs tại academy/planner và xóa 2 route lặp character/skills & life/rpg (chuyển alias rpg về character/rpg)."], ["Gen 2 · v2.47.5 (từng gọi v3.5.2)", "Nền A (--zone sáng/tối đối xứng), tách màu vùng/trạng thái & tabular-nums", "Chỉ bổ sung CSS ở cuối #peos-ds-v3 (không đụng JS, dữ liệu S hay schemaVer=2): 5 màu vùng --zone, 4 màu trạng thái tách biệt (--st-overdue/soon/done/idle), nền thẻ đặc cho cả Sáng & Tối, và tabular-nums cho số liệu."], ["Gen 2 · v2.47.4 (từng gọi v3.5.1)", "Sửa đè nút góc phải dưới (Tick nhanh / Hub / Home)", "Tách dọc gọn gàng trên cả máy tính & điện thoại: #peos-qc-fab (18px) < .px-hub-fab (76px) < .px-qhome-fab (136px), kèm popup căn tương ứng (0 !important)."], ["Gen 2 · v2.47.3 (từng gọi v3.5.0-pha3)", "Hoàn tất Pha 3: Dọn !important còn 1, chuẩn hóa focus bàn phím & safe-area mobile", "Giảm !important toàn app xuống đúng 1 (chỉ còn @media print), bổ sung vòng focus-visible cho bàn phím, overflow-x:clip và padding-bottom safe-area trên điện thoại. Xác minh lại snapshot peos-v1.bak.prev, validateBackup, schemaVersion và gistPull/gistPush."], ["Gen 2 · v2.47.2 (từng gọi v3.5.0-pha2)", "Tái cấu trúc Pha 2 (Vùng 1–3): Gộp 43 <style> → 3 & gom <script> liền kề", "Hợp nhất 43 khối CSS rời vào #peos-ds-v3 (0 !important, nén sạch comment), giảm !important 215→6 (-97%), display:none!important 16→2 (-88%), và gộp các cụm <script> liền kề giữ nguyên toàn bộ marker module và thứ tự thực thi. Vùng cấm nguyên vẹn."], ["Gen 2 · v2.47.1 (từng gọi v3.4.1)", "Sửa lỗi render đúp Trang chủ & đính chính SemVer", "Sửa lỗi render lặp Bản đồ 4 đảo + Thói quen + XP + Chi tiêu quanh Boss HUD bằng cờ toàn cục + chống lặp HTML. Ghi chú SemVer: mốc v3.0.0→v3.4.0 là nâng cấp tính năng (tương đương MINOR), chưa phá vỡ schema S."], ["Gen 2 · v2.47.0 (từng gọi v3.4.0)", "Gói Tiếng Nhật JLPT N5 offline trọn bộ (PEOS_JP_N5)", "138 mục N5 (60 Từ vựng, 30 Ngữ pháp, 48 Kanji) với khử trùng theo loại (kind|face) và nạp thẳng vào S.cards."], ["Gen 2 · v2.46.0 (từng gọi v3.3.0)", "Trung tâm Dự án→CV & Điều phối ôn SRS 7 ngày", "Thêm PEOS_PROJECT_HUB_OS và PEOS_LANG_SRS_OS (0 khóa localStorage mới)."], ["Gen 2 · v2.45.0 (từng gọi v3.1.0)", "Chu trình Tri thức 6 chặng & Thẻ sức khỏe dữ liệu", "Gắn PEOS_CORE.renderHealthCard() vào Dữ liệu; thêm PEOS_ACADEMIC_OS."], ["Gen 2 · v2.44.0 (từng gọi v3.0.0)", "Lớp đọc chuẩn SSOT PEOS_CORE", "Thêm window.PEOS_CORE không tạo khóa localStorage mới; tương phản Dark/Light cho <a>."], ["Gen 2 · v2.43.1", "Tab So sánh / Nhập CTĐT riêng biệt & điều hướng trực tiếp không giật", "Tách riêng tab So sánh ĐK môn và Nhập CTĐT, bỏ giật khi chuyển tuyến trực tiếp."], ["Gen 2 · v2.43.0", "Ma trận TKB, Timeline, Gantt sạch, đa chấm Forgetting Curve & đồng bộ báo cáo S.prog", "Bổ sung lưới TKB, Timeline, Gantt gọn, đa chấm đường cong quên và đồng bộ báo cáo tiến độ CTĐT."], ["Gen 2 · v2.42.0", "Home Hub 3 tab, SVG đường cong quên, Tier-3 Backlog & Học thuật 4 tab", "Chuẩn hóa bố cục Trang chủ 3 tab, biểu đồ SVG đường cong quên, backlog tầng 3 và Học thuật 4 tab."], ["Gen 2 · v2.41.1", "autoFixPrereqs, tái sử dụng backlog course:done & khử trùng lặp KPI Dự án", "Tự động sửa liên kết tiên quyết, dùng lại backlog môn đã xong và bỏ KPI lặp ở Dự án."], ["Gen 2 · v2.41.0", "PEOS_COURSE_REPORT CRUD, autoMatch, saveToKho & ghi chú SemVer", "Quản lý báo cáo môn học (thêm/sửa/xóa), tự khớp môn, lưu sang Kho và chuẩn hóa ghi chú SemVer."], ["Gen 2 · v2.40.0", "Làm đẹp khung đọc Kho, trạng thái rỗng & nhịp bảng trong peos-ds-v3", "Chỉnh độ thoáng khung đọc Kho, trạng thái rỗng rõ ràng và căn dòng bảng."], ["Gen 2 · v2.39.0", "Bàn làm việc Dự án master-detail & sửa link go('proj') ở Trang chủ", "Nâng cấp tab Dự án sang master-detail và trỏ đúng nút Dự án ở Trang chủ về go('proj')."], ["Gen 2 · v2.38.0", "Bàn làm việc Học thuật master-detail & không thêm <style> mới", "Nâng cấp tab Học thuật sang master-detail, giữ nguyên ID cũ và không phát sinh thẻ style mới."], ["Gen 2 · v2.37.0", "Header Home Command Center, segmented tabs & lưới 2 cột", "Bổ sung thanh tiêu đề Command Center ở Trang chủ, segmented tabs và lưới 2 cột."], ["Gen 2 · v2.36.0", "Hợp nhất peos-ds-v3, gỡ style rời & giảm !important", "Gom CSS thiết kế vào hệ biến peos-ds-v3, dọn style phân mảnh và giảm mạnh !important."], ["Gen 2 · v2.35.0", "CSS hybrid thương mại, nút 3D & nâng cấp icon SVG offline", "Áp phong cách hybrid thương mại, nút nổi khối 3D và bộ icon SVG hoạt động offline."], ["Gen 2 · v2.34.0", "Global action deck, ánh xạ view & chống trùng lặp", "Bổ sung thanh thao tác nhanh toàn app, chuẩn hóa ánh xạ tuyến và chặn trùng lặp."], ["Gen 2 · v2.33.0", "Action deck lớn, phân cấp tương phản nút & template mẫu", "Phân cấp rõ nút chính/phụ, tăng tương phản và thêm mẫu khởi tạo nhanh."], ["Gen 2 · v2.32.0", "Thu gọn banner Project OS, chặn năm hạn chót, nới khoảng dock & bỏ tab studio trùng", "Gọn hóa giao diện Project OS cũ, kiểm tra hợp lệ năm hạn chót, nới khoảng đáy dock và dọn tab lặp."], ["Gen 2 · v2.31.0", "Project Auto-Hub, Gantt SVG & tabifyContainer", "Tự động gom ngữ cảnh dự án, vẽ Gantt SVG gọn và gộp các công cụ cũ qua tabifyContainer."], ["Gen 2 · v2.30.0", "Command Palette, Tool Hub, Data Safety Card & computeHeroProfile()", "Thêm bảng lệnh nhanh Ctrl+K, Tool Hub, thẻ an toàn dữ liệu và hồ sơ nhân vật tính tự động."], ["Gen 2 · v2.24.2", "Mốc phiên bản gốc PEOS.html trước chuỗi nâng cấp v2.30+ / v3.x", "Mốc ổn định giữ nguyên schemaVer=2 dùng làm bản sao lưu chỉ đọc (PEOS.html)."], ["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19 (SemVer: v2.18.1)", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16 (SemVer: v2.15.1)", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14 (SemVer: v2.13.1)", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
+  var LEGACY_CHANGELOG = [["Gen 2 · v2.60.0 (MINOR · Hợp nhất S.sess & Báo cáo phiên)", "Chọn S.sess làm chủ duy nhất cho phút học/XP/thói quen; nối 1–1 với peos_session_logs_v1 qua slId/sessId; chống trùng XP bằng S.ledger (sess:<id>); phiên nhập tay src=manual nhận 0 XP; nút Ghi báo cáo sâu trong popup Timer; gợi ý gắn phiên Timer có sẵn; giữ log cũ dạng di sản và bảo vệ xóa 1 phía."], ["Gen 2 · v2.59.0 (MINOR · Đồng hồ dung lượng & Cảnh báo Quota)", "Thêm PEOS_STORAGE_METER đo localStorage theo UTF-16 (length * 2) chia 5 nhóm (Lõi · Tính năng · Nháp · Giao diện · Dự phòng/Token), cảnh báo ngưỡng 3.0 MB / 4.0 MB trong Cài đặt, và chặn im lặng lỗi QuotaExceededError khi ghi localStorage."], ["Gen 2 · v2.58.0 (MINOR · Hợp nhất Sao lưu & Rollback)", "Đồng bộ exportFile, writeAutoFile, GitHub Gist và peos-v1.bak.prev phủ đủ toàn bộ peos-v1 + peos_* (loại trừ peos-gist-v1); cập nhật S.__bk khi xuất Full Snapshot; hỗ trợ Gist raw_url & kiểm tra validateBackup cho phong bì snapshot; giữ tương thích ngược file JSON cũ."], ["Gen 2 · v2.57.0 (MINOR · Sửa gốc Assistive Hub)", "Nối đúng dock vào PEOS_ASSISTIVE_HUB, nhúng Pro Tools & Vẽ/Đồ thị vào Bộ công cụ, đặt Eisenhower lên trên hàng 50/50", "Sửa lỗi nghiêm trọng: nút dock cũ gọi nhầm PEOS_HUB (không tồn tại) thay vì PEOS_ASSISTIVE_HUB.toggle(); bổ sung Pro Tools (Noise/EE/De-AI/Jobs/Pinboard) + Vẽ/Đồ thị ngay trong Bộ công cụ của Assistive Hub; đặt Ma trận Eisenhower ngay trước hàng 50/50."],["Gen 2 · v2.56.2 (PATCH · Gỡ trùng Home)", "Ẩn Đường cong quên cũ & Tiện ích hằng ngày trên Trang chủ, thêm mốc 1d–30d vào SRS 50/50", "Ẩn hẳn thẻ Đường cong quên cũ và thẻ Tiện ích hằng ngày khỏi Trang chủ (chuyển sang Assistive Hub); bổ sung trục ngày 1d · 3d · 7d · 14d · 30d và số đếm Vững / Sắp quên / Cần ôn trực tiếp vào biểu đồ SRS trong hàng 50/50."],["Gen 2 · v2.56.1 (PATCH · Sửa thực tế)", "Ẩn hẳn nút Tick nhanh thừa, ẩn nút Trang chủ linh động trên Home, thay tại chỗ thẻ Chi tiêu donut & thêm nút Sáng/Tối trong Cài đặt", "Ẩn #peos-qc-fab (vẫn giữ phím tắt Alt+Q), ẩn hẳn #peos-qhome-dock-btn khi đang ở Trang chủ, đưa #pv230-dock sát góc phải; ẩn & thay tại chỗ thẻ Chi tiêu donut cũ bằng hàng 50/50 (cột Thu vs Chi + Đường cong SRS); thêm thẻ đổi Sáng/Tối ngay trong Cài đặt."],["Gen 2 · v2.56.0 (MINOR · Giai đoạn 1 trọn gói)", "Cải tổ Giai đoạn 1: Cài đặt · Dock 2 nút · Băng 36px · Eisenhower · 50/50 Thu/Chi & SRS", "Đổi Hệ thống → Cài đặt; rút dock về 2 nút (Assistive Hub + Trang chủ linh động tự mờ khi ở home); thêm nút ⤢ mở Modal Quick Capture giữ chữ đang gõ; thêm băng 36px Dừng ở/Deadline toàn cục; thêm Ma trận Eisenhower (ánh xạ tier S.tasks) và hàng 50/50 biểu đồ cột Thu vs Chi + Đường cong trí nhớ dài hạn SRS răng cưa."],["Gen 2 · v2.55.1 (PATCH · Đợt 9b)", "Sửa đúng nhãn thanh dock dưới cùng (🧭 Hub vs 📐 Vẽ/Đồ thị)", "Đổi nhãn nút gọi PEOS_HUB.toggle() từ 🧰 Công cụ thành 🧭 Hub (đúng vai trò Assistive Hub đầy đủ), đổi nút gọi PEOS_V230.openToolHub() từ 🛠 Tool Hub thành 📐 Vẽ/Đồ thị (Desmos/GeoGebra/Excalidraw) để hết hiểu nhầm."],["Gen 2 · v2.55.0 (MINOR · Đợt 9)", "Popup Tra nhanh toàn app, gỡ Skill Tree Canvas khỏi Visual Map Học thuật & sửa nhãn tab", "Nâng cấp cửa sổ nổi PEOS_QUICK_LOOKUP (Tra nhanh) hiện ngay kết quả Môn học/Tiên quyết + Dự án + Tài liệu Kho + Nhiệm vụ (bấm mở thẳng, Esc đóng); gỡ nút Skill Tree Canvas đặt nhầm trong Visual Map Học thuật; ưu tiên .vds-launch-title trong tabifyContainer để tránh dính chữ."],["Gen 2 · v2.54.0 (MINOR · Đợt 8)", "Hợp nhất 1 nguồn điều hướng PEOS_NAV_REGISTRY & gỡ chip map chết", "Gom PILLARS, navGroups (uw_side) và VIEW_GROUP về 1 nguồn chuẩn duy nhất PEOS_NAV_REGISTRY; gỡ chip map cũ không còn route khỏi Kho tài liệu và bỏ mục Kho trùng ở sidebar."],["Gen 2 · v2.53.0 (MINOR · Đợt 7)", "Adapter Dòng minh chứng hợp nhất & đồng bộ Ngân sách tháng", "Thêm PEOS_EVIDENCE_STREAM đọc gộp minh chứng từ Dự án (S.projects.evidences) và Skill Tree Canvas (peos_vds_skilltree_v1) ngay trong Kho minh chứng (0 khóa localStorage mới, schemaVer=2); đồng bộ PEOS_BUDGET_LITE (px-bl-bud) với hạn mức chính S.set.budgetCap."],["Gen 2 · v2.52.1 (PATCH · Đợt 6)", "Đồng bộ +20 XP Timer & dọn 3 nút route map cũ hở route", "Expose hàm dùng chung PEOS_GRANT_XP để tmFinish (trang tm & Pomodoro Dự án) cộng cùng +20 XP Kỷ luật như widget PEOS_V223.finishSession; chuyển hướng 3 lời gọi route map cũ không còn route trực tiếp về go('kho')."],["Gen 2 · v2.52.0 (MINOR · Đợt 5)", "Hoàn tất backlog: Đồng bộ Skill Tree Canvas, Pomodoro Dự án & Xuất PDF Gói minh chứng", "Gắn banner nguồn chuẩn Skill Tree Canvas (peos_vds_skilltree_v1) trong bản RPG cũ (giữ nguyên dữ liệu); thêm Pomodoro 25p & thống kê giờ tập trung gắn ref=projectId trong PEOS_PROJ_WB; thêm nút Xuất PDF (bản in @media print không cần CDN) cho Gói minh chứng."],["Gen 2 · v2.51.2 (PATCH · Đợt 4)", "Vá TIPS.kho_v2.quickTip & Tách riêng Tài chính khỏi Chiến lược (Hướng B)", "Bổ sung quickTip cho kho_v2 (bị sót Đợt 3); tách riêng Chi tiêu & Ngân sách khỏi nhóm pillar Chiến lược để Chiến lược tập trung vào Tầm nhìn & OKR · Đánh giá tuần & Decision Log · Nhật ký (comp giữ route riêng)."],["Gen 2 · v2.51.1 (PATCH · Đợt 3)", "Cập nhật nội dung dấu ? (PEOS_TIPS) khớp thực tế v2.51.x", "Đồng bộ quickTip cho project_board (bàn làm việc 2 cột + Prompt AI/Undo + BibTeX + Báo cáo phiên), skillcanvas (cây duy nhất vds-skilltree-1.0), home_mit (TKB/Timeline/Gantt + Quick Capture chọn đích) và kho_v2 (cầu nối doc.projectId)."], ["Gen 2 · v2.51.0 (Hiện tại · MINOR · Đợt 2)", "Lùi số phiên bản về chuẩn SemVer v2.5x, Quick Capture modal chọn đích lưu, bỏ strip lặp ở Chiến lược & gộp sidebar Kỹ thuật", "Đánh số lại chuỗi v3.0–v3.9 về đúng v2.44.0–v2.50.0 (giữ MAJOR=2 vì schemaVer=2 chưa từng phá vỡ dữ liệu cũ). Thêm nút Nhiệm vụ/MIT, Thẻ SRS và dropdown Dự án ngay trong modal Quick Capture (Ctrl+Shift+Space, image_2dc6f7.png). Gỡ thanh 4 nút lặp Nhân vật & Hệ thống khỏi Chi tiêu/Chiến lược (image_2e3e56.jpg) và bỏ mục Kỹ thuật thừa trên thanh menu trái (routes giữ nguyên)."], ["Gen 2 · v2.50.0 (từng gọi v3.9.0)", "Sửa lỗi chuyển Lịch/Gantt Trang chủ, Quick Capture chọn đích lưu & chuẩn hóa SemVer lịch sử phiên bản", "Định nghĩa thật window.__peosSwitchSchedTab(tab) (trước đó chỉ được gọi mà chưa được định nghĩa, gây lỗi không đổi được TKB/Timeline/Gantt Trang chủ) kèm giữ scrollY. Thêm dropdown chọn đích lưu (#qc-dest) cho Quick Capture đầu trang: Tự động / Inbox / Kho Tri thức / Nhiệm vụ-MIT / Thẻ SRS / Dự án đang có (0 key localStorage mới, schemaVer=2). Đồng bộ <title>, PEOS_VER và tiêu đề #px-changelog lên v3.9.0; bổ sung ghi chú SemVer trung thực cho các mốc v3.5.x và v3.7.0."], ["Gen 2 · v2.49.2 (từng gọi v3.8.2)", "Sửa lỗi giật & biến mất tab con trong tabifyContainer + hết dính chữ nút", "Lưu trạng thái tab đang mở (__pv231ActiveTab[detailsId]) để khi nút con gọi draw() không bị reset về tab 0 làm ẩn khung vừa mở. Ưu tiên lấy tiêu đề từ button/a đầu tiên trước textContent để tránh dính chữ nhiều nút cạnh nhau (image_2e45df.png)."], ["Gen 2 · v2.49.1 (từng gọi v3.8.1)", "Sửa tabifyContainer, mở rộng modal Sửa mục Dự án, thêm lịch sử hoàn thành & khôi phục Hai cách kể", "Thay fallback Mục N trống bằng chữ thật cắt gọn theo từ (<=34 ký tự) trong tabifyContainer. Thêm ô Bước tiếp theo, Chỗ đang vướng, Bài học rút ra và danh sách Tài liệu Kho liên kết ngay trong modal Sửa mục của Dự án (lưu kèm updatedAt). Thêm mục thu gọn Lịch sử đã hoàn thành (tối đa 12 việc) trong Quest Check-in và khôi phục Hai cách kể (Học thuật & Nghề nghiệp) trong tab Nhật ký phiên."], ["Gen 2 · v2.49.0 (từng gọi v3.8.0)", "Hợp nhất Project OS Workbench 2 cột (PEOS_PROJ_WB) & dời khỏi habits()", "Gỡ PEOS_PROJECT_HUB_OS.renderStrip() khỏi habits(), đưa về đúng tab Dự án. Dựng bàn làm việc 2 cột (lọc Hôm nay/Tất cả, nhắc mềm WIP >5, nhãn nguội >7 ngày, liên kết môn học 1 chiều, Bước tiếp theo + nút Làm hôm nay, Chỗ đang vướng). Tích hợp Copy Prompt AI / Chia lại (đã vá 5 quy tắc), parser Markdown checklist + xem trước + Hoàn tác (_planUndo) + Nhật ký dùng AI. Tái sử dụng Kho v2 (S.docs + doc.projectId), + SRS, Chòm sao Tri thức, Excalidraw, renderStorageMeter(), Tài liệu tham khảo + xuất BibTeX, Minh chứng ngoài, Báo cáo phiên, Lưu trữ vào Kho, Gói minh chứng (MD), xuất CV / Kỹ năng đã học. Giữ nguyên schemaVer=2, 0 key localStorage mới."], ["Gen 2 · v2.48.5 (từng gọi v3.7.0)", "Sửa lệch TKB +1 ngày, khôi phục Thông báo/Công cụ/Tìm toàn app, Quest Check-in hiện nhiệm vụ chưa xong, chống nhảy cuộn & cuộn ngang Gantt", "Sửa regApplyTT() quy đổi SK_DAYS 2..8 sang chuẩn 1..7 (tự hiệu chỉnh cả dữ liệu cũ trên Trang chủ). Khôi phục nút 🔔 Báo, 🧰 Công cụ và 🔎 Tìm (universal) trong dock duy nhất. Thêm mục Nhiệm vụ đang chờ (S.tasks chưa xong) vào Quest Check-in. Giữ nguyên vị trí cuộn khi đổi tab lịch và thêm thanh cuộn ngang cho Gantt."], ["Gen 2 · v2.48.4 (từng gọi v3.6.4)", "Đồng bộ TKB So sánh ĐK môn → Trang chủ & Timeline nằm ngang xen kẽ", "Sửa regApplyTT() ghi đủ khóa chuẩn day/start/end/title (kèm d/s/e/t tương thích cũ) và chuẩn hóa bộ lọc TKB Trang chủ đọc được ngay cả dữ liệu cũ. Chuyển Timeline .ds-tl sang dạng nằm ngang xen kẽ trên/dưới giống mẫu infographic (clean rules)."], ["Gen 2 · v2.48.3 (từng gọi v3.6.3)", "Gắn trực tiếp lưới TKB so sánh lớp có màu (khSchedView) vào So sánh ĐK môn", "Tái sử dụng nguyên bản global.khSchedView() (lưới màu theo môn T2→CN × giờ, phát hiện trùng lịch đỏ .sk-clash) ngay trong tab So sánh ĐK môn — không nhân đôi logic và không cần vào mục con."], ["Gen 2 · v2.48.2 (từng gọi v3.6.2)", "Sửa ReferenceError: terms is not defined tại tab Học thuật (kh)", "Chuyển khối lưới ma trận peos-cmp-grid từ hàm wrapped VW.kh[1] về đúng bên trong renderAcadCompareTab() nơi biến terms, P, prog và audit tồn tại, đồng thời thêm Gate 44 kiểm tra hồi quy."], ["Gen 2 · v2.48.1 (từng gọi v3.6.1)", "Thêm Ma trận trực quan cho So sánh ĐK môn & sửa nhãn tab bị cắt (image_498bc5.png)", "Bổ sung lưới ma trận trực quan (Học kỳ × Tín chỉ / Số môn / Thanh tải trọng / Pill trạng thái Đỏ-Vàng-Xanh-Xám) ngay trong So sánh ĐK môn. Sửa tabifyContainer hết cắt chữ giữa chừng ở 26 ký tự và đổi fallback Công cụ 1/8 sang tiêu đề thật."], ["Gen 2 · v2.48.0 (từng gọi v3.6.0)", "Tách 3 nhóm SRS, sửa cắt chữ thông báo & liên kết Dự án↔Kho (doc.projectId)", "uwCollectNotifs() và PEOS_LANG_SRS_OS tách rõ Quá hạn thật / Đúng hạn hôm nay / Mới chưa học (0 nhầm thẻ mới box=0 thành quá hạn). Chống cắt chữ thông báo. Thêm ô ghi nhanh ngay trong Dự án với Lưu vào Kho (dùng S.docs + doc.projectId tùy chọn, giữ schemaVer=2), nút + SRS, và công tắc mật độ PEOS_TOGGLE_DENSITY (0 khóa localStorage mới)."], ["Gen 2 · v2.47.6 (từng gọi v3.5.3)", "Dọn 6 nút nổi → 1 cụm dock gọn, bỏ tab modes chồng ở Học thuật & xóa 2 route lặp", "Ẩn các nút nổi trùng (.px-hub-fab, .px-qhome-fab, .px-minimap), chỉ giữ cụm dock gọn (Ctrl+K · Tool Hub · Tick nhanh). Bỏ thanh modes chồng trên .ds-acad-tabs tại academy/planner và xóa 2 route lặp character/skills & life/rpg (chuyển alias rpg về character/rpg)."], ["Gen 2 · v2.47.5 (từng gọi v3.5.2)", "Nền A (--zone sáng/tối đối xứng), tách màu vùng/trạng thái & tabular-nums", "Chỉ bổ sung CSS ở cuối #peos-ds-v3 (không đụng JS, dữ liệu S hay schemaVer=2): 5 màu vùng --zone, 4 màu trạng thái tách biệt (--st-overdue/soon/done/idle), nền thẻ đặc cho cả Sáng & Tối, và tabular-nums cho số liệu."], ["Gen 2 · v2.47.4 (từng gọi v3.5.1)", "Sửa đè nút góc phải dưới (Tick nhanh / Hub / Home)", "Tách dọc gọn gàng trên cả máy tính & điện thoại: #peos-qc-fab (18px) < .px-hub-fab (76px) < .px-qhome-fab (136px), kèm popup căn tương ứng (0 !important)."], ["Gen 2 · v2.47.3 (từng gọi v3.5.0-pha3)", "Hoàn tất Pha 3: Dọn !important còn 1, chuẩn hóa focus bàn phím & safe-area mobile", "Giảm !important toàn app xuống đúng 1 (chỉ còn @media print), bổ sung vòng focus-visible cho bàn phím, overflow-x:clip và padding-bottom safe-area trên điện thoại. Xác minh lại snapshot peos-v1.bak.prev, validateBackup, schemaVersion và gistPull/gistPush."], ["Gen 2 · v2.47.2 (từng gọi v3.5.0-pha2)", "Tái cấu trúc Pha 2 (Vùng 1–3): Gộp 43 <style> → 3 & gom <script> liền kề", "Hợp nhất 43 khối CSS rời vào #peos-ds-v3 (0 !important, nén sạch comment), giảm !important 215→6 (-97%), display:none!important 16→2 (-88%), và gộp các cụm <script> liền kề giữ nguyên toàn bộ marker module và thứ tự thực thi. Vùng cấm nguyên vẹn."], ["Gen 2 · v2.47.1 (từng gọi v3.4.1)", "Sửa lỗi render đúp Trang chủ & đính chính SemVer", "Sửa lỗi render lặp Bản đồ 4 đảo + Thói quen + XP + Chi tiêu quanh Boss HUD bằng cờ toàn cục + chống lặp HTML. Ghi chú SemVer: mốc v3.0.0→v3.4.0 là nâng cấp tính năng (tương đương MINOR), chưa phá vỡ schema S."], ["Gen 2 · v2.47.0 (từng gọi v3.4.0)", "Gói Tiếng Nhật JLPT N5 offline trọn bộ (PEOS_JP_N5)", "138 mục N5 (60 Từ vựng, 30 Ngữ pháp, 48 Kanji) với khử trùng theo loại (kind|face) và nạp thẳng vào S.cards."], ["Gen 2 · v2.46.0 (từng gọi v3.3.0)", "Trung tâm Dự án→CV & Điều phối ôn SRS 7 ngày", "Thêm PEOS_PROJECT_HUB_OS và PEOS_LANG_SRS_OS (0 khóa localStorage mới)."], ["Gen 2 · v2.45.0 (từng gọi v3.1.0)", "Chu trình Tri thức 6 chặng & Thẻ sức khỏe dữ liệu", "Gắn PEOS_CORE.renderHealthCard() vào Dữ liệu; thêm PEOS_ACADEMIC_OS."], ["Gen 2 · v2.44.0 (từng gọi v3.0.0)", "Lớp đọc chuẩn SSOT PEOS_CORE", "Thêm window.PEOS_CORE không tạo khóa localStorage mới; tương phản Dark/Light cho <a>."], ["Gen 2 · v2.43.1", "Tab So sánh / Nhập CTĐT riêng biệt & điều hướng trực tiếp không giật", "Tách riêng tab So sánh ĐK môn và Nhập CTĐT, bỏ giật khi chuyển tuyến trực tiếp."], ["Gen 2 · v2.43.0", "Ma trận TKB, Timeline, Gantt sạch, đa chấm Forgetting Curve & đồng bộ báo cáo S.prog", "Bổ sung lưới TKB, Timeline, Gantt gọn, đa chấm đường cong quên và đồng bộ báo cáo tiến độ CTĐT."], ["Gen 2 · v2.42.0", "Home Hub 3 tab, SVG đường cong quên, Tier-3 Backlog & Học thuật 4 tab", "Chuẩn hóa bố cục Trang chủ 3 tab, biểu đồ SVG đường cong quên, backlog tầng 3 và Học thuật 4 tab."], ["Gen 2 · v2.41.1", "autoFixPrereqs, tái sử dụng backlog course:done & khử trùng lặp KPI Dự án", "Tự động sửa liên kết tiên quyết, dùng lại backlog môn đã xong và bỏ KPI lặp ở Dự án."], ["Gen 2 · v2.41.0", "PEOS_COURSE_REPORT CRUD, autoMatch, saveToKho & ghi chú SemVer", "Quản lý báo cáo môn học (thêm/sửa/xóa), tự khớp môn, lưu sang Kho và chuẩn hóa ghi chú SemVer."], ["Gen 2 · v2.40.0", "Làm đẹp khung đọc Kho, trạng thái rỗng & nhịp bảng trong peos-ds-v3", "Chỉnh độ thoáng khung đọc Kho, trạng thái rỗng rõ ràng và căn dòng bảng."], ["Gen 2 · v2.39.0", "Bàn làm việc Dự án master-detail & sửa link go('proj') ở Trang chủ", "Nâng cấp tab Dự án sang master-detail và trỏ đúng nút Dự án ở Trang chủ về go('proj')."], ["Gen 2 · v2.38.0", "Bàn làm việc Học thuật master-detail & không thêm <style> mới", "Nâng cấp tab Học thuật sang master-detail, giữ nguyên ID cũ và không phát sinh thẻ style mới."], ["Gen 2 · v2.37.0", "Header Home Command Center, segmented tabs & lưới 2 cột", "Bổ sung thanh tiêu đề Command Center ở Trang chủ, segmented tabs và lưới 2 cột."], ["Gen 2 · v2.36.0", "Hợp nhất peos-ds-v3, gỡ style rời & giảm !important", "Gom CSS thiết kế vào hệ biến peos-ds-v3, dọn style phân mảnh và giảm mạnh !important."], ["Gen 2 · v2.35.0", "CSS hybrid thương mại, nút 3D & nâng cấp icon SVG offline", "Áp phong cách hybrid thương mại, nút nổi khối 3D và bộ icon SVG hoạt động offline."], ["Gen 2 · v2.34.0", "Global action deck, ánh xạ view & chống trùng lặp", "Bổ sung thanh thao tác nhanh toàn app, chuẩn hóa ánh xạ tuyến và chặn trùng lặp."], ["Gen 2 · v2.33.0", "Action deck lớn, phân cấp tương phản nút & template mẫu", "Phân cấp rõ nút chính/phụ, tăng tương phản và thêm mẫu khởi tạo nhanh."], ["Gen 2 · v2.32.0", "Thu gọn banner Project OS, chặn năm hạn chót, nới khoảng dock & bỏ tab studio trùng", "Gọn hóa giao diện Project OS cũ, kiểm tra hợp lệ năm hạn chót, nới khoảng đáy dock và dọn tab lặp."], ["Gen 2 · v2.31.0", "Project Auto-Hub, Gantt SVG & tabifyContainer", "Tự động gom ngữ cảnh dự án, vẽ Gantt SVG gọn và gộp các công cụ cũ qua tabifyContainer."], ["Gen 2 · v2.30.0", "Command Palette, Tool Hub, Data Safety Card & computeHeroProfile()", "Thêm bảng lệnh nhanh Ctrl+K, Tool Hub, thẻ an toàn dữ liệu và hồ sơ nhân vật tính tự động."], ["Gen 2 · v2.24.2", "Mốc phiên bản gốc PEOS.html trước chuỗi nâng cấp v2.30+ / v3.x", "Mốc ổn định giữ nguyên schemaVer=2 dùng làm bản sao lưu chỉ đọc (PEOS.html)."], ["Gen 2 · v2.20", "Ràng buộc IELTS/IELP Lv1–5, Khóa 25 TC kỳ đầu & Sơ đồ gia phả ngang TKB", "Loại bỏ nhãn Tự chọn đại cương ảo; thêm bộ lọc điều kiện IELTS / IELP Level 1–5 xuyên suốt ĐK môn & dò lộ trình; khóa trần kỳ đầu tiên tối đa 22 TC (vì chưa có GPA ≥ 3.2); bổ sung nút Phóng to sơ đồ chuỗi dài nhất và Sơ đồ gia phả theo chiều ngang nối tiên quyết giữa các kỳ dự kiến."], ["Gen 2 · v2.19 (SemVer: v2.18.1)", "Chuẩn hóa nhận diện Chuyên ngành Việt/Anh & Bước 1 Chọn Chuyên ngành", "Bổ sung nhận diện tiêu đề tiếng Việt (Chuyên ngành / Hướng chuyên sâu / môn (*) bắt buộc) khi nạp Excel; yêu cầu và làm nổi bật Bước 1 Chọn Chuyên ngành trước khi Dò ngược hoặc Gợi ý tốt nghiệp (hỗ trợ cả ngành nhiều chuyên ngành như Kinh tế & Kỹ thuật)."], ["Gen 2 · v2.18", "Chọn Chuyên ngành, Dồn đồng cấp Gia phả & Chống lặp Tự chọn", "Thêm bộ chọn Chuyên ngành (Concentration) trước khi lập kế hoạch; xếp nhóm môn đồng cấp theo sơ đồ gia phả vào cùng kỳ (kèm cảnh báo nếu dồn vượt 22/25 TC) và khóa trần Tự chọn tối đa 28 TC (12 ĐC + 16 CN) để không bị lặp ô Tự chọn."], ["Gen 2 · v2.17", "Flow Chart Timeline Dò ngược, Concentration tách nhánh & Mặc định Quarter", "Mặc định hệ Quarter 3 kỳ + Hè; tách riêng nhánh Concentration khi nạp Excel (tránh cộng dồn 2 hướng); thêm checklist CTQP + 3 môn Thể chất; vẽ Sơ đồ Flow Chart Timeline dò ngược đến Tốt nghiệp; thu gọn Bảng chọn lựa nhanh."], ["Gen 2 · v2.16 (SemVer: v2.15.1)", "Chuẩn hóa nhận diện Tự chọn (12 TC ĐC + 8 TC CN) & Sửa nút Thay CTĐT", "Sửa lỗi nút Thay mới CTĐT khi nạp Excel (EE/ACE/ETE/ME/MEC), nhận diện chuẩn các nhóm Electives: / Technical Electives: và tách đúng 12 TC Tự chọn Đại cương + 8 TC Tự chọn Chuyên ngành trong bộ Dò ngược tốt nghiệp."], ["Gen 2 · v2.15", "Tự nhận diện hệ Quarter 4 năm & Chế độ Chấp cả Năm 1 (0 TC)", "Tự động chuyển sang lưới 4 năm (Q1–Q3 + Hè) cho CTĐT ≥150 TC (như EE/ACE 186–187 TC) để không bị kẹt mẫu 8 học kỳ; thêm chế độ Năm 1 = 0 TC (chỉ học IELP) và dồn toàn bộ môn từ Năm 2."], ["Gen 2 · v2.14 (SemVer: v2.13.1)", "Chuẩn hóa Dò ngược TN trước kỳ hè Năm 4 & Kẹt Anh văn Năm 1", "Sửa phân loại môn Tự chọn (không đếm trùng tín chỉ khi nạp EE/ACE), mặc định hoàn thành toàn bộ chương trình trước Năm 4 · Hè (hết Y4Q3) và thêm tùy chọn giới hạn ≤12 TC/kỳ cho Năm 1 kẹt IELP."], ["Gen 2 · v2.13", "Dò ngược khả năng tốt nghiệp (22 vs 25 TC/kỳ)", "Dò ngược từ Đồ án tốt nghiệp 3, chuỗi tiên quyết dài nhất và Thực tập tốt nghiệp (sớm ≥2 kỳ) để tìm kỳ muộn nhất phải học từng môn, đồng thời mô phỏng so sánh 2 ngưỡng GPA < 3.2 (22 TC) và GPA ≥ 3.6 (25 TC)."], ["Gen 2 · v2.12", "Đồng bộ 2 chiều GPA ↔ CTĐT, Giảng viên & Độ khó kỳ học", "Tự động đồng bộ Học thuật (GPA) ↔ CTĐT; bóc tách Phòng học & Tên giảng viên khi dán bảng ĐK môn; chấm Độ khó môn (1–5★), Đánh giá giảng viên, cảnh báo quá tải kỳ và xuất/nhập gói đánh giá cộng đồng (.json)."], ["Gen 2 · v2.11", "Chuẩn hóa Visual Graph Engine (PEOS_GRAPH)", "Tách lớp dựng đồ thị dùng chung (layoutLayered, layoutRadial, bezierPath, renderSvg + thu phóng) cho Đồ thị Tiên quyết, Chòm sao Tri thức và Skill Tree Canvas."], ["Gen 2 · v2.10", "Xét Tiên quyết & Song hành ngay trong ĐK môn", "Thêm thẻ Kiểm tra Tiên quyết Đợt ĐK (tự nhận diện cả môn song hành SH cùng đợt), nút đánh dấu đã học nhanh, bỏ môn thiếu ĐK và bộ lọc cứng Chỉ môn đủ tiên quyết khi ghép lịch."], ["Gen 2 · v2.9", "Phase 2 Core: Unified Event Bus & Progression Engine", "Thêm lõi sự kiện thống nhất (peosEmit): hoàn thành môn học, dự án, tài liệu hoặc thói quen tự động cộng XP, cập nhật Skill Tree, ghi Dòng tiến trình và đồng bộ World View ↔ Workbench; tinh gọn menu điều hướng trùng lặp mà vẫn giữ tương thích 100% dữ liệu JSON cũ."], ["Gen 2 · v2.8", "Knowledge Constellation & Course Dependency Graph", "Thêm Chòm sao Tri thức (kết nối Tài liệu, Sơ đồ tư duy & Skill Tree qua #tag/[[link]]) trong Kho & Sơ đồ và Đồ thị Tiên quyết tương tác trong Kế hoạch & ĐK môn."], ["Gen 2 · v2.7", "Daily & Contextual Quest Board (+ Recovery Quest)", "Bảng nhiệm vụ thông minh tự gợi ý theo giờ (Sáng/Chiều/Tối), thẻ SRS đến hạn & kỳ thi sắp tới; bổ sung Recovery Quest chống nản khi đứt chuỗi hoặc năng lượng thấp."], ["Gen 2 · v2.6", "Skill Tree Canvas & World Map Dashboard", "Nâng cấp Skill Tree thành Bản đồ Canvas kéo thả có liên kết Kho tài liệu; thêm World Map Dashboard 6 vùng phát triển cá nhân; bổ sung đủ lịch sử v0.1–v0.12."], ["Gen 2 · v2.5", "Lịch sử phiên bản & Roadmap", "Tích hợp Nhật ký phiên bản và Danh sách nâng cấp tiềm năng trực tiếp vào PEOS."], ["Gen 2 · v2.4", "Miễn trừ trách nhiệm, Ôn viết/vẽ & Game hóa", "Điều khoản miễn trừ trách nhiệm; Ôn bài cũ dạng Cho nghĩa → Viết/Vẽ lại chữ; Bộ 20 nhiệm vụ mẫu (ngày/tuần/tháng/quý); Skill Tree tự nghiên cứu & Mở khóa theo Level."], ["Gen 2 · v2.3", "Bộ lọc ĐK thực tế & Nhập CTĐT Excel", "Bộ lọc Nghỉ cuối tuần dài, Làm thêm sáng/chiều, Né T2/T6/T7, Chỉ còn slot; Mẫu Năm 1; Bộ nạp/cập nhật Audit Excel (ACE, EE, ETE, ME, MEC, Kinh tế, Điều dưỡng) & DanhSachMonTienQuyet."], ["Gen 2 · v2.2", "Ma trận Year × Quarter & Gợi ý tốt nghiệp", "Bảng kế hoạch 4 năm Year × Q1/Q2/Q3/Hè kèm Credits/qtr và tự rải môn bắt buộc giữ chỗ [Tự chọn]."], ["Gen 2 · v2.1", "ĐK môn bôi đen & Bảng chọn lựa kỳ", "Parse bảng ĐK môn trường (gom đoạn ngày nghỉ Tết), tra tiên quyết khi trùng lịch, đổi/thay môn trực tiếp kèm dời dây chuyền."], ["Gen 2 · v2.0", "Hợp nhất Knowledge Workspace", "Gộp Kho tài liệu, Sơ đồ tư duy, Scratchpad và Inbox; Quick Capture (Ctrl+Shift+Space); Trình soạn thảo 4 chế độ (Soạn thảo, KaTeX, Sơ đồ nhúng, Lịch sử mốc)."], ["Gen 1 · v1.4", "Kho từ vựng N5–N3 & Paraphrase", "Mở rộng bộ từ vựng JLPT N5–N3 và kho 55+ mẫu Paraphrase tiếng Anh học thuật kèm tra cứu nhanh."], ["Gen 1 · v1.3", "Chống quá tải & Theo dõi chất lượng", "Kéo thả bàn phím, sửa lỗi sơ đồ tư duy, Bấm giờ góc phải + gia hạn, Đánh giá buổi học 1–5, Tổng kết tuần, Kế hoạch ngược, Chế độ Sáng/Tối."], ["Gen 1 · v1.2", "Chế độ Giai đoạn & Xuất lịch .ics", "Nút chuyển Bình thường / Mùa thi / Nộp hồ sơ và xuất lịch thi/hạn sang Google Calendar (.ics)."], ["Gen 1 · v1.1", "Vẽ nét tiếng Nhật & Bản đồ Guide", "Nhận diện chữ viết tay 24×24 offline + online trên bàn phím Nhật và trang tra cứu vị trí chức năng."], ["Gen 1 · v1.0", "Nền tảng KaTeX & Plugin nhiệm vụ", "Hiển thị công thức Toán KaTeX trong Sơ đồ/Ghi chú/SRS và bộ mở rộng JS 19 nhiệm vụ mẫu."], ["Gen 0 · v0.12", "Dọn mã, nhiệm vụ lặp & mở rộng", "Gỡ mã trùng, chống vỡ giao diện khi lỗi, tự sửa dữ liệu, CSS mobile; Từ vựng song ngữ (chia động/tính từ, kana, 214 bộ thủ); Nhiệm vụ lặp ngày/tuần/tháng; Hệ thống mở rộng JS (#safe)."], ["Gen 0 · v0.11", "Du học Nhật & Liên kết [[tên]]", "Hồ sơ trường/lab/học bổng, sổ liên hệ giáo sư, nhật ký nghiên cứu/paper; Liên kết 2 chiều [[tên]] & backlink; Markdown khi soạn tài liệu."], ["Gen 0 · v0.10", "Hạ tầng đồng bộ, Kế hoạch kỳ & Bấm giờ", "Đồng bộ đám mây (gộp/chọn bản), nhắc sao lưu 7 ngày; Kế hoạch 12 kỳ kiểm tra tiên quyết & dự báo GPA; Pomodoro + thanh bấm giờ cố định."], ["Gen 0 · v0.9", "Chương trình đào tạo & Tiên quyết", "Nạp CTĐT 101 môn / 186 TC từ Audit Excel, cây tiên quyết (và/hoặc/song hành), xếp hạng môn mở khóa nhiều nhất, giữ nguyên điểm đã học."], ["Gen 0 · v0.8", "Từ vựng nâng cao", "Trắc nghiệm 4 đáp án, tự luận hai chiều hỏi, phát âm trình duyệt & link Forvo/Jisho/Cambridge/YouGlish, sửa thẻ sau khi lưu."], ["Gen 0 · v0.7", "Kho thư mục & Tầng 0", "Thư mục lồng nhiều cấp, tài liệu có nội dung tự lưu, tìm trong nội dung kèm đoạn trích, Lưu nhanh vào thư mục đang mở, việc vặt Tầng 0."], ["Gen 0 · v0.6", "Chỉnh sửa & Cột mốc Plan A/B", "Nút Sửa cho mọi mục, gộp các module cùng chức năng, tách Plan A (du học Nhật) và Plan B (đi làm) thành cột mốc có thanh tiến độ."], ["Gen 0 · v0.5", "Sandbox & Game hóa sơ khai", "Tự tạo bảng cột tùy ý, lịch lặp nhiều chu kỳ, đếm ngược nhiều mốc, nhật ký 14 ngày; RPG sơ khai (chỉ số, radar, mục tiêu tự đo)."], ["Gen 0 · v0.4", "Điều hướng & Sơ đồ tư duy", "Lưới nút tắt trang chủ; Sơ đồ tư duy kéo thả, nối khối, xếp nhện/cây, tạo khối từ danh sách thụt lề; GPA nhập thẳng thang 4."], ["Gen 0 · v0.3", "Nhập liệu & Đường cong quên", "Nhập .txt/.md/.csv/.tsv/bookmark .html/.json; Ý tưởng/Muốn hiểu/Cần học chung hàng đợi SRS; thử gom 1 trang dài (bỏ ở v0.4)."], ["Gen 0 · v0.2", "Kho tài liệu & Lịch SRS", "Tìm không dấu, lọc #thẻ, Lưu nhanh trên cùng, phím /, lịch theo tầng ưu tiên, thẻ ôn SRS 1-2-4-8-16-32 ngày."], ["Gen 0 · v0.1", "MVP nền", "6 tab độc lập (Hôm nay, Học thuật, Ngoại ngữ, Dự án, Thói quen, Dữ liệu), việc Tầng 1-2-3, GPA hệ 10→4, Plan A/B, lưu JSON trình duyệt."]];
 
   var _toolOpen = false;
   var _toolTab = 'lint'; // 'lint' | 'jp' | 'calc'
@@ -15819,10 +15819,10 @@ var cloudP=cloudInit();
 
     return ''
       + '<section class="px-s3-card" id="px-changelog" aria-label="Lịch sử phiên bản đầy đủ">'
-      + '  <div class="px-s3-head"><div><h3 class="px-s3-title">Lịch sử Phiên bản Đầy đủ (v0.1 → v2.58.0)</h3>'
+      + '  <div class="px-s3-head"><div><h3 class="px-s3-title">Lịch sử Phiên bản Đầy đủ (v0.1 → v2.60.0)</h3>'
       + '    <p class="px-s3-sub">Đang chạy: <code>' + esc(curVer) + '</code> · Tổng cộng <strong>' + (LEGACY_CHANGELOG.length + 2) + '</strong> phiên bản · Phase 1-B: <strong>BLOCKED</strong>.</p></div></div>'
       + '  <div style="display:flex;flex-direction:column;gap:8px">'
-      +      renderLegacyGroup('Gen 2 (v2.44.0 → v2.58.0) — Hiện tại', function (r) { return r[0].indexOf('từng gọi v3.') !== -1 || r[0].indexOf('v2.51.') !== -1 || r[0].indexOf('v2.52.') !== -1 || r[0].indexOf('v2.53.') !== -1 || r[0].indexOf('v2.54.') !== -1 || r[0].indexOf('v2.55.') !== -1 || r[0].indexOf('v2.56.') !== -1 || r[0].indexOf('v2.57.') !== -1; }, true)
+      +      renderLegacyGroup('Gen 2 (v2.44.0 → v2.60.0) — Hiện tại', function (r) { return r[0].indexOf('từng gọi v3.') !== -1 || r[0].indexOf('v2.51.') !== -1 || r[0].indexOf('v2.52.') !== -1 || r[0].indexOf('v2.53.') !== -1 || r[0].indexOf('v2.54.') !== -1 || r[0].indexOf('v2.55.') !== -1 || r[0].indexOf('v2.56.') !== -1 || r[0].indexOf('v2.57.') !== -1; }, true)
       +      v222
       +      renderLegacyGroup('Gen 2 (v2.0 → v2.43.1)', function (r) { return r[0].indexOf('Gen 2') !== -1 && r[0].indexOf('từng gọi v3.') === -1 && r[0].indexOf('v2.51.0') === -1; }, false)
       +      renderLegacyGroup('Gen 1 (v1.0 → v1.4)', function (r) { return r[0].indexOf('Gen 1') !== -1; }, false)
@@ -19035,9 +19035,156 @@ var cloudP=cloudInit();
       + '<label class="px-snap-btn" style="display:inline-flex;align-items:center;cursor:pointer">⬆ Nhập / Xem trước JSON'
       + '<input type="file" accept="application/json,.json" style="display:none" onchange="PEOS_SNAPSHOT.handleFileInput(this)"></label>'
       + '</div>'
+      + renderStorageMeter()
       + previewHtml
       + '</section>';
   }
+
+  var QUOTA_LIMIT_BYTES = 5 * 1024 * 1024;
+  var _quotaAlertShown = false;
+
+  function classifyStorageKey(k) {
+    if (k === 'peos-v1') return 'core';
+    if (k === 'peos_draft_qc' || k === 'peos_sl_draft_v1') return 'draft';
+    if (k === 'peos-v1.bak.prev' || k === 'peos-gist-v1') return 'meta';
+    if (k.indexOf('_pref') !== -1 || k === 'peos_v234_deck_min') return 'ui';
+    return 'feature';
+  }
+
+  function measureStorage() {
+    var groups = {
+      core: { label: 'Lõi (peos-v1)', bytes: 0, count: 0 },
+      feature: { label: 'Tính năng (peos_*)', bytes: 0, count: 0 },
+      draft: { label: 'Nháp', bytes: 0, count: 0 },
+      ui: { label: 'Giao diện (prefs)', bytes: 0, count: 0 },
+      meta: { label: 'Dự phòng & Token', bytes: 0, count: 0 }
+    };
+    var totalBytes = 0;
+    var totalKeys = 0;
+    var otherBytes = 0;
+    if (typeof localStorage !== 'undefined') {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) continue;
+        var v = localStorage.getItem(k);
+        var b = (k.length + String(v || '').length) * 2;
+        totalBytes += b;
+        totalKeys++;
+        if (k === 'peos-v1' || k === 'peos-v1.bak.prev' || k === 'peos-gist-v1' || k.indexOf('peos_') === 0) {
+          var g = classifyStorageKey(k);
+          groups[g].bytes += b;
+          groups[g].count++;
+        } else {
+          otherBytes += b;
+        }
+      }
+    }
+    var pct = Math.min(100, (totalBytes / QUOTA_LIMIT_BYTES) * 100);
+    var status = pct >= 80 ? 'danger' : (pct >= 60 ? 'warn' : 'ok');
+    return {
+      totalBytes: totalBytes,
+      totalKb: (totalBytes / 1024).toFixed(1),
+      totalMb: (totalBytes / (1024 * 1024)).toFixed(2),
+      limitMb: (QUOTA_LIMIT_BYTES / (1024 * 1024)).toFixed(0),
+      pct: Math.round(pct * 10) / 10,
+      status: status,
+      totalKeys: totalKeys,
+      otherBytes: otherBytes,
+      groups: groups
+    };
+  }
+
+  function formatBytesShort(b) {
+    if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MB';
+    return (b / 1024).toFixed(1) + ' KB';
+  }
+
+  function renderStorageMeter() {
+    var m = measureStorage();
+    var barColor = m.status === 'danger' ? '#ef4444' : (m.status === 'warn' ? '#f59e0b' : '#22c55e');
+    var noteText = m.status === 'danger'
+      ? '⚠ Sắp chạm trần 5 MB — hãy xuất Full Snapshot ngay và dọn bớt dữ liệu nặng.'
+      : (m.status === 'warn'
+        ? '⚡ Đã vượt 60% dung lượng tham khảo (3 MB) — nên theo dõi và cân nhắc IndexedDB cho ảnh/bản vẽ/log dài.'
+        : '✅ Dung lượng đang thoáng (đo theo UTF-16: độ dài chuỗi × 2).');
+    var rows = ['core', 'feature', 'draft', 'ui', 'meta'].map(function (gk) {
+      var g = m.groups[gk];
+      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.16)">'
+        + '<span>' + esc(g.label) + ' <span style="opacity:.65">(' + g.count + ' key)</span></span>'
+        + '<span style="font-variant-numeric:tabular-nums;font-weight:600">' + formatBytesShort(g.bytes) + '</span></div>';
+    }).join('');
+    return '<div id="peos-storage-meter" style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.22)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+      + '<b style="font-size:12.5px">📊 Đồng hồ dung lượng localStorage (UTF-16)</b>'
+      + '<span style="font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:700;color:' + barColor + '">' + m.totalMb + ' / ' + m.limitMb + ' MB (' + m.pct + '%)</span>'
+      + '</div>'
+      + '<div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden;margin:7px 0 6px">'
+      + '<div style="height:100%;width:' + Math.max(m.totalBytes > 0 ? 1.5 : 0, m.pct) + '%;background:' + barColor + ';border-radius:999px"></div>'
+      + '</div>'
+      + '<div style="font-size:11.5px;opacity:.9;margin-bottom:6px">' + esc(noteText) + '</div>'
+      + rows
+      + '</div>';
+  }
+
+  function showQuotaErrorBanner(failedKey, err) {
+    var msg = '⚠ Không thể lưu dữ liệu "' + (failedKey || 'localStorage') + '" vì bộ nhớ trình duyệt ĐÃ ĐẦY (QuotaExceededError). Hãy xuất Full Snapshot ngay để tránh mất dữ liệu.';
+    if (typeof global.toast === 'function') {
+      try { global.toast(msg); } catch (_) {}
+    }
+    if (typeof document !== 'undefined' && document.body && !_quotaAlertShown) {
+      _quotaAlertShown = true;
+      var el = document.getElementById('peos-quota-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'peos-quota-banner';
+        el.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:10px 14px;border-radius:10px;background:#7f1d1d;color:#fee2e2;border:1px solid #ef4444;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+        var txt = document.createElement('span');
+        txt.textContent = msg;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Mở Sao lưu';
+        btn.style.cssText = 'padding:4px 10px;border-radius:6px;border:0;background:#ef4444;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap';
+        btn.onclick = function () { if (typeof global.go === 'function') global.go('data'); };
+        var cls = document.createElement('button');
+        cls.type = 'button';
+        cls.textContent = '✕';
+        cls.style.cssText = 'padding:2px 6px;border:0;background:transparent;color:#fecaca;font-size:14px;cursor:pointer';
+        cls.onclick = function () { if (el.parentNode) el.parentNode.removeChild(el); _quotaAlertShown = false; };
+        el.appendChild(txt);
+        el.appendChild(btn);
+        el.appendChild(cls);
+        document.body.appendChild(el);
+      }
+    }
+    try { console.error('[PEOS_QUOTA]', failedKey, err); } catch (_) {}
+  }
+
+  function installQuotaGuard() {
+    try {
+      if (typeof Storage === 'undefined' || !Storage.prototype || Storage.prototype.__peosQuotaGuarded) return;
+      var origSet = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        try {
+          return origSet.call(this, key, value);
+        } catch (err) {
+          var isQuota = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+          if (isQuota) showQuotaErrorBanner(key, err);
+          throw err;
+        }
+      };
+      Storage.prototype.__peosQuotaGuarded = true;
+    } catch (_) {}
+  }
+
+  installQuotaGuard();
+  global.PEOS_STORAGE_METER = {
+    LIMIT_BYTES: QUOTA_LIMIT_BYTES,
+    classifyKey: classifyStorageKey,
+    measure: measureStorage,
+    renderCard: renderStorageMeter,
+    showQuotaErrorBanner: showQuotaErrorBanner,
+    installQuotaGuard: installQuotaGuard
+  };
 
   function install() {
     if (global.VW && global.VW.data && typeof global.VW.data[1] === 'function' && !global.VW.data[1].__pxSnapWrapped) {
@@ -19135,15 +19282,55 @@ var cloudP=cloudInit();
     } catch (_) {}
   }
 
+  function goalMetToOk(gm) {
+    return gm === 'met' ? 'yes' : (gm === 'partial' ? 'mid' : 'no');
+  }
+  function getCoreSessArr() {
+    var sObj = (typeof S !== 'undefined') ? S : global.S;
+    if (!sObj || typeof sObj !== 'object') return null;
+    if (!Array.isArray(sObj.sess)) sObj.sess = [];
+    return sObj.sess;
+  }
+  function saveCoreSafe() {
+    if (global.__PEOS_READONLY) return;
+    try {
+      if (typeof global.save === 'function') global.save();
+      else if (typeof global.rawSave === 'function') global.rawSave();
+    } catch (_) {}
+  }
+  function findUnlinkedTimerSessions(dateStr) {
+    var td = dateStr || todayStr();
+    var arrS = getCoreSessArr();
+    if (!arrS) return [];
+    return arrS.filter(function (s) {
+      return s && s.d === td && !s.slId && (s.src !== 'manual');
+    }).sort(function (a, b) {
+      return (Number(b.ts) || 0) - (Number(a.ts) || 0);
+    });
+  }
+
   function addLog(entry) {
+    if (global.__PEOS_READONLY) {
+      if (typeof global.toast === 'function') global.toast('Đang ở chế độ chỉ đọc (schemaVer > 2), không thể lưu báo cáo phiên.');
+      return null;
+    }
     var intent = String((entry && entry.intent) || '').trim();
     var output = String((entry && entry.output) || '').trim();
     if (!output && !intent) {
       if (typeof global.toast === 'function') global.toast('Hãy ghi ngắn gọn mục tiêu hoặc đầu ra phiên học.');
       return null;
     }
+    // Idempotency guard: if entry.id already exists, return existing without duplicating S.sess or hooks
+    var reqId = (entry && entry.id) ? String(entry.id) : '';
+    if (reqId) {
+      var existing = _logs.find(function (x) { return x && x.id === reqId; });
+      if (existing) return existing;
+    }
+    var reqSessId = (entry && entry.sessId) ? String(entry.sessId) : '';
     var item = {
-      id: uid(),
+      id: reqId || uid(),
+      sessId: reqSessId || '',
+      src: reqSessId ? 'timer' : 'manual',
       date: (entry && entry.date) || todayStr(),
       createdAt: new Date().toISOString(),
       minutes: Math.max(1, Math.min(600, Number(entry && entry.minutes) || 25)),
@@ -19159,16 +19346,107 @@ var cloudP=cloudInit();
       gap: String((entry && entry.gap) || '').trim(),
       evidence: String((entry && entry.evidence) || '').trim()
     };
+
+    // Sync single-owner S.sess (0 XP for manual sessions per user choice B)
+    var coreSess = getCoreSessArr();
+    if (coreSess) {
+      var linked = reqSessId ? coreSess.find(function (s) { return s && s.id === reqSessId; }) : null;
+      if (linked) {
+        linked.slId = item.id;
+        linked.q = item.focus;
+        linked.ok = goalMetToOk(item.goalMet);
+        if (!linked.note && item.output) linked.note = item.output;
+        item.sessId = linked.id;
+        item.src = linked.src || 'timer';
+        saveCoreSafe();
+      } else {
+        var newSid = 's_' + item.id;
+        var sRec = {
+          id: newSid,
+          d: item.date,
+          ts: Date.now(),
+          m: item.minutes,
+          kind: 'free',
+          ref: item.context,
+          label: item.context + (item.output ? (' — ' + item.output.slice(0, 60)) : ''),
+          note: item.output || item.intent,
+          q: item.focus,
+          ok: goalMetToOk(item.goalMet),
+          src: 'manual',
+          slId: item.id
+        };
+        coreSess.push(sRec);
+        item.sessId = newSid;
+        item.src = 'manual';
+        var sObj = (typeof S !== 'undefined') ? S : global.S;
+        if (sObj) {
+          if (!Array.isArray(sObj.dones)) sObj.dones = [];
+          sObj.dones.push({ id: 'dn_' + item.id, d: item.date, t: 'Học ' + item.minutes + ' phút (nhập tay): ' + item.context, tier: 0, src: 'sess', ref: newSid });
+        }
+        saveCoreSafe();
+      }
+    }
+
     _logs.unshift(item);
     saveLogs();
-    try {
-      if (global.PEOS_QUESTBOARD && typeof global.PEOS_QUESTBOARD.recordEvent === 'function') {
-        global.PEOS_QUESTBOARD.recordEvent('session', item);
-        if (global.PEOS_ACTIVE_PROJECT_ID && global.PEOS_PROJECT_OS && typeof global.PEOS_PROJECT_OS.recordSession === 'function') global.PEOS_PROJECT_OS.recordSession(global.PEOS_ACTIVE_PROJECT_ID, item);
-      }
-    } catch (_) {}
-    if (typeof global.toast === 'function') global.toast('Đã lưu báo cáo phiên (' + item.minutes + ' phút).');
+    // Single-fire external hooks guarded by item.id
+    if (!item.__hooksFired) {
+      item.__hooksFired = true;
+      try {
+        if (global.PEOS_QUESTBOARD && typeof global.PEOS_QUESTBOARD.recordEvent === 'function') {
+          global.PEOS_QUESTBOARD.recordEvent('session', item);
+        }
+        if (global.PEOS_ACTIVE_PROJECT_ID && global.PEOS_PROJECT_OS && typeof global.PEOS_PROJECT_OS.recordSession === 'function') {
+          global.PEOS_PROJECT_OS.recordSession(global.PEOS_ACTIVE_PROJECT_ID, item);
+        }
+      } catch (_) {}
+    }
+    if (typeof global.toast === 'function') global.toast('Đã lưu báo cáo phiên (' + item.minutes + ' phút · ' + (item.src === 'manual' ? 'nhập tay · 0 XP' : 'đã gắn Timer') + ').');
     return item;
+  }
+
+  function updateLog(id, patch) {
+    if (global.__PEOS_READONLY) return null;
+    var item = _logs.find(function (x) { return x && x.id === id; });
+    if (!item || !patch || typeof patch !== 'object') return null;
+    if (patch.minutes != null) item.minutes = Math.max(1, Math.min(600, Number(patch.minutes) || item.minutes));
+    if (patch.focus != null) item.focus = Math.max(1, Math.min(5, Number(patch.focus) || item.focus));
+    if (patch.goalMet != null) item.goalMet = String(patch.goalMet);
+    if (patch.output != null) item.output = String(patch.output).trim();
+    if (patch.resumeHook != null) item.resumeHook = String(patch.resumeHook).trim();
+    if (patch.blocker != null) item.blocker = String(patch.blocker).trim();
+    // Sync stats to linked S.sess WITHOUT granting XP again
+    if (item.sessId) {
+      var coreSess = getCoreSessArr();
+      var linked = coreSess ? coreSess.find(function (s) { return s && s.id === item.sessId; }) : null;
+      if (linked) {
+        linked.m = item.minutes;
+        linked.q = item.focus;
+        linked.ok = goalMetToOk(item.goalMet);
+        linked.note = item.output || linked.note;
+        saveCoreSafe();
+      }
+    }
+    saveLogs();
+    return item;
+  }
+
+  function deleteLog(id) {
+    if (global.__PEOS_READONLY) return false;
+    var idx = _logs.findIndex(function (x) { return x && x.id === id; });
+    if (idx === -1) return false;
+    var removed = _logs.splice(idx, 1)[0];
+    // Preserve S.sess minutes/stats; only clear the slId back-reference
+    if (removed && removed.sessId) {
+      var coreSess = getCoreSessArr();
+      var linked = coreSess ? coreSess.find(function (s) { return s && s.id === removed.sessId; }) : null;
+      if (linked && linked.slId === removed.id) {
+        delete linked.slId;
+        saveCoreSafe();
+      }
+    }
+    saveLogs();
+    return true;
   }
 
   function getWeeklySummary(refDateStr) {
@@ -19398,11 +19676,20 @@ var cloudP=cloudInit();
         +   '<button type="button" class="px-sl-btn primary" onclick="PEOS_SESSION_LOG.downloadMarkdown()">⬇ Xuất Markdown</button>'
         + '</div>';
     } else {
-      body = (_logs.slice(0, 15).map(function (l) {
+      var coreSessH = getCoreSessArr() || [];
+      body = (_logs.slice(0, 20).map(function (l) {
+        var hasSessLink = !!(l.sessId);
+        var coreFound = hasSessLink ? coreSessH.find(function (s) { return s && s.id === l.sessId; }) : null;
+        var badge = !hasSessLink
+          ? ' <span class="px-sl-muted" style="font-size:10px;border:1px solid rgba(148,163,184,.4);border-radius:4px;padding:1px 5px">di sản</span>'
+          : (!coreFound
+            ? ' <span style="font-size:10px;color:#f59e0b;border:1px solid rgba(245,158,11,.4);border-radius:4px;padding:1px 5px">phiên gốc đã xóa</span>'
+            : (' <span class="px-sl-muted" style="font-size:10px">' + (l.src === 'manual' ? 'nhập tay · 0 XP' : 'Timer') + '</span>'));
         return '<div class="px-sl-row">'
-          + '<div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(l.context) + ' · ' + esc(l.outputType) + '</b><span class="px-sl-muted">' + esc(l.date) + ' · ' + l.minutes + 'p · Tập trung ' + l.focus + '/5</span></div>'
+          + '<div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(l.context) + ' · ' + esc(l.outputType) + badge + '</b><span class="px-sl-muted">' + esc(l.date) + ' · ' + l.minutes + 'p · Tập trung ' + l.focus + '/5</span></div>'
           + '<div>' + esc(l.output || l.intent) + '</div>'
           + (l.resumeHook ? ('<div class="px-sl-muted">↪ Lần sau: ' + esc(l.resumeHook) + '</div>') : '')
+          + '<div style="display:flex;justify-content:flex-end;margin-top:4px"><button type="button" class="px-sl-btn" style="font-size:10.5px;padding:2px 7px" onclick="PEOS_SESSION_LOG.deleteLog(\'' + esc(l.id) + '\');PEOS_SESSION_LOG.setTab(\'history\')">Xóa báo cáo</button></div>'
           + '</div>';
       }).join('') || '<div class="px-sl-muted">Chưa có báo cáo phiên nào.</div>');
     }
@@ -19430,6 +19717,9 @@ var cloudP=cloudInit();
     OUTPUT_TYPES: OUTPUT_TYPES,
     METHODS: METHODS,
     addLog: addLog,
+    updateLog: updateLog,
+    deleteLog: deleteLog,
+    findUnlinkedTimerSessions: findUnlinkedTimerSessions,
     getLogs: function () { return _logs.slice(); },
     getWeeklySummary: getWeeklySummary,
     exportMarkdown: exportMarkdown,
@@ -27116,7 +27406,7 @@ var cloudP=cloudInit();
       var _origFinish = global.PEOS_V223.finishSession;
       var _wrappedFinish = function(){
         var res = _origFinish.apply(this, arguments);
-        try{ grantXp('Kỷ luật', 20, 'Phiên Timer'); }catch(_){}
+        try{ grantXp('Kỷ luật', 20, 'Phiên Timer', 'sess:v223:' + Date.now()); }catch(_){}
         try{ updateFab(); }catch(_){}
         return res;
       };
@@ -27169,7 +27459,7 @@ var cloudP=cloudInit();
 (function(global){
   'use strict';
 
-  global.PEOS_VER = 'v2.58.0';
+  global.PEOS_VER = 'v2.60.0';
 
   var _mode = 'docs';      // 'docs' | 'maps'
   var _layout = 'grid';    // 'grid' | 'list'
